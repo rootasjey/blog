@@ -158,7 +158,7 @@ body {
   .site-shell :is(p, blockquote, figcaption, h1, h2, h3, h4, h5, h6, .site-credits-list) a:not(.auto-link-preview__link):not(.home-trending-tags-heading):not(:has(img, picture, video, audio, iframe, canvas, object, embed)):hover,
   .site-shell :is(p, blockquote, figcaption, h1, h2, h3, h4, h5, h6, .site-credits-list) a:not(.auto-link-preview__link):not(.home-trending-tags-heading):not(:has(img, picture, video, audio, iframe, canvas, object, embed)):focus-visible {
     color: var(--site-color-accent);
-    background-size: 100% 1px;
+    background-size: calc(100% - 0.82em) 1px;
   }
 
   .site-shell .site-editorial-link:not(:has(img, picture, video, audio, iframe, canvas, object, embed))::after,
