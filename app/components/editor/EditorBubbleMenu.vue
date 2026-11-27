@@ -10,41 +10,56 @@
     <!-- Image specific actions -->
     <template v-if="imageSelected">
       <div class="flex items-center gap-2">
-        <button type="button" @click="toggleImageDisplay" :title="imageDisplayLabel" :aria-label="imageDisplayLabel">
-          <span :class="currentImageDisplay === 'full-bleed' ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'" />
-        </button>
-
-        <button type="button" @click="downloadSelectedImage" title="Download image">
-          <span class="i-lucide-download" />
-        </button>
-        <button type="button" @click="triggerReplace" title="Replace image">
-          <span class="i-lucide-refresh-ccw" />
-        </button>
-        <button type="button" @click="copyImageUrl" title="Copy image">
-          <span :class="copied ? 'i-lucide-clipboard-check text-green-500' : 'i-lucide-clipboard'" />
-        </button>
-        <button type="button" @click="deleteSelectedImage" title="Delete image">
-          <span class="i-lucide-trash" />
-        </button>
+        <NTooltip :content="imageDisplayLabel">
+          <button type="button" @click="toggleImageDisplay" :aria-label="imageDisplayLabel">
+            <span :class="currentImageDisplay === 'full-bleed' ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'" />
+          </button>
+        </NTooltip>
+        <NTooltip content="Download image">
+          <button type="button" @click="downloadSelectedImage" aria-label="Download image">
+            <span class="i-lucide-download" />
+          </button>
+        </NTooltip>
+        <NTooltip content="Replace image">
+          <button type="button" @click="triggerReplace" aria-label="Replace image">
+            <span class="i-lucide-refresh-ccw" />
+          </button>
+        </NTooltip>
+        <NTooltip :content="copied ? 'Image copied' : 'Copy image URL'">
+          <button type="button" @click="copyImageUrl" :aria-label="copied ? 'Image copied' : 'Copy image URL'">
+            <span :class="copied ? 'i-lucide-clipboard-check text-green-500' : 'i-lucide-clipboard'" />
+          </button>
+        </NTooltip>
+        <NTooltip content="Delete image">
+          <button type="button" @click="deleteSelectedImage" aria-label="Delete image">
+            <span class="i-lucide-trash" />
+          </button>
+        </NTooltip>
         <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFilePicked" />
       </div>
     </template>
     <template v-else-if="gallerySelected">
       <div class="flex items-center gap-2">
-        <button type="button" @click="toggleGalleryDisplay" :title="galleryDisplayLabel" :aria-label="galleryDisplayLabel">
-          <span :class="currentGalleryDisplay === 'full-bleed' ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'" />
-        </button>
+        <NTooltip :content="galleryDisplayLabel">
+          <button type="button" @click="toggleGalleryDisplay" :aria-label="galleryDisplayLabel">
+            <span :class="currentGalleryDisplay === 'full-bleed' ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'" />
+          </button>
+        </NTooltip>
       </div>
     </template>
     <!-- Audio specific actions -->
     <template v-else-if="audioSelected">
       <div class="flex items-center gap-2">
-        <button type="button" @click="triggerReplaceAudio" title="Replace audio">
-          <span class="i-lucide-upload" />
-        </button>
-        <button type="button" @click="deleteSelectedAudio" title="Delete audio">
-          <span class="i-lucide-trash" />
-        </button>
+        <NTooltip content="Replace audio">
+          <button type="button" @click="triggerReplaceAudio" aria-label="Replace audio">
+            <span class="i-lucide-upload" />
+          </button>
+        </NTooltip>
+        <NTooltip content="Delete audio">
+          <button type="button" @click="deleteSelectedAudio" aria-label="Delete audio">
+            <span class="i-lucide-trash" />
+          </button>
+        </NTooltip>
         <input ref="audioFileInput" type="file" accept="audio/*" class="hidden" @change="onAudioFilePicked" />
       </div>
     </template>
@@ -53,48 +68,63 @@
     <template v-else-if="horizontalCardSelected">
       <div class="flex items-center gap-2">
         <!-- Formatting -->
-        <button type="button" @click.prevent="toggleCardHeading" :class="{ 'is-active': isHeadingActive }" title="Title (H3)">H</button>
-        <button type="button" @click.prevent="toggleCardBold" :class="{ 'is-active': isBoldActive }" title="Bold"><strong>B</strong></button>
-        <button type="button" @click.prevent="toggleCardItalic" :class="{ 'is-active': isItalicActive }" title="Italic"><em>I</em></button>
-        <button type="button" @click.prevent="toggleCardStrike" :class="{ 'is-active': isStrikeActive }" title="Strikethrough"><s>S</s></button>
+        <NTooltip content="Title (H3)">
+          <button type="button" @click.prevent="toggleCardHeading" :class="{ 'is-active': isHeadingActive }" aria-label="Title (H3)">H</button>
+        </NTooltip>
+        <NTooltip content="Bold">
+          <button type="button" @click.prevent="toggleCardBold" :class="{ 'is-active': isBoldActive }" aria-label="Bold"><strong>B</strong></button>
+        </NTooltip>
+        <NTooltip content="Italic">
+          <button type="button" @click.prevent="toggleCardItalic" :class="{ 'is-active': isItalicActive }" aria-label="Italic"><em>I</em></button>
+        </NTooltip>
+        <NTooltip content="Strikethrough">
+          <button type="button" @click.prevent="toggleCardStrike" :class="{ 'is-active': isStrikeActive }" aria-label="Strikethrough"><s>S</s></button>
+        </NTooltip>
 
         <div class="divider" />
 
         <!-- Alignment -->
-        <button
-          type="button"
-          @click="setHorizontalCardImagePosition('left')"
-          :class="{ 'is-active': currentHorizontalCardPosition === 'left' }"
-          title="Image left"
-          aria-label="Image left"
-        >
-          <span class="i-lucide-align-left" />
-        </button>
-        <button
-          type="button"
-          @click="setHorizontalCardImagePosition('right')"
-          :class="{ 'is-active': currentHorizontalCardPosition === 'right' }"
-          title="Image right"
-          aria-label="Image right"
-        >
-          <span class="i-lucide-align-right" />
-        </button>
-
-        <button type="button" @click="deleteSelectedHorizontalCard" title="Delete card">
-          <span class="i-lucide-trash" />
-        </button>
+        <NTooltip content="Image left">
+          <button
+            type="button"
+            @click="setHorizontalCardImagePosition('left')"
+            :class="{ 'is-active': currentHorizontalCardPosition === 'left' }"
+            aria-label="Image left"
+          >
+            <span class="i-lucide-align-left" />
+          </button>
+        </NTooltip>
+        <NTooltip content="Image right">
+          <button
+            type="button"
+            @click="setHorizontalCardImagePosition('right')"
+            :class="{ 'is-active': currentHorizontalCardPosition === 'right' }"
+            aria-label="Image right"
+          >
+            <span class="i-lucide-align-right" />
+          </button>
+        </NTooltip>
+        <NTooltip content="Delete card">
+          <button type="button" @click="deleteSelectedHorizontalCard" aria-label="Delete card">
+            <span class="i-lucide-trash" />
+          </button>
+        </NTooltip>
       </div>
     </template>
 
     <!-- Separator node actions -->
     <template v-else-if="separatorSelected">
       <div class="flex items-center gap-2">
-        <button type="button" @click="toggleSeparatorDashed" :class="{ 'is-active': currentSeparatorDashed }" :title="currentSeparatorDashed ? 'Dashed' : 'Solid'">
-          <span class="i-lucide-scissors-line-dashed" />
-        </button>
-        <button type="button" @click="deleteSelectedSeparator" title="Delete separator">
-          <span class="i-lucide-trash" />
-        </button>
+        <NTooltip :content="currentSeparatorDashed ? 'Dashed' : 'Solid'">
+          <button type="button" @click="toggleSeparatorDashed" :class="{ 'is-active': currentSeparatorDashed }" :aria-label="currentSeparatorDashed ? 'Dashed' : 'Solid'">
+            <span class="i-lucide-scissors-line-dashed" />
+          </button>
+        </NTooltip>
+        <NTooltip content="Delete separator">
+          <button type="button" @click="deleteSelectedSeparator" aria-label="Delete separator">
+            <span class="i-lucide-trash" />
+          </button>
+        </NTooltip>
       </div>
     </template>
 
@@ -119,21 +149,22 @@
     </template>
     <!-- Formatting actions (default) -->
     <template v-else>
-      <NDropdownMenu 
-        modal
-        :items="blockDropdownItems"
-        class="menu-block-type"
-        :_dropdown-menu-content="blockDropDownMenuContent"
-      >
-        <NButton
-          btn="~"
-          class="flex items-center gap-1 px-2 py-1 hover:bg-muted rounded text-sm font-medium min-w-[120px]"
-          :leading="currentBlockType?.icon"
+      <div class="bubble-menu__toolbar" :class="{ 'is-link-editing': linkVisible }">
+        <NDropdownMenu
+          modal
+          :items="blockDropdownItems"
+          class="menu-block-type"
+          :_dropdown-menu-content="blockDropDownMenuContent"
         >
-          <span class="flex-1 text-left">{{ currentBlockType?.label }}</span>
-          <span class="i-lucide-chevron-down text-xs opacity-50" />
-        </NButton>
-      </NDropdownMenu>
+          <NButton
+            btn="~"
+            class="flex items-center gap-1 px-2 py-1 hover:bg-muted rounded text-sm font-medium min-w-[120px]"
+            :leading="currentBlockType?.icon"
+          >
+            <span class="flex-1 text-left">{{ currentBlockType?.label }}</span>
+            <span class="i-lucide-chevron-down text-xs opacity-50" />
+          </NButton>
+        </NDropdownMenu>
 
       <NDropdownMenu
         v-if="aiEnabled"
@@ -151,69 +182,78 @@
 
       <div class="divider" />
 
-      <button @click="editor.chain().focus().toggleBold().run()" :class="{ 'is-active': editor.isActive('bold') }" type="button">
-        <span class="i-lucide-bold" />
-      </button>
-      <button @click="editor.chain().focus().toggleItalic().run()" :class="{ 'is-active': editor.isActive('italic') }" type="button">
-        <span class="i-lucide-italic" />
-      </button>
-      <button @click="editor.chain().focus().toggleStrike().run()" :class="{ 'is-active': editor.isActive('strike') }" type="button">
-        <span class="i-lucide-strikethrough" />
-      </button>
-      <button @click="editor.chain().focus().toggleCode().run()" :class="{ 'is-active': editor.isActive('code') }" type="button">
-        <span class="i-lucide-code" />
-      </button>
+      <NTooltip content="Bold">
+        <button @click="editor.chain().focus().toggleBold().run()" :class="{ 'is-active': editor.isActive('bold') }" type="button" aria-label="Bold">
+          <span class="i-lucide-bold" />
+        </button>
+      </NTooltip>
+      <NTooltip content="Italic">
+        <button @click="editor.chain().focus().toggleItalic().run()" :class="{ 'is-active': editor.isActive('italic') }" type="button" aria-label="Italic">
+          <span class="i-lucide-italic" />
+        </button>
+      </NTooltip>
+      <NTooltip content="Strikethrough">
+        <button @click="editor.chain().focus().toggleStrike().run()" :class="{ 'is-active': editor.isActive('strike') }" type="button" aria-label="Strikethrough">
+          <span class="i-lucide-strikethrough" />
+        </button>
+      </NTooltip>
+      <NTooltip content="Code">
+        <button @click="editor.chain().focus().toggleCode().run()" :class="{ 'is-active': editor.isActive('code') }" type="button" aria-label="Code">
+          <span class="i-lucide-code" />
+        </button>
+      </NTooltip>
 
       <div class="divider" />
 
-      <NPopover
-        modal
-        v-if="editor"
-        :show="linkVisible"
-        @update:show="onPopoverUpdate"
-        :show-arrow="false"
-        :_popover-content="linkPopoverContent"
-      >
-        <template #trigger>
-          <button @click="setLink" :class="{ 'is-active': editor.isActive('link') }" type="button">
-            <span class="i-lucide-link" />
-          </button>
-        </template>
-
-        <div class="flex items-center gap-2 p-0">
-          <NInput
-            v-model:value="linkUrl"
-            ref="linkInput"
-            input="outline"
-            placeholder="Paste link..."
-            aria-label="Link URL"
-            class="min-w-[120px] border-none ring-none shadow-none focus:outline-none focus:ring-0"
-            @keydown.enter.prevent="updateLink"
-            @keydown.esc="editor.commands.focus()"
-          />
-          <div class="flex items-center gap-1 border-l border-border p-1">
-            <NButton v-if="linkUrl" @click="openLink" icon btn="ghost-gray" size="xs" title="Open Link" rounded="3">
-              <span class="i-lucide-external-link text-sm" />
-            </NButton>
-            <NButton @click="removeLink" icon btn="ghost-gray" size="sm" title="Remove Link" rounded="3">
-              <span class="i-lucide-trash text-sm" />
-            </NButton>
-          </div>
-        </div>
-      </NPopover>
+      <NTooltip content="Add or edit link">
+        <button @click="setLink" :class="{ 'is-active': editor.isActive('link') }" type="button" aria-label="Add or edit link">
+          <span class="i-lucide-link" />
+        </button>
+      </NTooltip>
 
       <EditorColorPopover :editor="props.editor" v-model:open="colorVisible" />
       <div class="divider" />
-      <button type="button" @click="resetEditor" title="Reset editor" class="text-red-500 hover:text-red-600">
-        <span class="i-lucide-eraser" />
-      </button>
+      <NTooltip content="Reset editor">
+        <button type="button" @click="resetEditor" aria-label="Reset editor" class="text-red-500 hover:text-red-600">
+          <span class="i-lucide-eraser" />
+        </button>
+      </NTooltip>
+      </div>
+
+      <div v-if="linkVisible" class="link-popover" role="group" aria-label="Link">
+        <NInput
+          v-model="linkUrl"
+          ref="linkInput"
+          input="outline"
+          placeholder="Paste link..."
+          aria-label="Link URL"
+          class="w-40 min-w-0 max-w-[calc(100vw-180px)] border-none ring-none shadow-none focus:outline-none focus:ring-0"
+          @keydown.enter.stop.prevent="updateLink"
+          @keydown.esc.stop.prevent="closeLinkForm"
+        />
+        <NTooltip content="Apply link">
+          <NButton @click="updateLink" icon btn="ghost-gray" size="xs" aria-label="Apply Link" rounded="3">
+            <span class="i-lucide-check text-sm" />
+          </NButton>
+        </NTooltip>
+        <NTooltip content="Remove link">
+          <NButton @click="removeLink" icon btn="ghost-gray" size="xs" aria-label="Remove Link" rounded="3">
+            <span class="i-lucide-trash text-sm" />
+          </NButton>
+        </NTooltip>
+        <NTooltip content="Close link field">
+          <NButton @click="closeLinkForm" icon btn="ghost-gray" size="xs" aria-label="Close link field" rounded="3">
+            <span class="i-lucide-x text-sm" />
+          </NButton>
+        </NTooltip>
+      </div>
     </template>
   </BubbleMenu>
 </template>
 
 <script setup lang="ts">
 import { BubbleMenu } from '@tiptap/vue-3/menus'
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import EditorColorPopover from './EditorColorPopover.vue'
 import type { FocusOutsideEvent, PointerDownOutsideEvent } from '@una-ui/nuxt'
 import type { EditorState, Selection } from '@tiptap/pm/state'
@@ -278,11 +318,6 @@ function onBubbleMenuPointerDown(e: PointerEvent) {
 
 const blockDropDownMenuContent = { 
   class: 'py-0 px-0 w-auto bg-white dark:bg-black shadow-lg',
-  onInteractOutside: onInteractOutside,
-}
-
-const linkPopoverContent = { 
-  class: 'py-0 px-1 w-auto rounded-4',
   onInteractOutside: onInteractOutside,
 }
 
@@ -408,7 +443,24 @@ function triggerAi(action: AICommand) {
   props.onAiCommand(action)
 }
 
-const linkVisible = computed(() => props.editor?.isActive('link') && (manualLinkOpen.value || !props.editor?.state.selection.empty))
+const linkVisible = computed(() => props.editor?.isActive('link') && manualLinkOpen.value)
+
+function onEditorKeydown(event: KeyboardEvent) {
+  if (typeof event.key !== 'string') return
+
+  const isLinkShortcut = (event.metaKey || event.ctrlKey)
+    && event.key.toLowerCase() === 'k'
+    && !event.altKey
+    && !event.shiftKey
+  if (!isLinkShortcut || !props.editor) return
+
+  event.preventDefault()
+  event.stopPropagation()
+  setLink()
+}
+
+onMounted(() => props.editor?.view.dom.addEventListener('keydown', onEditorKeydown))
+onBeforeUnmount(() => props.editor?.view.dom.removeEventListener('keydown', onEditorKeydown))
 
 // Keep track of the color popover visibility so the bubble menu can remain open
 const colorVisible = ref(false)
@@ -417,7 +469,10 @@ function setLink() {
   if (!props.editor) return
   const previousUrl = props.editor.getAttributes('link').href
   linkUrl.value = previousUrl || ''
-  if (props.editor.isActive('link')) return
+  if (props.editor.isActive('link')) {
+    manualLinkOpen.value = true
+    return
+  }
   const { from, empty } = props.editor.state.selection
   if (!empty) { props.editor.chain().focus().extendMarkRange('link').setLink({ href: '' }).run(); manualLinkOpen.value = true; return }
   const placeholder = 'link'
@@ -425,10 +480,34 @@ function setLink() {
   manualLinkOpen.value = true
 }
 
-function updateLink() { if (linkUrl.value === '') props.editor?.chain().focus().extendMarkRange('link').unsetLink().run(); else props.editor?.chain().focus().extendMarkRange('link').setLink({ href: linkUrl.value }).run() }
-function removeLink() { props.editor?.chain().focus().extendMarkRange('link').unsetLink().run() }
-function openLink() { if (linkUrl.value) window.open(linkUrl.value, '_blank') }
-function onPopoverUpdate(v: boolean) { if (!v) manualLinkOpen.value = false }
+function updateLink() {
+  const current = props.editor
+  if (!current) return
+
+  const href = linkUrl.value.trim()
+  if (href) current.chain().focus().extendMarkRange('link').setLink({ href }).run()
+  else current.chain().focus().extendMarkRange('link').unsetLink().run()
+  manualLinkOpen.value = false
+}
+
+function removeLink() {
+  const current = props.editor
+  if (!current) return
+
+  current.chain().focus().extendMarkRange('link').unsetLink().run()
+  linkUrl.value = ''
+  manualLinkOpen.value = false
+}
+
+function closeLinkForm() {
+  const current = props.editor
+  if (current?.isActive('link') && !current.getAttributes('link').href) {
+    current.chain().focus().extendMarkRange('link').unsetLink().run()
+  } else {
+    current?.commands.focus()
+  }
+  manualLinkOpen.value = false
+}
 
 watch(linkVisible, async (showing) => {
   if (!showing) { manualLinkOpen.value = false; return }
@@ -661,6 +740,9 @@ function resetEditor() {
 .bubble-menu button:hover, .floating-menu > button:hover, .link-popover button:hover { color: var(--site-color-accent); }
 .bubble-menu button.is-active, .floating-menu > button.is-active, .link-popover button.is-active { background: color-mix(in srgb, var(--site-color-accent) 12%, var(--site-color-background)); color: var(--site-color-accent); }
 .bubble-menu .divider, .link-popover .divider { @apply w-px h-5 bg-border mx-1; }
+.bubble-menu__toolbar { display: flex; align-items: center; gap: 4px; }
+.bubble-menu__toolbar.is-link-editing { visibility: hidden; pointer-events: none; }
+.bubble-menu .link-popover { position: absolute; top: 50%; left: 50%; z-index: 1; transform: translate(-50%, -50%); white-space: nowrap; }
 .menu-block-type .n-dropdown-menu__trigger { @apply p-0 min-w-[120px]; }
 }
 </style>

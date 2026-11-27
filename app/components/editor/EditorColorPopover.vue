@@ -8,18 +8,21 @@
     :_popover-content="colorPopoverContent"
   >
     <template #trigger>
-      <button 
-        @click="visible = !visible" 
-        type="button" 
-        class="site-editor-color-trigger p-1.5 rounded-md text-foreground/80 hover:bg-muted transition-colors flex items-center justify-center min-w-[28px]"
-      >
-        <span class="i-lucide-droplet" />
-        <span
-          v-if="hasAnyColor"
-          class="color-preview"
-          :style="{ background: selectionBackgroundColor || selectionTextColor || 'transparent', borderColor: selectionTextColor || 'transparent' }"
-        />
-      </button>
+      <NTooltip content="Text color and highlight">
+        <button
+          @click="visible = !visible"
+          type="button"
+          class="site-editor-color-trigger p-1.5 rounded-md text-foreground/80 hover:bg-muted transition-colors flex items-center justify-center min-w-[28px]"
+          aria-label="Text color and highlight"
+        >
+          <span class="i-lucide-droplet" />
+          <span
+            v-if="hasAnyColor"
+            class="color-preview"
+            :style="{ background: selectionBackgroundColor || selectionTextColor || 'transparent', borderColor: selectionTextColor || 'transparent' }"
+          />
+        </button>
+      </NTooltip>
     </template>
 
     <div class="flex flex-col gap-2 p-2" @pointerdown="onPointerDown">
@@ -34,7 +37,9 @@
             class="color-swatch"
             @click="setHighlight(col)"
           />
-          <button type="button" class="color-swatch clear" @click="clearHighlight" title="Clear highlight">×</button>
+          <NTooltip content="Clear highlight">
+            <button type="button" class="color-swatch clear" @click="clearHighlight" aria-label="Clear highlight">×</button>
+          </NTooltip>
         </div>
       </div>
 
@@ -49,7 +54,9 @@
             class="color-swatch"
             @click="setTextColor(col)"
           />
-          <button type="button" class="color-swatch clear" @click="clearTextColor" title="Clear text color">×</button>
+          <NTooltip content="Clear text color">
+            <button type="button" class="color-swatch clear" @click="clearTextColor" aria-label="Clear text color">×</button>
+          </NTooltip>
         </div>
       </div>
 
@@ -64,7 +71,9 @@
             class="color-swatch"
             @click="setBackgroundColor(col)"
           />
-          <button type="button" class="color-swatch clear" @click="clearBackgroundColor" title="Clear background">×</button>
+          <NTooltip content="Clear background">
+            <button type="button" class="color-swatch clear" @click="clearBackgroundColor" aria-label="Clear background">×</button>
+          </NTooltip>
         </div>
       </div>
     </div>
