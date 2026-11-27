@@ -5,6 +5,7 @@
     :options="{ placement: 'top' }"
     :should-show="shouldShowMenu"
     class="bubble-menu"
+    :class="{ 'is-link-editing': linkVisible }"
     @pointerdown="onBubbleMenuPointerDown"
   >
     <!-- Image specific actions -->
@@ -742,6 +743,7 @@ function resetEditor() {
 .bubble-menu .divider, .link-popover .divider { @apply w-px h-5 bg-border mx-1; }
 .bubble-menu__toolbar { display: flex; align-items: center; gap: 4px; }
 .bubble-menu__toolbar.is-link-editing { visibility: hidden; pointer-events: none; }
+.bubble-menu.is-link-editing { background: transparent; border-color: transparent; box-shadow: none; }
 .bubble-menu .link-popover { position: absolute; top: 50%; left: 50%; z-index: 1; transform: translate(-50%, -50%); white-space: nowrap; }
 .menu-block-type .n-dropdown-menu__trigger { @apply p-0 min-w-[120px]; }
 }
