@@ -228,7 +228,8 @@
           input="outline"
           placeholder="Paste link..."
           aria-label="Link URL"
-          class="w-40 min-w-0 max-w-[calc(100vw-180px)] border-none ring-none shadow-none focus:outline-none focus:ring-0"
+          :style="{ width: `${linkInputWidth}ch` }"
+          class="min-w-0 max-w-[calc(100vw-180px)] border-none ring-none shadow-none focus:outline-none focus:ring-0 link-url-input"
           @keydown.enter.stop.prevent="updateLink"
           @keydown.esc.stop.prevent="closeLinkForm"
         />
@@ -327,6 +328,7 @@ function onInteractOutside(e: PointerDownOutsideEvent | FocusOutsideEvent) {
 }
 
 const linkUrl = ref('')
+const linkInputWidth = computed(() => Math.min(Math.max(linkUrl.value.length + 2, 18), 44))
 const manualLinkOpen = ref(false)
 const linkInput = ref<any | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -744,7 +746,9 @@ function resetEditor() {
 .bubble-menu__toolbar { display: flex; align-items: center; gap: 4px; }
 .bubble-menu__toolbar.is-link-editing { visibility: hidden; pointer-events: none; }
 .bubble-menu.is-link-editing { background: transparent; border-color: transparent; box-shadow: none; }
+.post-content:has(.bubble-menu.is-link-editing) .editor-drag-handle { visibility: hidden; pointer-events: none; }
 .bubble-menu .link-popover { position: absolute; top: 50%; left: 50%; z-index: 1; transform: translate(-50%, -50%); white-space: nowrap; }
+.link-popover .link-url-input { max-width: min(44ch, calc(100vw - 180px)); }
 .menu-block-type .n-dropdown-menu__trigger { @apply p-0 min-w-[120px]; }
 }
 </style>
