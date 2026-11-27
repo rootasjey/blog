@@ -221,34 +221,36 @@
       </NTooltip>
       </div>
 
-      <div v-if="linkVisible" class="link-popover" role="group" aria-label="Link">
-        <NInput
-          v-model="linkUrl"
-          ref="linkInput"
-          input="outline"
-          placeholder="Paste link..."
-          aria-label="Link URL"
-          :style="{ width: `${linkInputWidth}ch` }"
-          class="min-w-0 max-w-[calc(100vw-180px)] border-none ring-none shadow-none focus:outline-none focus:ring-0 link-url-input"
-          @keydown.enter.stop.prevent="updateLink"
-          @keydown.esc.stop.prevent="closeLinkForm"
-        />
-        <NTooltip content="Apply link">
-          <NButton @click="updateLink" icon btn="ghost-gray" size="xs" aria-label="Apply Link" rounded="3">
-            <span class="i-lucide-check text-sm" />
-          </NButton>
-        </NTooltip>
-        <NTooltip content="Remove link">
-          <NButton @click="removeLink" icon btn="ghost-gray" size="xs" aria-label="Remove Link" rounded="3">
-            <span class="i-lucide-trash text-sm" />
-          </NButton>
-        </NTooltip>
-        <NTooltip content="Close link field">
-          <NButton @click="closeLinkForm" icon btn="ghost-gray" size="xs" aria-label="Close link field" rounded="3">
-            <span class="i-lucide-x text-sm" />
-          </NButton>
-        </NTooltip>
-      </div>
+      <Transition name="link-form">
+        <div v-if="linkVisible" class="link-popover" role="group" aria-label="Link">
+          <NInput
+            v-model="linkUrl"
+            ref="linkInput"
+            input="outline"
+            placeholder="Paste link..."
+            aria-label="Link URL"
+            :style="{ width: `${linkInputWidth}ch` }"
+            class="min-w-0 max-w-[calc(100vw-180px)] border-none ring-none shadow-none focus:outline-none focus:ring-0 link-url-input"
+            @keydown.enter.stop.prevent="updateLink"
+            @keydown.esc.stop.prevent="closeLinkForm"
+          />
+          <NTooltip content="Apply link">
+            <NButton @click="updateLink" icon btn="ghost-gray" size="xs" aria-label="Apply Link" rounded="3">
+              <span class="i-lucide-check text-sm" />
+            </NButton>
+          </NTooltip>
+          <NTooltip content="Remove link">
+            <NButton @click="removeLink" icon btn="ghost-gray" size="xs" aria-label="Remove Link" rounded="3">
+              <span class="i-lucide-trash text-sm" />
+            </NButton>
+          </NTooltip>
+          <NTooltip content="Close link field">
+            <NButton @click="closeLinkForm" icon btn="ghost-gray" size="xs" aria-label="Close link field" rounded="3">
+              <span class="i-lucide-x text-sm" />
+            </NButton>
+          </NTooltip>
+        </div>
+      </Transition>
     </template>
   </BubbleMenu>
 </template>
@@ -739,16 +741,24 @@ function resetEditor() {
 
 /* Tiptap styles for this component. */
 .bubble-menu, .floating-menu, .link-popover { @apply bg-background border border-border rounded-lg shadow-lg flex items-center gap-1 p-1; }
+.bubble-menu { transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 .bubble-menu button, .floating-menu > button, .link-popover button { @apply p-1.5 rounded-md text-foreground/80 hover:bg-muted transition-colors flex items-center justify-center min-w-[28px]; }
 .bubble-menu button:hover, .floating-menu > button:hover, .link-popover button:hover { color: var(--site-color-accent); }
 .bubble-menu button.is-active, .floating-menu > button.is-active, .link-popover button.is-active { background: color-mix(in srgb, var(--site-color-accent) 12%, var(--site-color-background)); color: var(--site-color-accent); }
 .bubble-menu .divider, .link-popover .divider { @apply w-px h-5 bg-border mx-1; }
-.bubble-menu__toolbar { display: flex; align-items: center; gap: 4px; }
-.bubble-menu__toolbar.is-link-editing { visibility: hidden; pointer-events: none; }
+.bubble-menu__toolbar { display: flex; align-items: center; gap: 4px; opacity: 1; transition: opacity 160ms ease, visibility 0s linear; }
+.bubble-menu__toolbar.is-link-editing { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 160ms ease, visibility 0s linear 160ms; }
 .bubble-menu.is-link-editing { background: transparent; border-color: transparent; box-shadow: none; }
 .post-content:has(.bubble-menu.is-link-editing) .editor-drag-handle { visibility: hidden; pointer-events: none; }
 .bubble-menu .link-popover { position: absolute; top: 50%; left: 50%; z-index: 1; transform: translate(-50%, -50%); white-space: nowrap; }
-.link-popover .link-url-input { max-width: min(44ch, calc(100vw - 180px)); }
+.link-form-enter-active, .link-form-leave-active { transition: opacity 160ms ease, transform 160ms ease; }
+.link-form-enter-from, .link-form-leave-to { opacity: 0; transform: translate(-50%, calc(-50% + 4px)) scale(0.98); }
+.link-popover .link-url-input { max-width: min(44ch, calc(100vw - 180px)); transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .menu-block-type .n-dropdown-menu__trigger { @apply p-0 min-w-[120px]; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-menu, .bubble-menu__toolbar, .bubble-menu .link-popover, .link-popover .link-url-input { transition: none !important; }
+  .link-form-enter-from, .link-form-leave-to { transform: translate(-50%, -50%); }
+}
 }
 </style>
