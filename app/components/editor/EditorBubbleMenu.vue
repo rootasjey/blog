@@ -6,6 +6,7 @@
     :should-show="shouldShowMenu"
     class="bubble-menu"
     :class="{ 'is-link-editing': linkVisible }"
+    :style="bubbleMenuStyle"
     @pointerdown="onBubbleMenuPointerDown"
   >
     <!-- Image specific actions -->
@@ -331,10 +332,22 @@ function onInteractOutside(e: PointerDownOutsideEvent | FocusOutsideEvent) {
 
 const linkUrl = ref('')
 const linkInputWidth = computed(() => Math.min(Math.max(linkUrl.value.length + 2, 18), 44))
+const bubbleMenuSize = ref<{ width: number; height: number } | null>(null)
+const bubbleMenuStyle = computed(() => {
+  const size = bubbleMenuSize.value
+  if (!size) return undefined
+
+  return {
+    '--bubble-menu-width': `${size.width}px`,
+    '--bubble-menu-height': `${size.height}px`,
+  }
+})
 const manualLinkOpen = ref(false)
 const linkInput = ref<any | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const audioFileInput = ref<HTMLInputElement | null>(null)
+let menuResizeFrame: number | null = null
+let clearMenuSizeTimer: ReturnType<typeof setTimeout> | null = null
 
 const { popularLanguages, normalizeLangName } = useCodeHighlight()
 
@@ -448,7 +461,7 @@ function triggerAi(action: AICommand) {
   props.onAiCommand(action)
 }
 
-const linkVisible = computed(() => props.editor?.isActive('link') && manualLinkOpen.value)
+const linkVisible = computed(() => Boolean(props.editor?.isActive('link') && manualLinkOpen.value))
 
 function onEditorKeydown(event: KeyboardEvent) {
   if (typeof event.key !== 'string') return
@@ -465,7 +478,11 @@ function onEditorKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => props.editor?.view.dom.addEventListener('keydown', onEditorKeydown))
-onBeforeUnmount(() => props.editor?.view.dom.removeEventListener('keydown', onEditorKeydown))
+onBeforeUnmount(() => {
+  props.editor?.view.dom.removeEventListener('keydown', onEditorKeydown)
+  if (menuResizeFrame !== null) cancelAnimationFrame(menuResizeFrame)
+  if (clearMenuSizeTimer !== null) clearTimeout(clearMenuSizeTimer)
+})
 
 // Keep track of the color popover visibility so the bubble menu can remain open
 const colorVisible = ref(false)
@@ -514,8 +531,104 @@ function closeLinkForm() {
   manualLinkOpen.value = false
 }
 
+function getBubbleMenuElement(): HTMLElement | null {
+  const editorElement = props.editor?.view.dom
+  return editorElement?.closest('.post-content')?.querySelector<HTMLElement>('.bubble-menu') ?? null
+}
+
+function measureBubbleMenuSize(menu: HTMLElement, content: HTMLElement) {
+  const styles = window.getComputedStyle(menu)
+  const horizontalExtras = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+    .reduce((total, property) => total + (Number.parseFloat(styles[property as keyof CSSStyleDeclaration] as string) || 0), 0)
+  const verticalExtras = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+    .reduce((total, property) => total + (Number.parseFloat(styles[property as keyof CSSStyleDeclaration] as string) || 0), 0)
+  const contentRect = content.getBoundingClientRect()
+
+  return {
+    width: contentRect.width + horizontalExtras,
+    height: contentRect.height + verticalExtras,
+  }
+}
+
+function measureLinkFormSize(menu: HTMLElement) {
+  const form = menu.querySelector<HTMLElement>('.link-popover')
+  if (!form) return null
+
+  const clone = form.cloneNode(true) as HTMLElement
+  Object.assign(clone.style, {
+    position: 'fixed',
+    top: '0',
+    left: '-10000px',
+    width: 'max-content',
+    transform: 'none',
+    visibility: 'hidden',
+    opacity: '0',
+    transition: 'none',
+  })
+  clone.querySelector<HTMLElement>('.link-url-input')?.style.setProperty('transition', 'none')
+  document.body.append(clone)
+  const size = measureBubbleMenuSize(menu, clone)
+  clone.remove()
+
+  return size
+}
+
+function applyBubbleMenuSize(menu: HTMLElement, size: { width: number; height: number }) {
+  const previousWidth = bubbleMenuSize.value?.width ?? menu.getBoundingClientRect().width
+  const currentLeft = Number.parseFloat(menu.style.left)
+
+  if (Number.isFinite(currentLeft) && previousWidth !== size.width) {
+    menu.style.left = `${currentLeft + (previousWidth - size.width) / 2}px`
+  }
+
+  bubbleMenuSize.value = size
+}
+
+function scheduleBubbleMenuResize(showingLinkForm: boolean) {
+  if (menuResizeFrame !== null) cancelAnimationFrame(menuResizeFrame)
+
+  menuResizeFrame = requestAnimationFrame(() => {
+    menuResizeFrame = null
+
+    const menu = getBubbleMenuElement()
+    if (!menu) return
+
+    if (showingLinkForm) {
+      const size = measureLinkFormSize(menu)
+      if (size) applyBubbleMenuSize(menu, size)
+      return
+    }
+
+    const toolbar = menu.querySelector<HTMLElement>('.bubble-menu__toolbar')
+    if (toolbar) applyBubbleMenuSize(menu, measureBubbleMenuSize(menu, toolbar))
+  })
+}
+
 watch(linkVisible, async (showing) => {
-  if (!showing) { manualLinkOpen.value = false; return }
+  const menu = getBubbleMenuElement()
+  if (menu) {
+    const rect = menu.getBoundingClientRect()
+    applyBubbleMenuSize(menu, { width: rect.width, height: rect.height })
+  }
+
+  if (clearMenuSizeTimer !== null) {
+    clearTimeout(clearMenuSizeTimer)
+    clearMenuSizeTimer = null
+  }
+
+  await nextTick()
+
+  if (menu) scheduleBubbleMenuResize(showing)
+
+  if (!showing) {
+    manualLinkOpen.value = false
+    clearMenuSizeTimer = setTimeout(() => {
+      if (!linkVisible.value) bubbleMenuSize.value = null
+      clearMenuSizeTimer = null
+    }, 240)
+    return
+  }
+
   linkUrl.value = props.editor?.getAttributes('link').href || ''
   await nextTick()
   const el = linkInput.value?.$el || linkInput.value
@@ -524,6 +637,12 @@ watch(linkVisible, async (showing) => {
   const val = input?.value
   input?.setSelectionRange?.(val?.length ?? 0, val?.length ?? 0)
 })
+
+watch(linkInputWidth, async () => {
+  if (!linkVisible.value) return
+  await nextTick()
+  scheduleBubbleMenuResize(true)
+}, { flush: 'post' })
 
 // Keep formatting menu open when there's a selection or manual link editing
 function shouldShowMenu(ctx: { state: EditorState; editor: TiptapEditor }) {
@@ -740,17 +859,17 @@ function resetEditor() {
 @layer components {
 
 /* Tiptap styles for this component. */
-.bubble-menu, .floating-menu, .link-popover { @apply bg-background border border-border rounded-lg shadow-lg flex items-center gap-1 p-1; }
-.bubble-menu { transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.bubble-menu, .floating-menu { @apply bg-background border border-border rounded-lg shadow-lg flex items-center gap-1 p-1; }
+.bubble-menu { width: var(--bubble-menu-width, max-content) !important; height: var(--bubble-menu-height, auto); transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1), height 160ms ease, left 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.link-popover { display: flex; align-items: center; gap: 4px; }
 .bubble-menu button, .floating-menu > button, .link-popover button { @apply p-1.5 rounded-md text-foreground/80 hover:bg-muted transition-colors flex items-center justify-center min-w-[28px]; }
 .bubble-menu button:hover, .floating-menu > button:hover, .link-popover button:hover { color: var(--site-color-accent); }
 .bubble-menu button.is-active, .floating-menu > button.is-active, .link-popover button.is-active { background: color-mix(in srgb, var(--site-color-accent) 12%, var(--site-color-background)); color: var(--site-color-accent); }
 .bubble-menu .divider, .link-popover .divider { @apply w-px h-5 bg-border mx-1; }
-.bubble-menu__toolbar { display: flex; align-items: center; gap: 4px; opacity: 1; transition: opacity 160ms ease, visibility 0s linear; }
-.bubble-menu__toolbar.is-link-editing { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 160ms ease, visibility 0s linear 160ms; }
-.bubble-menu.is-link-editing { background: transparent; border-color: transparent; box-shadow: none; }
+.bubble-menu__toolbar { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; opacity: 1; transition: opacity 160ms ease, visibility 0s linear; }
+.bubble-menu__toolbar.is-link-editing { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 160ms ease, visibility 0s linear 160ms; }
 .post-content:has(.bubble-menu.is-link-editing) .editor-drag-handle { visibility: hidden; pointer-events: none; }
-.bubble-menu .link-popover { position: absolute; top: 50%; left: 50%; z-index: 1; transform: translate(-50%, -50%); white-space: nowrap; }
+.bubble-menu .link-popover { position: absolute; top: 50%; left: 50%; z-index: 1; width: max-content; transform: translate(-50%, -50%); white-space: nowrap; }
 .link-form-enter-active, .link-form-leave-active { transition: opacity 160ms ease, transform 160ms ease; }
 .link-form-enter-from, .link-form-leave-to { opacity: 0; transform: translate(-50%, calc(-50% + 4px)) scale(0.98); }
 .link-popover .link-url-input { max-width: min(44ch, calc(100vw - 180px)); transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
