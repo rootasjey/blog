@@ -241,6 +241,19 @@
               <span class="i-lucide-check text-sm" />
             </NButton>
           </NTooltip>
+          <NTooltip content="Open link in new tab">
+            <NButton
+              v-if="openableLinkUrl"
+              @click="openLinkInNewTab"
+              icon
+              btn="ghost-gray"
+              size="xs"
+              aria-label="Open link in new tab"
+              rounded="3"
+            >
+              <span class="i-lucide-external-link text-sm" />
+            </NButton>
+          </NTooltip>
           <NTooltip content="Remove link">
             <NButton @click="removeLink" icon btn="ghost-gray" size="xs" aria-label="Remove Link" rounded="3">
               <span class="i-lucide-trash text-sm" />
@@ -334,6 +347,20 @@ function onInteractOutside(e: PointerDownOutsideEvent | FocusOutsideEvent) {
 
 const linkUrl = ref('')
 const linkInputWidth = computed(() => Math.min(Math.max(linkUrl.value.length + 2, 18), 44))
+const openableLinkUrl = computed(() => {
+  const href = linkUrl.value.trim()
+  if (!href) return null
+
+  if (/^(?:\/(?!\/)|\.\.?\/|[?#])/.test(href)) return href
+
+  try {
+    const url = new URL(href)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    return url.href
+  } catch {
+    return null
+  }
+})
 const bubbleMenuSize = ref<{ width: number; height: number } | null>(null)
 const manualLinkOpen = ref(false)
 const linkInput = ref<any | null>(null)
@@ -505,6 +532,13 @@ function updateLink() {
   manualLinkOpen.value = false
 }
 
+function openLinkInNewTab() {
+  const href = openableLinkUrl.value
+  if (!href) return
+
+  window.open(href, '_blank', 'noopener,noreferrer')
+}
+
 function removeLink() {
   const current = props.editor
   if (!current) return
@@ -666,6 +700,12 @@ watch(linkVisible, async (showing) => {
 })
 
 watch(linkInputWidth, async () => {
+  if (!linkVisible.value) return
+  await nextTick()
+  scheduleBubbleMenuResize(true)
+}, { flush: 'post' })
+
+watch(openableLinkUrl, async () => {
   if (!linkVisible.value) return
   await nextTick()
   scheduleBubbleMenuResize(true)
