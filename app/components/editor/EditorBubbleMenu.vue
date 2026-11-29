@@ -7,6 +7,7 @@
     class="bubble-menu"
     :class="{ 'is-link-editing': linkVisible }"
     :style="bubbleMenuStyle"
+    @transitionend="onBubbleMenuTransitionEnd"
     @pointerdown="onBubbleMenuPointerDown"
   >
     <!-- Image specific actions -->
@@ -582,6 +583,12 @@ function applyBubbleMenuSize(menu: HTMLElement, size: { width: number; height: n
   }
 
   bubbleMenuSize.value = size
+}
+
+function onBubbleMenuTransitionEnd(event: TransitionEvent) {
+  if (event.target !== event.currentTarget || event.propertyName !== 'width' || !props.editor) return
+
+  props.editor.view.dispatch(props.editor.state.tr.setMeta('bubbleMenu', 'updatePosition'))
 }
 
 function scheduleBubbleMenuResize(showingLinkForm: boolean) {
