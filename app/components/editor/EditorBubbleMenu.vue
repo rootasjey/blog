@@ -2,11 +2,11 @@
   <BubbleMenu
     v-if="editor"
     :editor="editor"
-    :options="{ placement: 'top' }"
+    :plugin-key="bubbleMenuPluginKey"
+    :options="bubbleMenuOptions"
     :should-show="shouldShowMenu"
     class="bubble-menu"
     :class="{ 'is-link-editing': linkVisible }"
-    :style="bubbleMenuStyle"
     @transitionend="onBubbleMenuTransitionEnd"
     @pointerdown="onBubbleMenuPointerDown"
   >
@@ -262,7 +262,7 @@ import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import EditorColorPopover from './EditorColorPopover.vue'
 import type { FocusOutsideEvent, PointerDownOutsideEvent } from '@una-ui/nuxt'
-import type { EditorState, Selection } from '@tiptap/pm/state'
+import { PluginKey, type EditorState, type Selection } from '@tiptap/pm/state'
 import { useRoute } from '#imports'
 import type { BetterSelection } from '~~/shared/types/nodes'
 import type { Editor } from '@tiptap/vue-3'
@@ -292,6 +292,7 @@ const props = withDefaults(defineProps<Props>(), {
   onAiCommand: undefined,
   onConfigureModels: undefined,
 })
+const bubbleMenuPluginKey = new PluginKey('postEditorBubbleMenu')
 
 const currentBlockType = computed(() => props.blockTypes.find(t => t.isActive()) || props.blockTypes[0])
 
@@ -334,15 +335,6 @@ function onInteractOutside(e: PointerDownOutsideEvent | FocusOutsideEvent) {
 const linkUrl = ref('')
 const linkInputWidth = computed(() => Math.min(Math.max(linkUrl.value.length + 2, 18), 44))
 const bubbleMenuSize = ref<{ width: number; height: number } | null>(null)
-const bubbleMenuStyle = computed(() => {
-  const size = bubbleMenuSize.value
-  if (!size) return undefined
-
-  return {
-    '--bubble-menu-width': `${size.width}px`,
-    '--bubble-menu-height': `${size.height}px`,
-  }
-})
 const manualLinkOpen = ref(false)
 const linkInput = ref<any | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -583,12 +575,27 @@ function applyBubbleMenuSize(menu: HTMLElement, size: { width: number; height: n
   }
 
   bubbleMenuSize.value = size
+  menu.style.setProperty('--bubble-menu-width', `${size.width}px`)
+  menu.style.setProperty('--bubble-menu-height', `${size.height}px`)
+}
+
+function clearBubbleMenuSize(menu: HTMLElement | null) {
+  bubbleMenuSize.value = null
+  menu?.style.removeProperty('--bubble-menu-width')
+  menu?.style.removeProperty('--bubble-menu-height')
 }
 
 function onBubbleMenuTransitionEnd(event: TransitionEvent) {
   if (event.target !== event.currentTarget || event.propertyName !== 'width' || !props.editor) return
 
-  props.editor.view.dispatch(props.editor.state.tr.setMeta('bubbleMenu', 'updatePosition'))
+  updateBubbleMenuPosition()
+}
+
+function updateBubbleMenuPosition() {
+  const current = props.editor
+  if (!current || !getBubbleMenuElement()) return
+
+  current.view.dispatch(current.state.tr.setMeta(bubbleMenuPluginKey, 'updatePosition'))
 }
 
 function scheduleBubbleMenuResize(showingLinkForm: boolean) {
@@ -602,13 +609,26 @@ function scheduleBubbleMenuResize(showingLinkForm: boolean) {
 
     if (showingLinkForm) {
       const size = measureLinkFormSize(menu)
-      if (size) applyBubbleMenuSize(menu, size)
+      if (size) {
+        applyBubbleMenuSize(menu, size)
+        updateBubbleMenuPosition()
+      }
       return
     }
 
     const toolbar = menu.querySelector<HTMLElement>('.bubble-menu__toolbar')
-    if (toolbar) applyBubbleMenuSize(menu, measureBubbleMenuSize(menu, toolbar))
+    if (toolbar) {
+      applyBubbleMenuSize(menu, measureBubbleMenuSize(menu, toolbar))
+      updateBubbleMenuPosition()
+    }
   })
+}
+
+const bubbleMenuOptions = {
+  placement: 'top' as const,
+  onShow: () => {
+    if (linkVisible.value) scheduleBubbleMenuResize(true)
+  },
 }
 
 watch(linkVisible, async (showing) => {
@@ -630,7 +650,7 @@ watch(linkVisible, async (showing) => {
   if (!showing) {
     manualLinkOpen.value = false
     clearMenuSizeTimer = setTimeout(() => {
-      if (!linkVisible.value) bubbleMenuSize.value = null
+      if (!linkVisible.value) clearBubbleMenuSize(menu)
       clearMenuSizeTimer = null
     }, 240)
     return
