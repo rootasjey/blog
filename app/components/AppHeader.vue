@@ -516,6 +516,7 @@ function hasActiveOverlay() {
 
 function onEditModeKeydown(event: KeyboardEvent) {
   if (!isAdmin.value) return
+  if (typeof event.key !== 'string') return
 
   if (event.key === 'Escape') {
     if (!isContentEditMode.value || hasActiveOverlay()) return
