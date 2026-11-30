@@ -36,3 +36,15 @@ Spacing tokens follow a 4px base scale (`--site-space-1` through `--site-space-1
 ## Adoption
 
 The system is being applied incrementally to shared, high-visibility components. When editing an existing page, replace repeated literal values with the matching semantic token where the role is clear; keep intentionally different editorial treatments documented above.
+
+## Interaction and cross-page consistency
+
+- Give each action one clear control in the same visual context. Do not place two controls with the same purpose side by side, especially when they use different labels or visual treatments. Repeat an action only when separate contexts make it useful, such as a long page's beginning and end, and keep its meaning and treatment consistent.
+- Before adding or changing a transition, inspect the same interaction on related pages and shared components. Keep equivalent interactions consistent in duration and easing unless a distinct behavior has a clear purpose. Flag related inconsistencies and propose the pages that would need harmonization; do not silently expand a ticket to unrelated routes.
+- Prefer one clear primary action per context. Secondary actions should remain visually subordinate and should not compete with a duplicate primary action.
+
+## Decision capture
+
+- This file is the durable source of truth for confirmed visual preferences and reusable design decisions. Read it before changing a UI pattern.
+- When a user correction states or clearly establishes a reusable rule, record the generalized rule and its scope here as part of the design task. Keep one-off choices local; when it is unclear whether a correction is a lasting preference, present a proposed rule for confirmation instead of treating an inference as fact.
+- When a UI task reveals a material inconsistency outside its scope, report the affected route or component, the evidence, and a focused follow-up proposal. Do not change unrelated surfaces without authorization.
