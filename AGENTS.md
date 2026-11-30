@@ -8,25 +8,34 @@ You are an experienced, pragmatic software engineering AI agent. Do not over-eng
 
 ## Version Bump Rules
 
-Update the version in `package.json` for every commit, using the appropriate script:
+Update the version in `package.json` for every commit that changes application code, dependencies, or build/runtime/deployment behavior, using the appropriate script. Purely documentary commits do not bump the version.
 
 | Change type | Script | Example |
 |---|---|---|
+| Documentation-only change with no code, dependency, build, runtime, or deployment configuration changes | No version bump | `README.md`, `AGENTS.md`, `DESIGN.md` |
 | Bug fix, internal optimization, or refactor without visible UX impact | `bun run bump:fix` | `0.42.0` → `0.42.1` |
 | User-visible feature or significant UX improvement | `bun run bump:minor` | `0.42.0` → `0.43.0` |
 | Major architectural change, breaking change, or visual overhaul | `bun run bump:major` | `0.42.0` → `1.0.0` |
 
 **Quick decision rule:**
+- If a commit changes documentation only → no version bump
 - If the user sees a new feature or notable UX improvement → **minor**
 - If it is a fix, performance optimization, or internal refactor → **patch**
 - If the API, DB schema, or UI changes incompatibly → **major**
 
-When committing, bump the version first then stage both files together:
+For application, dependency, build, runtime, or deployment changes, bump the version first then stage both files together:
 ```bash
 bun run bump:fix   # or bump:minor / bump:major
 git add package.json <changed-files>
 git commit -m "<emoji> <type>(<scope>): <description>"
 ```
+
+## Documentation-only changes and Cloudflare builds
+
+- Keep `package.json` included in Cloudflare Workers Build watch paths so dependency, script, and build-configuration changes still trigger builds. Purely documentary commits do not bump its version, so the manifest remains unchanged for those commits.
+- Exclude Markdown files with `*.md` and `*.mdx` from both production and preview build watch paths. Keep the Include path `*` so all other changes remain watched. These settings live in Cloudflare and must be checked in both production and Preview Base build settings after changes.
+- Do not use `[skip ci]` for documentation-only changes: it also skips GitHub Actions `push` and `pull_request` workflows, including the required `test` check. Let GitHub checks run while Cloudflare skips the excluded Markdown paths.
+- When changing dependencies, update `bun.lock` together with `package.json`.
 
 ## Commit Convention
 
