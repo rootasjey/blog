@@ -65,8 +65,9 @@ git push origin v<version>
 
 ## Browser verification
 
-- Use Ego Browser as the default browser for visual verification. If it fails in the sandbox, retry with the narrow Full Access escalation documented by its skill or diagnose the Ego installation; do not silently switch to Zen, Chrome, Brave, or another browser. Use another browser only when the user explicitly asks.
-- When the needed page is authenticated, check that state in Ego Browser. If Ego does not have the session, report that specific limitation and ask the user to make the session available in Ego before claiming visual verification.
+- For visual verification, choose a browser and automation tool that are available and suitable in the current execution environment. First inspect the repository guidance and available browser, automation, and server tooling; do not assume a specific browser integration or local port.
+- If an attempted tool is unavailable, check for another suitable option before concluding that verification is blocked. Diagnose browser availability and application-server availability separately. Reuse an existing development server when appropriate and follow repository server instructions.
+- For authenticated routes, use an authorized session available through the selected tool. If no suitable authorized session or browser path is available, report exactly what was attempted and what could not be verified.
 
 ## CSS cascade and visual regression checks
 
