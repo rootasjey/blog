@@ -315,3 +315,13 @@
   .site-shell .site-post-editor :is(.site-editor-toolbar, .site-editor-toolbar-back, .site-editor-tool-button, .site-editor-action, .site-editor-cover-actions, .site-editor-tooltip-control::after) { transition: none; }
 }
 }
+
+@layer theme-overrides {
+  .site-shell .site-post-editor .site-editor-canvas .post-content--editor > .ProseMirror:is(:focus, :focus-visible) {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    --un-ring-width: 0px;
+    --un-ring-offset-width: 0px;
+  }
+}
