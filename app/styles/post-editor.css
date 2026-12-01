@@ -317,7 +317,7 @@
 }
 
 @layer theme-overrides {
-  .site-shell .site-post-editor .site-editor-canvas .post-content--editor > .ProseMirror:is(:focus, :focus-visible) {
+  .site-shell .site-post-editor .site-editor-canvas .post-content--editor .ProseMirror:is(:focus, :focus-visible) {
     border: 0;
     outline: none;
     box-shadow: none;
