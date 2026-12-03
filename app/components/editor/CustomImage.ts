@@ -12,6 +12,8 @@ export const CustomImage = Image.extend({
       ...parentAttrs,
       src: { default: null },
       alt: { default: '' },
+      width: { default: null, parseHTML: (element: HTMLElement) => element.getAttribute('width') ? Number(element.getAttribute('width')) : null },
+      height: { default: null, parseHTML: (element: HTMLElement) => element.getAttribute('height') ? Number(element.getAttribute('height')) : null },
       // Per-image layout preference: 'center' (default) or 'full-bleed'
       display: { default: 'center' },
     }
