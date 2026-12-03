@@ -38,6 +38,7 @@
       "authorsLimit": "{count} of {max} authors selected",
       "articleOwner": "Article owner",
       "savingAuthors": "Saving authors…",
+      "retryAuthors": "Retry saving",
       "autosaving": "Autosaving\u2026",
       "autosaveFailed": "Some changes could not be saved.",
       "saved": "Saved {timeAgo}",

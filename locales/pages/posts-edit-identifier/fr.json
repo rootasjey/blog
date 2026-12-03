@@ -38,6 +38,7 @@
       "authorsLimit": "{count} sur {max} auteurs sélectionnés",
       "articleOwner": "Propriétaire de l’article",
       "savingAuthors": "Enregistrement des auteurs…",
+      "retryAuthors": "Réessayer l’enregistrement",
       "autosaving": "Sauvegarde automatique\u2026",
       "autosaveFailed": "Certaines modifications n’ont pas pu être sauvegardées.",
       "saved": "Sauvegard\u00e9 {timeAgo}",

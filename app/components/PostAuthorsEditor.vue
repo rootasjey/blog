@@ -1,40 +1,48 @@
 <template>
-  <section class="site-post-author-card site-editor-byline site-editor-authors-panel">
-    <button type="button" class="site-editor-authors-trigger" @click="dialogOpen = true">
-      <span class="site-editor-authors-summary">
-        <span class="site-editor-authors-avatars" aria-hidden="true">
-          <template v-for="author in visibleAuthors" :key="author.id">
-            <NuxtImg
-              v-if="author.avatar"
-              provider="hubblob"
-              :src="author.avatar"
-              alt=""
-              width="32"
-              height="32"
-              class="site-editor-byline-avatar"
-            />
-            <span v-else class="site-editor-author-fallback">{{ author.name.slice(0, 1).toUpperCase() }}</span>
-          </template>
-          <span v-if="remainingAuthors" class="site-editor-author-overflow">+{{ remainingAuthors }}</span>
+  <div class="site-editor-authors-component">
+    <section class="site-post-author-card site-editor-byline site-editor-authors-panel">
+      <button type="button" class="site-editor-authors-trigger" @click="dialogOpen = true">
+        <span class="site-editor-authors-summary">
+          <span class="site-editor-authors-avatars" aria-hidden="true">
+            <template v-for="author in visibleAuthors" :key="author.id">
+              <NuxtImg
+                v-if="author.avatar"
+                provider="hubblob"
+                :src="author.avatar"
+                alt=""
+                width="32"
+                height="32"
+                class="site-editor-byline-avatar"
+              />
+              <span v-else class="site-editor-author-fallback">{{ author.name.slice(0, 1).toUpperCase() }}</span>
+            </template>
+            <span v-if="remainingAuthors" class="site-editor-author-overflow">+{{ remainingAuthors }}</span>
+          </span>
+          <span class="site-editor-author-copy">
+            <span class="site-editor-byline-name">{{ $ts('pages.postEditor.articleAuthors') }}</span>
+            <span class="site-editor-autosave-status">{{ $ts('pages.postEditor.autosaveEnabled') }}</span>
+            <span class="site-editor-authors-names">{{ authorNames }}</span>
+          </span>
         </span>
-        <span class="site-editor-author-copy">
-          <span class="site-editor-byline-name">{{ $ts('pages.postEditor.articleAuthors') }}</span>
-          <span class="site-editor-autosave-status">{{ $ts('pages.postEditor.autosaveEnabled') }}</span>
-          <span class="site-editor-authors-names">{{ authorNames }}</span>
+        <span class="site-editor-authors-edit">
+          <NIcon name="i-lucide-pencil" aria-hidden="true" />
+          <span>{{ $ts('pages.postEditor.editAuthors') }}</span>
         </span>
-      </span>
-      <span class="site-editor-authors-edit">
-        <NIcon name="i-lucide-pencil" aria-hidden="true" />
-        <span>{{ $ts('pages.postEditor.editAuthors') }}</span>
-      </span>
-    </button>
+      </button>
 
-    <div class="site-editor-end-meta">
-      <slot name="meta" />
+      <div class="site-editor-end-meta">
+        <slot name="meta" />
+      </div>
+    </section>
+
+    <div v-if="saveError && !dialogOpen" class="site-editor-authors-error" role="alert">
+      <span>{{ saveError }}</span>
+      <button type="button" class="site-editor-authors-retry" :disabled="saving" @click="retrySaveAuthors">
+        {{ $ts('pages.postEditor.retryAuthors') }}
+      </button>
     </div>
-  </section>
 
-  <template v-if="isMobile">
+    <template v-if="isMobile">
     <NDrawer v-model:open="dialogOpen" placement="bottom" class="site-editor-authors-drawer">
       <template #header>
         <div class="site-editor-authors-overlay-header">
@@ -75,7 +83,12 @@
             </button>
           </div>
           <span v-if="saving" class="site-editor-authors-status" role="status">{{ $ts('pages.postEditor.savingAuthors') }}</span>
-          <span v-else-if="saveError" class="site-editor-authors-status is-error" role="alert">{{ saveError }}</span>
+          <div v-else-if="saveError" class="site-editor-authors-error" role="alert">
+            <span>{{ saveError }}</span>
+            <button type="button" class="site-editor-authors-retry" :disabled="saving" @click="retrySaveAuthors">
+              {{ $ts('pages.postEditor.retryAuthors') }}
+            </button>
+          </div>
         </div>
       </template>
     </NDrawer>
@@ -119,11 +132,17 @@
             </button>
           </div>
           <span v-if="saving" class="site-editor-authors-status" role="status">{{ $ts('pages.postEditor.savingAuthors') }}</span>
-          <span v-else-if="saveError" class="site-editor-authors-status is-error" role="alert">{{ saveError }}</span>
+          <div v-else-if="saveError" class="site-editor-authors-error" role="alert">
+            <span>{{ saveError }}</span>
+            <button type="button" class="site-editor-authors-retry" :disabled="saving" @click="retrySaveAuthors">
+              {{ $ts('pages.postEditor.retryAuthors') }}
+            </button>
+          </div>
         </div>
       </NDialogContent>
     </NDialog>
-  </template>
+    </template>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -152,6 +171,7 @@ const selectedIds = ref<number[]>([])
 const saving = ref(false)
 const saveError = ref('')
 const loadingError = ref('')
+const failedAuthorIds = ref<number[] | null>(null)
 const selectedAuthors = computed(() => (props.modelValue ?? []).filter(author => selectedIds.value.includes(author.id)))
 const visibleAuthors = computed(() => selectedAuthors.value.slice(0, 4))
 const remainingAuthors = computed(() => Math.max(0, selectedAuthors.value.length - visibleAuthors.value.length))
@@ -185,9 +205,16 @@ const toggleAuthor = async (authorId: number) => {
   await saveAuthors(nextIds)
 }
 
+const retrySaveAuthors = async () => {
+  if (saving.value || !failedAuthorIds.value) return
+  await saveAuthors(failedAuthorIds.value)
+}
+
 const saveAuthors = async (authorIds: number[]) => {
+  const attemptedAuthorIds = [...authorIds]
   saving.value = true
   saveError.value = ''
+  failedAuthorIds.value = null
 
   try {
     const response = await $fetch<{ post: { authors: PostAuthor[] } }>(`/api/posts/${encodeURIComponent(props.postIdentifier)}`, {
@@ -198,6 +225,7 @@ const saveAuthors = async (authorIds: number[]) => {
     emit('update:modelValue', response.post.authors)
   } catch (error) {
     saveError.value = $getLocale() === 'fr' ? 'Échec de l’enregistrement des auteurs.' : 'Could not save authors.'
+    failedAuthorIds.value = attemptedAuthorIds
     console.error('Unable to save post authors:', error)
   } finally {
     saving.value = false
@@ -208,6 +236,7 @@ await loadAuthors()
 </script>
 
 <style scoped>
+.site-editor-authors-component { display: block; }
 .site-editor-authors-panel { padding: 16px 20px; }
 .site-editor-authors-trigger { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 20px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .site-editor-authors-trigger:focus-visible { outline: 2px solid var(--site-color-focus-ring); outline-offset: 5px; border-radius: var(--site-radius-control); }
@@ -236,7 +265,9 @@ await loadAuthors()
 .site-editor-owner-label { flex: none; color: var(--site-color-muted); font-size: 11px; }
 .site-editor-author-check { flex: none; color: var(--site-color-heading); }
 .site-editor-authors-status { color: var(--site-color-muted); font-size: 12px; }
-.site-editor-authors-status.is-error { color: var(--site-color-danger); }
+.site-editor-authors-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(700px, calc(100% - 32px)); box-sizing: border-box; margin: 8px auto 0; padding: 12px 14px; border: 1px solid var(--site-color-danger); border-radius: var(--site-radius-control); color: var(--site-color-danger); font-size: 13px; line-height: 1.45; }
+.site-editor-authors-retry { flex: none; padding: 4px 8px; border: 0; border-radius: var(--site-radius-control); background: transparent; color: var(--site-color-heading); cursor: pointer; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.site-editor-authors-retry:disabled { cursor: default; opacity: .6; }
 .site-editor-authors-dialog :deep([data-slot='dialog-content']) { width: min(100% - 32px, 520px); }
 @media (max-width: 640px) {
   .site-editor-authors-panel { align-items: stretch; gap: 16px; padding: 16px; }
@@ -248,6 +279,7 @@ await loadAuthors()
   .site-editor-authors-edit :deep(svg) { width: 16px; height: 16px; }
   .site-editor-end-meta { justify-content: flex-start; }
   .site-editor-authors-list { max-height: min(54vh, 480px); }
+  .site-editor-authors-error { align-items: flex-start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { .site-editor-author-option { transition: none; } }
 </style>
