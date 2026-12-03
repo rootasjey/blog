@@ -324,7 +324,6 @@ onBeforeUnmount(stopDrag)
   padding: 16px;
   border-radius: var(--site-radius-card);
   background: color-mix(in srgb, var(--site-color-background) 90%, #000);
-  cursor: pointer;
 }
 .post-revision-history-launcher-copy { min-width: 0; }
 .post-revision-history-launcher h2 { color: var(--site-color-heading); font-size: 15px; font-weight: 600; }
