@@ -8,6 +8,7 @@
         :alt="node.attrs.alt || ''"
         @click="onClick"
         @load="onImageLoad"
+        @error="onImageError"
       />
       <button
         v-if="selected && isEditorEditable && !isFullBleed && naturalWidth"
@@ -31,7 +32,8 @@
           :aria-label="labels.width"
           :aria-describedby="error ? 'image-size-error' : undefined"
           :aria-invalid="Boolean(error)"
-          :readonly="isFullBleed"
+          :readonly="isFullBleed || !hasRatio"
+          :disabled="!hasRatio"
           @change="commitDimension('width')"
           @keydown.enter.prevent="commitDimension('width')"
         />
@@ -48,13 +50,15 @@
           :aria-label="labels.height"
           :aria-describedby="error ? 'image-size-error' : undefined"
           :aria-invalid="Boolean(error)"
-          :readonly="isFullBleed"
+          :readonly="isFullBleed || !hasRatio"
+          :disabled="!hasRatio"
           @change="commitDimension('height')"
           @keydown.enter.prevent="commitDimension('height')"
         />
         <span>px</span>
       </label>
       <span v-if="isFullBleed" class="full-bleed-note">{{ labels.fullBleed }}</span>
+      <span v-if="!hasRatio" class="size-status" role="status">{{ imageLoadFailed ? labels.loadFailed : labels.loading }}</span>
       <span v-if="error" id="image-size-error" class="size-error" role="alert">{{ error }}</span>
     </div>
     <figcaption class="image-caption">
@@ -92,13 +96,15 @@ const naturalWidth = ref(0)
 const naturalHeight = ref(0)
 const dimensions = ref('')
 const error = ref('')
+const imageLoadFailed = ref(false)
 const { $getLocale } = useI18n()
 const isFullBleed = computed(() => props.node.attrs.display === 'full-bleed')
+const hasRatio = computed(() => naturalWidth.value > 0 && naturalHeight.value > 0)
 const displayClass = computed(() => `image-figure--${props.node.attrs.display || 'center'}`)
 const isEditorEditable = computed(() => editorIsEditable(props.editor))
 const labels = computed(() => $getLocale() === 'fr'
-  ? { width: 'Largeur', height: 'Hauteur', resize: 'Redimensionner l’image', alt: 'Texte alternatif ou légende', fullBleed: 'Taille utilisée en mode centré' }
-  : { width: 'Width', height: 'Height', resize: 'Resize image', alt: 'Alt text or caption', fullBleed: 'Size used in centered mode' })
+  ? { width: 'Largeur', height: 'Hauteur', resize: 'Redimensionner l’image', alt: 'Texte alternatif ou légende', fullBleed: 'Taille utilisée en mode centré', loading: 'Chargement des dimensions originales…', loadFailed: 'Image indisponible : le redimensionnement est désactivé.', widthReduced: 'Largeur réduite pour respecter la limite de 10 000 px.', sizeReset: 'Ratio trop élevé : taille personnalisée réinitialisée.' }
+  : { width: 'Width', height: 'Height', resize: 'Resize image', alt: 'Alt text or caption', fullBleed: 'Size used in centered mode', loading: 'Loading original dimensions…', loadFailed: 'Image unavailable: resizing is disabled.', widthReduced: 'Width reduced to stay within the 10,000 px limit.', sizeReset: 'Aspect ratio is too large; custom size was reset.' })
 
 const imageStyle = computed(() => {
   if (isFullBleed.value || !props.node.attrs.width) return undefined
@@ -122,16 +128,46 @@ function recordNaturalSize() {
   if (!imgEl.value?.naturalWidth || !imgEl.value?.naturalHeight) return
   naturalWidth.value = imgEl.value.naturalWidth
   naturalHeight.value = imgEl.value.naturalHeight
+  imageLoadFailed.value = false
   dimensions.value = `${naturalWidth.value}×${naturalHeight.value}`
   if (props.node.attrs.width) {
-    const height = Math.round(Number(props.node.attrs.width) * naturalHeight.value / naturalWidth.value)
-    if (height !== Number(props.node.attrs.height) && height <= MAX_IMAGE_DIMENSION) props.updateAttributes({ height })
+    const ratio = naturalHeight.value / naturalWidth.value
+    let width = Number(props.node.attrs.width)
+    if (ratio > MAX_IMAGE_DIMENSION || ratio < 1 / MAX_IMAGE_DIMENSION) {
+      props.updateAttributes({ width: null, height: null })
+      error.value = labels.value.sizeReset
+    } else {
+      const requestedHeight = Math.round(width * ratio)
+      if (requestedHeight > MAX_IMAGE_DIMENSION) {
+        width = Math.max(1, Math.floor(MAX_IMAGE_DIMENSION / ratio))
+        error.value = labels.value.widthReduced
+      } else if (requestedHeight < 1) {
+        width = Math.ceil(1 / ratio)
+        error.value = labels.value.widthReduced
+      } else {
+        error.value = ''
+      }
+      const height = Math.round(width * ratio)
+      if (height >= 1 && height <= MAX_IMAGE_DIMENSION) {
+        if (width !== Number(props.node.attrs.width) || height !== Number(props.node.attrs.height)) props.updateAttributes({ width, height })
+      } else {
+        props.updateAttributes({ width: null, height: null })
+        error.value = labels.value.sizeReset
+      }
+    }
   }
   syncDrafts()
 }
 
 function onImageLoad() {
   recordNaturalSize()
+}
+
+function onImageError() {
+  naturalWidth.value = 0
+  naturalHeight.value = 0
+  imageLoadFailed.value = true
+  error.value = labels.value.loadFailed
 }
 
 function selectNode() {
@@ -149,17 +185,17 @@ function commitAlt() {
 }
 
 function commitDimension(dimension: 'width' | 'height') {
-  if (isFullBleed.value) return
+  if (isFullBleed.value || !hasRatio.value) return
   const entered = Number(dimension === 'width' ? widthDraft.value : heightDraft.value)
   if (!Number.isInteger(entered) || entered < 1 || entered > MAX_IMAGE_DIMENSION) {
     error.value = $getLocale() === 'fr' ? `Saisissez une valeur entière entre 1 et ${MAX_IMAGE_DIMENSION} px.` : `Enter a whole number between 1 and ${MAX_IMAGE_DIMENSION} px.`
     syncDrafts()
     return
   }
-  const naturalRatio = naturalWidth.value && naturalHeight.value ? naturalHeight.value / naturalWidth.value : 1
+  const naturalRatio = naturalHeight.value / naturalWidth.value
   const width = dimension === 'width' ? entered : Math.round(entered / naturalRatio)
   const height = dimension === 'height' ? entered : Math.round(entered * naturalRatio)
-  if (width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
+  if (width < 1 || height < 1 || width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
     error.value = $getLocale() === 'fr' ? `Chaque dimension doit être inférieure ou égale à ${MAX_IMAGE_DIMENSION} px.` : `Each dimension must be ${MAX_IMAGE_DIMENSION} px or less.`
     syncDrafts()
     return
@@ -189,15 +225,15 @@ function startResize(event: PointerEvent) {
   didResize = false
   window.addEventListener('pointermove', onResizeMove)
   window.addEventListener('pointerup', endResize, { once: true })
-  window.addEventListener('pointercancel', endResize, { once: true })
+  window.addEventListener('pointercancel', cancelResize, { once: true })
 }
 
 function onResizeMove(event: PointerEvent) {
   if (!resizeStart) return
-  didResize = true
   const width = Math.max(1, Math.min(MAX_IMAGE_DIMENSION, Math.round(resizeStart.width + event.clientX - resizeStart.x)))
   const height = Math.round(width * resizeStart.ratio)
-  if (height > MAX_IMAGE_DIMENSION) return
+  if (height < 1 || height > MAX_IMAGE_DIMENSION) return
+  didResize = true
   resizePreview = { width, height }
   const pos = props.getPos?.()
   if (typeof pos !== 'number') return
@@ -207,29 +243,51 @@ function onResizeMove(event: PointerEvent) {
   props.editor.view.dispatch(tr)
 }
 
-function endResize() {
+function restoreResizeStart() {
+  if (!resizeStart) return
+  const pos = props.getPos?.()
+  const node = typeof pos === 'number' ? props.editor.state.doc.nodeAt(pos) : null
+  if (node && typeof pos === 'number') {
+    props.editor.view.dispatch(props.editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, width: resizeStart.attrs.width ?? null, height: resizeStart.attrs.height ?? null }).setMeta('addToHistory', false))
+  }
+}
+
+function removeResizeListeners() {
   window.removeEventListener('pointermove', onResizeMove)
+  window.removeEventListener('pointerup', endResize)
+  window.removeEventListener('pointercancel', cancelResize)
+}
+
+function endResize() {
+  removeResizeListeners()
   if (resizeStart && didResize) {
-    const pos = props.getPos?.()
-    const node = typeof pos === 'number' ? props.editor.state.doc.nodeAt(pos) : null
-    if (node && typeof pos === 'number') {
-      props.editor.view.dispatch(props.editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, width: resizeStart.attrs.width ?? null, height: resizeStart.attrs.height ?? null }).setMeta('addToHistory', false))
-      props.updateAttributes(resizePreview)
-    }
+    restoreResizeStart()
+    props.updateAttributes(resizePreview)
   }
   resizeStart = null
   didResize = false
   syncDrafts()
 }
 
+function cancelResize() {
+  removeResizeListeners()
+  if (resizeStart && didResize) restoreResizeStart()
+  resizeStart = null
+  didResize = false
+  syncDrafts()
+}
+
 onMounted(() => {
-  if (imgEl.value?.complete) recordNaturalSize()
+  if (imgEl.value?.complete) {
+    if (imgEl.value.naturalWidth) recordNaturalSize()
+    else onImageError()
+  }
   syncDrafts()
 })
 
 watch(() => props.node.attrs.alt, (value) => { localAlt.value = value || '' })
 watch(() => [props.node.attrs.width, props.node.attrs.height, props.node.attrs.display], syncDrafts)
-watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.value = 0; dimensions.value = '' })
+watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.value = 0; dimensions.value = ''; imageLoadFailed.value = false; error.value = '' })
 </script>
 
 <style scoped>
@@ -249,7 +307,8 @@ watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.
 .dark .image-size-controls { border-color: #64748b; background: #1e293b; color: #f8fafc; }
 .dark .image-size-controls input { border-color: #64748b; background: #0f172a; color: #f8fafc; }
 .image-size-controls input[readonly] { opacity: .8; }
-.full-bleed-note, .size-error { flex-basis: 100%; font-size: 12px; font-style: normal; }
+.image-size-controls input:disabled { cursor: not-allowed; opacity: .7; }
+.full-bleed-note, .size-error, .size-status { flex-basis: 100%; font-size: 12px; font-style: normal; }
 .size-error { color: #b91c1c; }
 .dark .size-error { color: #fca5a5; }
 .image-caption { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .5rem; color: var(--site-color-text, #374151); font-size: .75rem; }
