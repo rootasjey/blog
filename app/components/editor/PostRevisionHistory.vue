@@ -1,6 +1,6 @@
 <template>
   <div class="post-revision-history">
-    <section class="post-revision-history-launcher" :aria-label="$ts('pages.postEditor.history')" @click="toggleHistory">
+    <section class="post-revision-history-launcher" :aria-label="$ts('pages.postEditor.history')">
       <div class="post-revision-history-launcher-copy">
         <h2>{{ $ts('pages.postEditor.history') }}</h2>
         <p>{{ $ts('pages.postEditor.historyDescription') }}</p>
@@ -10,6 +10,8 @@
         btn="outline-gray"
         size="xs"
         :aria-expanded="historyOpen"
+        aria-controls="post-revision-history-panel"
+        @click="toggleHistory"
       >
         {{ $ts(historyOpen ? 'pages.postEditor.hideHistory' : 'pages.postEditor.showHistory') }}
       </NButton>
@@ -20,6 +22,7 @@
         <section
           v-if="historyOpen"
           ref="panel"
+          id="post-revision-history-panel"
           class="post-revision-history-window"
           :class="[panelClasses, { 'is-expanded': isMaximized }]"
           :style="panelStyle"
@@ -392,10 +395,20 @@ onBeforeUnmount(stopDrag)
   100% { transform: scale(1); }
 }
 @media (max-width: 640px) {
-  .post-revision-history-launcher { align-items: flex-start; gap: 12px; }
+  .post-revision-history-launcher { align-items: flex-start; flex-direction: column; gap: 12px; }
   .post-revision-history-launcher-copy { flex: 1 1 auto; }
+  .post-revision-history-trigger { align-self: flex-start; }
+  .post-revision-history-header { gap: 8px; padding: 12px; }
+  .post-revision-history-header > div:first-child { min-width: 0; }
+  .post-revision-history-header p { max-width: 34ch; }
+  .post-revision-history-item { align-items: flex-start; }
   .post-revision-history-window { max-height: calc(100dvh - 108px); }
   .post-revision-history-window.editor-panel--maximized { width: 90vw; max-height: 90dvh; }
+}
+@media (max-width: 380px) {
+  .post-revision-history-item { flex-direction: column; gap: 4px; }
+  .post-revision-history-pagination { flex-wrap: wrap; justify-content: center; }
+  .post-revision-history-preview-header { align-items: flex-start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
   .post-revision-history-panel-enter-active,
