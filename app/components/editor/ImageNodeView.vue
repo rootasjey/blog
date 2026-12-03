@@ -1,6 +1,6 @@
 <template>
   <NodeViewWrapper as="figure" :class="['image-figure', displayClass, selected ? 'is-selected' : '']">
-    <div class="image-frame" :style="imageStyle">
+    <div class="image-frame" :class="{ 'is-sized': imageStyle }" :style="imageStyle">
       <img
         ref="imgEl"
         :class="['editor-image', isEditorEditable ? 'is-editable' : 'is-viewer']"
@@ -107,8 +107,11 @@ const labels = computed(() => $getLocale() === 'fr'
   : { width: 'Width', height: 'Height', resize: 'Resize image', alt: 'Alt text or caption', fullBleed: 'Size used in centered mode', loading: 'Loading original dimensions…', loadFailed: 'Image unavailable: resizing is disabled.', widthReduced: 'Width reduced to stay within the 10,000 px limit.', sizeReset: 'Aspect ratio is too large; custom size was reset.' })
 
 const imageStyle = computed(() => {
-  if (isFullBleed.value || !props.node.attrs.width) return undefined
-  return { width: `${props.node.attrs.width}px` }
+  if (isFullBleed.value || !props.node.attrs.width || !props.node.attrs.height) return undefined
+  return {
+    width: `${props.node.attrs.width}px`,
+    aspectRatio: `${props.node.attrs.width} / ${props.node.attrs.height}`,
+  }
 })
 
 function currentSize() {
@@ -194,7 +197,7 @@ function commitDimension(dimension: 'width' | 'height') {
   }
   const naturalRatio = naturalHeight.value / naturalWidth.value
   const width = dimension === 'width' ? entered : Math.round(entered / naturalRatio)
-  const height = dimension === 'height' ? entered : Math.round(entered * naturalRatio)
+  const height = Math.round(width * naturalRatio)
   if (width < 1 || height < 1 || width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
     error.value = $getLocale() === 'fr' ? `Chaque dimension doit être inférieure ou égale à ${MAX_IMAGE_DIMENSION} px.` : `Each dimension must be ${MAX_IMAGE_DIMENSION} px or less.`
     syncDrafts()
@@ -295,6 +298,7 @@ watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.
 .image-figure { position: relative; margin: 2rem 0; text-align: center; }
 .image-frame { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
 .editor-image { display: block; width: 100%; max-width: 100%; height: auto; border-radius: var(--site-radius-inline-media); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); cursor: default; }
+.image-frame.is-sized .editor-image { height: 100%; object-fit: fill; }
 .editor-image.is-editable { cursor: pointer; }
 .image-figure--full-bleed .image-frame, .image-figure--full-bleed .editor-image { width: 100%; max-width: none; }
 .image-figure--full-bleed .editor-image { margin: 0; border-radius: 4px; }
