@@ -174,7 +174,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, message: 'Failed to update post' })
   }
 
-  const authorRows = await database
+  const fetchAuthorRows = () => database
     .select({
       id: schema.users.id,
       avatar: schema.users.avatar,
@@ -186,6 +186,16 @@ export default defineEventHandler(async (event) => {
     .innerJoin(schema.users, eq(schema.users.id, schema.post_authors.user_id))
     .where(eq(schema.post_authors.post_id, apiPost.id))
     .orderBy(asc(schema.post_authors.position))
+
+  let authorRows = await fetchAuthorRows()
+  if (!authorRows.length) {
+    await database.insert(schema.post_authors).values({
+      post_id: apiPost.id,
+      user_id: apiPost.user_id,
+      position: 0,
+    }).onConflictDoNothing().run()
+    authorRows = await fetchAuthorRows()
+  }
 
   const post = convertApiToPost(updatedPost as ApiPost, {
     tags: tagRows.map((row: any) => row.tag),
