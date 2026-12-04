@@ -2,7 +2,7 @@
 import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 import { eq, sql } from 'drizzle-orm'
-import type { ApiPost } from '~~/shared/types/post'
+import type { ApiPost, PostAuthor } from '~~/shared/types/post'
 import { convertApiToPost } from '~~/server/utils/post'
 import { hasPostPermission } from '~~/server/utils/postPermissions'
 export default defineEventHandler(async (event) => {
@@ -61,12 +61,21 @@ export default defineEventHandler(async (event) => {
     .innerJoin(schema.users, eq(schema.users.id, schema.post_authors.user_id))
     .where(eq(schema.post_authors.post_id, apiPost.id))
     .orderBy(schema.post_authors.position)
+  const authors: PostAuthor[] = authorRows.length
+    ? authorRows
+    : [{
+        id: apiPost.user_id,
+        avatar: apiPost.user_avatar ?? '',
+        biography: '',
+        name: apiPost.user_name ?? '',
+        slug: apiPost.user_slug ?? '',
+      }]
 
   const articleBlob = await blobStorage.get(apiPost.blob_path as string)
   const article = await articleBlob?.text() ?? ''
   const post = convertApiToPost(apiPost, {
     tags: tagRows.map((row: any) => row.tag),
-    authors: authorRows,
+    authors,
     article,
     userAvatar: (apiPost as any).user_avatar,
     userName: (apiPost as any).user_name,

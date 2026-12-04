@@ -116,6 +116,21 @@ export default defineEventHandler(async (event) => {
 
     const createdApiPost = createdApiPostRow as ApiPost
 
+    try {
+      await db.insert(schema.post_authors).values({
+        post_id: createdApiPost.id,
+        user_id: userId,
+        position: 0,
+      }).run()
+    } catch (authorError: any) {
+      console.error('[POST /api/posts] Failed to add the owner as an author:', authorError)
+      await db.delete(schema.posts).where(eq(schema.posts.id, createdApiPost.id as number)).run().catch(() => {})
+      throw createError({
+        statusCode: 500,
+        message: 'Failed to initialize the post author. Please try again.',
+      })
+    }
+
     // Now create the article blob using the post's ID
     const article = createArticle()
     const blob_path = `posts/${createdApiPost.id}/article.json`
