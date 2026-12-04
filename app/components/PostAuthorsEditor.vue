@@ -240,14 +240,14 @@ await loadAuthors()
 .site-editor-authors-panel { padding: 16px 20px; }
 .site-editor-authors-trigger { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 20px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .site-editor-authors-trigger:focus-visible { outline: 2px solid var(--site-color-focus-ring); outline-offset: 5px; border-radius: var(--site-radius-control); }
-.site-editor-authors-summary { display: flex; min-width: 0; align-items: center; gap: 14px; }
+.site-editor-authors-summary { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 14px; }
 .site-editor-authors-avatars { display: flex; flex: none; align-items: center; padding-left: 4px; }
 .site-editor-authors-avatars > :deep(img), .site-editor-author-fallback, .site-editor-author-overflow { width: 36px; height: 36px; margin-left: -4px; border: 2px solid var(--site-color-background); border-radius: var(--site-radius-pill); object-fit: cover; }
 .site-editor-author-fallback, .site-editor-author-overflow { display: grid; place-items: center; background: var(--site-color-hover-background); color: var(--site-color-heading); font-size: 12px; font-weight: 600; }
 .site-editor-author-overflow { font-size: 11px; }
-.site-editor-author-copy { display: grid; min-width: 0; gap: 3px; }
+.site-editor-author-copy { display: grid; flex: 1 1 auto; min-width: 0; gap: 3px; }
 .site-editor-byline-name { color: var(--site-color-heading); font-size: 14px; font-weight: 600; }
-.site-editor-autosave-status, .site-editor-authors-names { overflow: hidden; color: var(--site-color-muted); font-size: 12px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.site-editor-autosave-status, .site-editor-authors-names { color: var(--site-color-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; white-space: normal; }
 .site-editor-authors-edit { display: inline-flex; flex: none; align-items: center; gap: 7px; color: var(--site-color-heading); font-size: 13px; font-weight: 600; }
 .site-editor-end-meta { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 8px; color: var(--site-color-muted); font-size: 13px; font-weight: 550; }
 .site-editor-authors-overlay-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
@@ -271,11 +271,11 @@ await loadAuthors()
 .site-editor-authors-dialog :deep([data-slot='dialog-content']) { width: min(100% - 32px, 520px); }
 @media (max-width: 640px) {
   .site-editor-authors-panel { align-items: stretch; gap: 16px; padding: 16px; }
-  .site-editor-authors-trigger { align-items: flex-start; gap: 12px; }
-  .site-editor-authors-summary { align-items: flex-start; gap: 10px; }
+  .site-editor-authors-trigger { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .site-editor-authors-summary { flex: 1 1 100%; align-items: flex-start; gap: 10px; }
   .site-editor-authors-avatars { margin-top: 2px; }
   .site-editor-authors-avatars > :deep(img), .site-editor-author-fallback, .site-editor-author-overflow { width: 32px; height: 32px; }
-  .site-editor-authors-edit { gap: 4px; font-size: 12px; }
+  .site-editor-authors-edit { gap: 4px; margin-left: 42px; font-size: 12px; }
   .site-editor-authors-edit :deep(svg) { width: 16px; height: 16px; }
   .site-editor-end-meta { justify-content: flex-start; }
   .site-editor-authors-list { max-height: min(54vh, 480px); }
