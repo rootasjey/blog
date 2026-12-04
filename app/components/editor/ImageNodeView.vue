@@ -72,7 +72,12 @@
           @keydown.enter.prevent="commitAlt"
           @blur="commitAlt"
         />
-        <span v-if="dimensions" class="dims">{{ dimensions }}</span>
+        <span
+          v-if="dimensions"
+          class="dims"
+          :aria-label="`${labels.originalDimensions}: ${dimensions}`"
+          :title="`${labels.originalDimensions}: ${dimensions}`"
+        >{{ dimensions }}</span>
       </template>
       <template v-else>
         <span v-if="node.attrs.alt">{{ node.attrs.alt }}</span>
@@ -103,8 +108,8 @@ const hasRatio = computed(() => naturalWidth.value > 0 && naturalHeight.value > 
 const displayClass = computed(() => `image-figure--${props.node.attrs.display || 'center'}`)
 const isEditorEditable = computed(() => editorIsEditable(props.editor))
 const labels = computed(() => $getLocale() === 'fr'
-  ? { width: 'Largeur', height: 'Hauteur', resize: 'Redimensionner l’image', alt: 'Texte alternatif ou légende', fullBleed: 'Taille utilisée en mode centré', loading: 'Chargement des dimensions originales…', loadFailed: 'Image indisponible : le redimensionnement est désactivé.', widthReduced: 'Largeur réduite pour respecter la limite de 10 000 px.', sizeReset: 'Ratio trop élevé : taille personnalisée réinitialisée.' }
-  : { width: 'Width', height: 'Height', resize: 'Resize image', alt: 'Alt text or caption', fullBleed: 'Size used in centered mode', loading: 'Loading original dimensions…', loadFailed: 'Image unavailable: resizing is disabled.', widthReduced: 'Width reduced to stay within the 10,000 px limit.', sizeReset: 'Aspect ratio is too large; custom size was reset.' })
+  ? { width: 'Largeur', height: 'Hauteur', resize: 'Redimensionner l’image', alt: 'Texte alternatif ou légende', originalDimensions: 'Dimensions originales', fullBleed: 'Taille utilisée en mode centré', loading: 'Chargement des dimensions originales…', loadFailed: 'Image indisponible : le redimensionnement est désactivé.', widthReduced: 'Largeur réduite pour respecter la limite de 10 000 px.', sizeReset: 'Ratio trop élevé : taille personnalisée réinitialisée.' }
+  : { width: 'Width', height: 'Height', resize: 'Resize image', alt: 'Alt text or caption', originalDimensions: 'Original dimensions', fullBleed: 'Size used in centered mode', loading: 'Loading original dimensions…', loadFailed: 'Image unavailable: resizing is disabled.', widthReduced: 'Width reduced to stay within the 10,000 px limit.', sizeReset: 'Aspect ratio is too large; custom size was reset.' })
 
 const imageStyle = computed(() => {
   if (isFullBleed.value || !props.node.attrs.width || !props.node.attrs.height) return undefined
@@ -320,7 +325,17 @@ watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.
 .alt-input::placeholder { color: var(--site-color-muted, #6b7280); opacity: 1; }
 .dark .alt-input { border-color: #64748b; background: #1e293b; color: #f8fafc; }
 .dark .alt-input::placeholder { color: #cbd5e1; }
-.dims { position: absolute; top: 12px; right: 12px; padding: 2px 6px; border-radius: 8px; background: rgba(0, 0, 0, .65); color: white; font-size: .75rem; }
+.dims { position: absolute; top: 12px; right: 12px; opacity: .8; font-size: 1.2rem; font-weight: 600; background: rgba(0, 0, 0, .6); color: white; border-radius: 8px; padding: 2px 6px; }
+.dark .dims { color: black; background: yellow; }
+.dark .dims::selection { color: black; background: yellow; }
+@media (max-width: 480px) {
+  .image-figure.is-selected .image-size-controls { left: 12px; width: 140px; transform: none; }
+}
+@media (max-width: 360px) {
+  .image-figure.is-selected .image-size-controls { left: 12px; width: 118px; box-sizing: border-box; padding: 6px; gap: 4px; transform: none; }
+  .image-figure.is-selected .image-size-controls label { grid-template-columns: auto minmax(36px, 48px) auto; gap: 3px; font-size: 11px; }
+  .image-figure.is-selected .dims { font-size: .7rem; }
+}
 }
 </style>
 
@@ -328,7 +343,7 @@ watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.
 @layer components {
 .ProseMirror figure.image-figure { margin: 2.5rem 0; text-align: center; }
 .ProseMirror figure.image-figure .image-frame { max-width: 100%; }
-.ProseMirror figure.image-figure figcaption.image-caption { font-size: .75rem; line-height: 1.4; margin-top: .5rem; }
-.dark .ProseMirror figure.image-figure figcaption.image-caption { color: #cbd5e1; }
+.ProseMirror figure.image-figure figcaption.image-caption { font-size: .7rem; line-height: 1.1; color: var(--un-muted-color, #6b7280); margin-top: .5rem; font-style: italic; }
+.dark .ProseMirror figure.image-figure figcaption.image-caption { color: var(--un-muted-color, #9ca3af); }
 }
 </style>
