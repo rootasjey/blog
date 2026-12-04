@@ -273,6 +273,7 @@ await loadAuthors()
   .site-editor-authors-panel { align-items: stretch; gap: 16px; padding: 16px; }
   .site-editor-authors-trigger { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
   .site-editor-authors-summary { flex: 1 1 100%; align-items: flex-start; gap: 10px; }
+  .site-editor-authors-help, .site-editor-authors-limit { margin-inline: 16px; }
   .site-editor-authors-avatars { margin-top: 2px; }
   .site-editor-authors-avatars > :deep(img), .site-editor-author-fallback, .site-editor-author-overflow { width: 32px; height: 32px; }
   .site-editor-authors-edit { gap: 4px; margin-left: 42px; font-size: 12px; }
