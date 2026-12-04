@@ -261,7 +261,7 @@ await loadAuthors()
 .site-editor-author-option:disabled { cursor: default; opacity: .62; }
 .site-editor-author-option-avatar { width: 40px; height: 40px; flex: none; border-radius: var(--site-radius-pill); object-fit: cover; }
 .site-editor-author-initial { display: grid; place-items: center; background: var(--site-color-hover-background); color: var(--site-color-muted); font-size: 14px; }
-.site-editor-author-option-name { min-width: 0; flex: 1; overflow: hidden; font-size: 14px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.site-editor-author-option-name { min-width: 0; flex: 1; overflow-wrap: anywhere; font-size: 14px; font-weight: 550; white-space: normal; }
 .site-editor-owner-label { flex: none; color: var(--site-color-muted); font-size: 11px; }
 .site-editor-author-check { flex: none; color: var(--site-color-heading); }
 .site-editor-authors-status { color: var(--site-color-muted); font-size: 12px; }
