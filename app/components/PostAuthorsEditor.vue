@@ -109,5 +109,9 @@ await loadAuthors()
 .site-editor-author-option img, .site-editor-author-initial { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 .site-editor-author-initial { display: grid; place-items: center; background: var(--site-color-hover-background); font-size: 11px; }
 .site-editor-authors-status { color: var(--site-color-muted); font-size: 11px; }
+@media (max-width: 640px) {
+  .site-editor-authors { justify-content: center; text-align: center; }
+  .site-editor-authors-list { justify-content: center; }
+}
 @media (prefers-reduced-motion: reduce) { .site-editor-author-option { transition: none; } }
 </style>
