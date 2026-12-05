@@ -280,8 +280,6 @@ async function persistArticle(content: object) {
     lastArticleSavedAt.value = Date.now()
     articleSaveFailed.value = false
     if (articleContent.value === content) articleDirty.value = false
-    successMessage.value = 'Article content saved successfully'
-    setTimeout(() => (successMessage.value = ''), 3000)
     return true
   } catch (e: any) {
     articleSaveFailed.value = true
