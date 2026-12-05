@@ -61,14 +61,19 @@ export default defineEventHandler(async (event) => {
     .innerJoin(schema.users, eq(schema.users.id, schema.post_authors.user_id))
     .where(eq(schema.post_authors.post_id, apiPost.id))
     .orderBy(schema.post_authors.position)
+  const postWithUser = apiPost as ApiPost & {
+    user_avatar?: string | null
+    user_name?: string | null
+    user_slug?: string | null
+  }
   const authors: PostAuthor[] = authorRows.length
     ? authorRows
     : [{
         id: apiPost.user_id,
-        avatar: apiPost.user_avatar ?? '',
+        avatar: postWithUser.user_avatar ?? '',
         biography: '',
-        name: apiPost.user_name ?? '',
-        slug: apiPost.user_slug ?? '',
+        name: postWithUser.user_name ?? '',
+        slug: postWithUser.user_slug ?? '',
       }]
 
   const articleBlob = await blobStorage.get(apiPost.blob_path as string)

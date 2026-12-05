@@ -1,7 +1,7 @@
 <template>
   <div class="site-editor-authors-component">
     <section class="site-post-author-card site-editor-byline site-editor-authors-panel">
-      <button type="button" class="site-editor-authors-trigger" @click="dialogOpen = true">
+      <button ref="authorsTrigger" type="button" class="site-editor-authors-trigger" @click="dialogOpen = true">
         <span class="site-editor-authors-summary">
           <span class="site-editor-authors-avatars" aria-hidden="true">
             <template v-for="author in visibleAuthors" :key="author.id">
@@ -43,16 +43,22 @@
     </div>
 
     <template v-if="isMobile">
-    <NDrawer v-model:open="dialogOpen" placement="bottom" class="site-editor-authors-drawer">
+    <NDrawer
+      v-model:open="dialogOpen"
+      :title="$ts('pages.postEditor.articleAuthors')"
+      :description="$ts('pages.postEditor.authorsHelp')"
+      placement="bottom"
+      class="site-editor-authors-drawer"
+    >
       <template #header>
         <div class="site-editor-authors-overlay-header">
-          <h2 class="site-editor-authors-title">{{ $ts('pages.postEditor.articleAuthors') }}</h2>
+          <NDrawerTitle class="site-editor-authors-title">{{ $ts('pages.postEditor.articleAuthors') }}</NDrawerTitle>
           <NDrawerClose />
         </div>
       </template>
       <template #body>
         <div class="site-editor-authors-overlay-body">
-          <p class="site-editor-authors-help">{{ $ts('pages.postEditor.authorsHelp') }}</p>
+          <NDrawerDescription class="site-editor-authors-help">{{ $ts('pages.postEditor.authorsHelp') }}</NDrawerDescription>
           <p class="site-editor-authors-limit">{{ $ts('pages.postEditor.authorsLimit', { count: selectedIds.length, max: MAX_AUTHORS }) }}</p>
           <div v-if="loadingError" class="site-editor-authors-status" role="alert">{{ loadingError }}</div>
           <div v-else class="site-editor-authors-list" role="group" :aria-label="$ts('pages.postEditor.articleAuthors')">
@@ -101,7 +107,7 @@
           <NDialogTitle class="site-editor-authors-title">{{ $ts('pages.postEditor.articleAuthors') }}</NDialogTitle>
         </NDialogHeader>
         <div class="site-editor-authors-overlay-body">
-          <p class="site-editor-authors-help">{{ $ts('pages.postEditor.authorsHelp') }}</p>
+          <NDialogDescription class="site-editor-authors-help">{{ $ts('pages.postEditor.authorsHelp') }}</NDialogDescription>
           <p class="site-editor-authors-limit">{{ $ts('pages.postEditor.authorsLimit', { count: selectedIds.length, max: MAX_AUTHORS }) }}</p>
           <div v-if="loadingError" class="site-editor-authors-status" role="alert">{{ loadingError }}</div>
           <div v-else class="site-editor-authors-list" role="group" :aria-label="$ts('pages.postEditor.articleAuthors')">
@@ -146,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { PostAuthor } from '~~/shared/types/post'
 import { useIsMobile } from '~/composables/useIsMobile'
 
@@ -165,6 +171,7 @@ const emit = defineEmits<{
 
 const { $ts, $getLocale } = useI18n()
 const isMobile = useIsMobile()
+const authorsTrigger = ref<HTMLButtonElement | null>(null)
 const dialogOpen = ref(false)
 const authors = ref<AuthorOption[]>([])
 const selectedIds = ref<number[]>([])
@@ -180,6 +187,19 @@ const authorNames = computed(() => selectedAuthors.value.map(author => author.na
 watch(() => props.modelValue, (value) => {
   selectedIds.value = (value ?? []).map(author => author.id)
 }, { immediate: true })
+
+watch(dialogOpen, async (isOpen) => {
+  await nextTick()
+  if (!isOpen) {
+    authorsTrigger.value?.focus()
+    return
+  }
+
+  const focusTarget = document.querySelector<HTMLElement>(
+    '.site-editor-authors-overlay-header button, .site-editor-author-option:not(:disabled)',
+  )
+  focusTarget?.focus()
+})
 
 const loadAuthors = async () => {
   try {
