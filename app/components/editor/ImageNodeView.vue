@@ -310,33 +310,33 @@ watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.
 .resize-handle { position: absolute; right: 0; bottom: 0; z-index: 2; width: 32px; height: 32px; padding: 0; border: 2px solid white; border-radius: 7px 0 7px 0; background: var(--site-color-accent, #7c3aed); box-shadow: 0 1px 5px #0008; cursor: nwse-resize; touch-action: none; }
 .resize-handle::after { position: absolute; right: 5px; bottom: 5px; width: 11px; height: 11px; border-right: 2px solid white; border-bottom: 2px solid white; content: ''; }
 .resize-handle:focus-visible, .image-size-controls input:focus-visible, .alt-input:focus-visible { outline: 3px solid var(--site-color-focus-ring, #8b5cf6); outline-offset: 2px; }
-.image-size-controls { position: absolute; top: 8px; left: 50%; z-index: 3; display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 8px; max-width: calc(100% - 16px); padding: 8px; border: 1px solid var(--site-color-border, #d1d5db); border-radius: 10px; background: var(--site-color-surface, #fff); color: var(--site-color-text, #111827); box-shadow: 0 2px 12px #0003; transform: translateX(-50%); }
-.image-size-controls label { display: grid; grid-template-columns: auto minmax(52px, 72px) auto; align-items: center; gap: 5px; font-size: 12px; font-style: normal; }
-.image-size-controls input { width: 100%; min-width: 0; padding: 4px 6px; border: 1px solid var(--site-color-border, #d1d5db); border-radius: 6px; background: var(--site-color-background, #fff); color: var(--site-color-text, #111827); font: inherit; }
-.dark .image-size-controls { border-color: #64748b; background: #1e293b; color: #f8fafc; }
-.dark .image-size-controls input { border-color: #64748b; background: #0f172a; color: #f8fafc; }
+.image-size-controls { position: absolute; top: 8px; left: 50%; z-index: 3; display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 8px; max-width: calc(100% - 16px); padding: 8px; border: 1px solid var(--site-color-border, #d1d5db); border-radius: var(--site-radius-control, 12px); background: var(--site-color-surface, #fff); color: var(--site-color-text, #29292b); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); transform: translateX(-50%); }
+.image-size-controls label { display: grid; grid-template-columns: auto minmax(64px, 80px) auto; align-items: center; gap: 6px; font-size: .875rem; font-style: normal; }
+.image-size-controls input { width: 100%; min-width: 0; min-height: 36px; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--site-color-text, #29292b) 55%, var(--site-color-border, #d1d5db)); border-radius: var(--site-radius-icon, 8px); background: var(--site-color-hover-background, #f2f2f2); color: var(--site-color-text, #29292b); font: inherit; }
+.dark .image-size-controls { border-color: var(--site-color-border); background: var(--site-color-surface); color: var(--site-color-text); }
 .image-size-controls input[readonly] { opacity: .8; }
 .image-size-controls input:disabled { cursor: not-allowed; opacity: .7; }
 .full-bleed-note, .size-error, .size-status { flex-basis: 100%; font-size: 12px; font-style: normal; }
-.size-error { color: #b91c1c; }
-.dark .size-error { color: #fca5a5; }
+.size-error { color: var(--site-color-danger, #b42318); }
 .image-caption { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .5rem; color: var(--site-color-text, #374151); font-size: .75rem; }
-.alt-input { min-width: 160px; max-width: 100%; padding: .4rem .6rem; border: 1px solid var(--site-color-border, #9ca3af); border-radius: 8px; background: var(--site-color-surface, #fff); color: var(--site-color-text, #111827); font-size: .8rem; font-style: normal; }
+.alt-input { width: min(100%, 280px); min-width: 0; max-width: 100%; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, var(--site-color-text, #29292b) 55%, var(--site-color-border, #d1d5db)); border-radius: var(--site-radius-control, 12px); background: var(--site-color-hover-background, #f2f2f2); color: var(--site-color-text, #29292b); font-size: .875rem; font-style: normal; }
 .alt-input::placeholder { color: var(--site-color-muted, #6b7280); opacity: 1; }
-.dark .alt-input { border-color: #64748b; background: #1e293b; color: #f8fafc; }
-.dark .alt-input::placeholder { color: #cbd5e1; }
 .dims { position: absolute; top: 12px; right: 12px; opacity: .8; font-size: 1.2rem; font-weight: 600; background: rgba(0, 0, 0, .6); color: white; border-radius: 8px; padding: 2px 6px; }
 .dark .dims { color: black; background: yellow; }
 .dark .dims::selection { color: black; background: yellow; }
 @media (max-width: 480px) {
-  .image-figure.is-selected .image-size-controls { left: 12px; width: 140px; transform: none; }
-}
-@media (max-width: 360px) {
-  .image-figure.is-selected .image-size-controls { left: 12px; width: 118px; box-sizing: border-box; padding: 6px; gap: 4px; transform: none; }
-  .image-figure.is-selected .image-size-controls label { grid-template-columns: auto minmax(36px, 48px) auto; gap: 3px; font-size: 11px; }
-  .image-figure.is-selected .dims { font-size: .7rem; }
+  .image-figure.is-selected .image-size-controls { position: relative; top: auto; left: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; justify-content: stretch; width: min(100%, 360px); max-width: calc(100% - 16px); margin: 8px auto 0; transform: none; }
+  .image-figure.is-selected .image-size-controls label { grid-template-columns: minmax(72px, 1fr) minmax(80px, 120px) auto; gap: 8px; font-size: .875rem; }
+  .image-figure.is-selected .full-bleed-note, .image-figure.is-selected .size-error, .image-figure.is-selected .size-status { grid-column: 1 / -1; }
 }
 }
+
+.dark .image-figure.is-selected { --image-size-control-background: var(--site-color-hover-background); --image-size-control-text: var(--site-color-text); --image-size-control-border: color-mix(in srgb, var(--site-color-text) 55%, var(--site-color-border)); }
+.dark .image-figure.is-selected .image-size-controls input,
+.dark .image-figure.is-selected .alt-input { border-color: var(--image-size-control-border); background: var(--image-size-control-background); color: var(--image-size-control-text); color-scheme: dark; }
+.image-figure.is-selected .resize-handle:focus-visible,
+.image-figure.is-selected .image-size-controls input:focus-visible,
+.image-figure.is-selected .alt-input:focus-visible { outline: 3px solid var(--site-color-focus-ring); outline-offset: 2px; }
 </style>
 
 <style>
