@@ -18,7 +18,9 @@
         :title="labels.resize"
         @pointerdown="startResize"
         @click.stop
-      />
+      >
+        <span class="i-lucide-grip resize-handle-icon" aria-hidden="true" />
+      </button>
     </div>
     <div v-if="selected && isEditorEditable" class="image-size-controls" :class="{ 'is-full-bleed': isFullBleed }">
       <label>
@@ -307,8 +309,9 @@ watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.
 .editor-image.is-editable { cursor: pointer; }
 .image-figure--full-bleed .image-frame, .image-figure--full-bleed .editor-image { width: 100%; max-width: none; }
 .image-figure--full-bleed .editor-image { margin: 0; border-radius: 4px; }
-.resize-handle { position: absolute; right: 0; bottom: 0; z-index: 2; width: 32px; height: 32px; padding: 0; border: 2px solid white; border-radius: 7px 0 7px 0; background: var(--site-color-accent, #7c3aed); box-shadow: 0 1px 5px #0008; cursor: nwse-resize; touch-action: none; }
-.resize-handle::after { position: absolute; right: 5px; bottom: 5px; width: 11px; height: 11px; border-right: 2px solid white; border-bottom: 2px solid white; content: ''; }
+.resize-handle { position: absolute; right: 0; bottom: 0; z-index: 2; display: grid; width: 32px; height: 32px; place-items: center; padding: 6px; border: 1px solid var(--site-color-border); border-radius: 8px 0 8px 0; background: var(--site-color-surface); color: var(--site-color-muted); box-shadow: 0 1px 4px rgb(0 0 0 / 24%); cursor: nwse-resize; touch-action: none; }
+.resize-handle:hover { background: var(--site-color-hover-background); color: var(--site-color-accent); }
+.resize-handle-icon { width: 16px; height: 16px; pointer-events: none; }
 .resize-handle:focus-visible, .image-size-controls input:focus-visible, .alt-input:focus-visible { outline: 3px solid var(--site-color-focus-ring, #8b5cf6); outline-offset: 2px; }
 .image-size-controls { position: absolute; top: 8px; left: 50%; z-index: 3; display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 8px; max-width: calc(100% - 16px); padding: 8px; border: 1px solid var(--site-color-border, #d1d5db); border-radius: var(--site-radius-control, 12px); background: var(--site-color-surface, #fff); color: var(--site-color-text, #29292b); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); transform: translateX(-50%); }
 .image-size-controls label { display: grid; grid-template-columns: auto minmax(64px, 80px) auto; align-items: center; gap: 6px; font-size: .875rem; font-style: normal; }
