@@ -50,14 +50,6 @@
       @update:tags="onTagsUpdated"
     />
 
-    <PostAuthorsEditor
-      v-if="post"
-      :post-identifier="post.slug"
-      :owner-id="post.user?.id || 0"
-      :model-value="post.authors ?? []"
-      @update:model-value="post.authors = $event"
-    />
-
     <EditorPostCoverEditor
       v-if="post"
       ref="coverEditor"
@@ -111,33 +103,19 @@
 
     <section class="site-post-end site-editor-end">
       <div class="container">
-        <div class="site-post-author-card site-editor-byline">
-          <div class="site-editor-byline-author">
-            <div v-if="post.user" class="site-editor-author">
-              <NuxtImg
-                v-if="post.user.avatar"
-                provider="hubblob"
-                :src="post.user.avatar"
-                :alt="post.user.name || 'User'"
-                fit="cover"
-                class="site-editor-byline-avatar"
-              />
-              <div class="site-editor-author-copy">
-                <div v-if="post.user.name" class="site-editor-byline-name">
-                  {{ post.user.name }}
-                </div>
-                <div class="site-editor-autosave-status">
-                  {{ $ts('pages.postEditor.autosaveEnabled') }}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="site-editor-end-meta">
+        <PostAuthorsEditor
+          v-if="post"
+          :post-identifier="post.slug"
+          :owner-id="post.user?.id || 0"
+          :model-value="post.authors ?? []"
+          @update:model-value="post.authors = $event"
+        >
+          <template #meta>
             <time>{{ formatPostDate(post.publishedAt || post.createdAt) }}</time>
             <span aria-hidden="true">·</span>
             <span>{{ enhancedPost.readingTime }}</span>
-          </div>
-        </div>
+          </template>
+        </PostAuthorsEditor>
       </div>
     </section>
 
