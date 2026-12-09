@@ -257,6 +257,21 @@
   margin-top: 40px;
 }
 
+.site-shell .site-post-editor .site-editor-byline.site-editor-authors-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 12px;
+}
+
+.site-shell .site-post-editor .site-editor-byline.site-editor-authors-panel .site-editor-end-meta {
+  flex-wrap: wrap;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--site-color-card-border);
+}
+
 .site-shell .site-post-editor .site-editor-byline:hover {
   border-color: color-mix(in srgb, var(--site-color-card-border) 65%, var(--site-color-heading));
 }
