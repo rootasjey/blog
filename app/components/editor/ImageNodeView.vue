@@ -1,6 +1,6 @@
 <template>
   <NodeViewWrapper as="figure" :class="['image-figure', displayClass, selected ? 'is-selected' : '']">
-    <div class="image-frame" :class="{ 'is-sized': imageStyle }" :style="imageStyle">
+    <div class="image-frame" :class="{ 'is-sized': imageStyle, 'is-selected': selected && isEditorEditable && !isFullBleed }" :style="imageStyle">
       <img
         ref="imgEl"
         :class="['editor-image', isEditorEditable ? 'is-editable' : 'is-viewer']"
@@ -10,17 +10,23 @@
         @load="onImageLoad"
         @error="onImageError"
       />
-      <button
-        v-if="selected && isEditorEditable && !isFullBleed && naturalWidth"
-        class="resize-handle"
-        type="button"
-        :aria-label="labels.resize"
-        :title="labels.resize"
-        @pointerdown="startResize"
-        @click.stop
-      >
-        <span class="i-lucide-grip resize-handle-icon" aria-hidden="true" />
-      </button>
+      <template v-if="selected && isEditorEditable && !isFullBleed && naturalWidth">
+        <button
+          v-for="corner in resizeCorners"
+          :key="corner.id"
+          class="resize-handle"
+          :class="`resize-handle--${corner.id}`"
+          type="button"
+          :aria-label="`${labels.resizeFrom} ${corner.label}. ${labels.resizeHint}`"
+          :aria-keyshortcuts="labels.resizeKeys"
+          :title="`${labels.resizeFrom} ${corner.label} — ${labels.resizeHint}`"
+          @pointerdown="startResize($event, corner.id)"
+          @keydown="resizeWithKeyboard"
+          @click.stop
+        >
+          <span class="resize-handle-marker" aria-hidden="true" />
+        </button>
+      </template>
     </div>
     <div v-if="selected && isEditorEditable" class="image-size-controls" :class="{ 'is-full-bleed': isFullBleed }">
       <label>
@@ -110,8 +116,14 @@ const hasRatio = computed(() => naturalWidth.value > 0 && naturalHeight.value > 
 const displayClass = computed(() => `image-figure--${props.node.attrs.display || 'center'}`)
 const isEditorEditable = computed(() => editorIsEditable(props.editor))
 const labels = computed(() => $getLocale() === 'fr'
-  ? { width: 'Largeur', height: 'Hauteur', resize: 'Redimensionner l’image', alt: 'Texte alternatif ou légende', originalDimensions: 'Dimensions originales', fullBleed: 'Taille utilisée en mode centré', loading: 'Chargement des dimensions originales…', loadFailed: 'Image indisponible : le redimensionnement est désactivé.', widthReduced: 'Largeur réduite pour respecter la limite de 10 000 px.', sizeReset: 'Ratio trop élevé : taille personnalisée réinitialisée.' }
-  : { width: 'Width', height: 'Height', resize: 'Resize image', alt: 'Alt text or caption', originalDimensions: 'Original dimensions', fullBleed: 'Size used in centered mode', loading: 'Loading original dimensions…', loadFailed: 'Image unavailable: resizing is disabled.', widthReduced: 'Width reduced to stay within the 10,000 px limit.', sizeReset: 'Aspect ratio is too large; custom size was reset.' })
+  ? { width: 'Largeur', height: 'Hauteur', resizeFrom: 'Redimensionner l’image depuis le coin', resizeHint: 'utilisez les flèches pour ajuster la taille', resizeKeys: 'ArrowUp ArrowDown ArrowLeft ArrowRight', corners: ['supérieur gauche', 'supérieur droit', 'inférieur gauche', 'inférieur droit'], alt: 'Texte alternatif ou légende', originalDimensions: 'Dimensions originales', fullBleed: 'Taille utilisée en mode centré', loading: 'Chargement des dimensions originales…', loadFailed: 'Image indisponible : le redimensionnement est désactivé.', widthReduced: 'Largeur réduite pour respecter la limite de 10 000 px.', sizeReset: 'Ratio trop élevé : taille personnalisée réinitialisée.' }
+  : { width: 'Width', height: 'Height', resizeFrom: 'Resize image from the', resizeHint: 'use the arrow keys to adjust its size', resizeKeys: 'ArrowUp ArrowDown ArrowLeft ArrowRight', corners: ['top left', 'top right', 'bottom left', 'bottom right'], alt: 'Alt text or caption', originalDimensions: 'Original dimensions', fullBleed: 'Size used in centered mode', loading: 'Loading original dimensions…', loadFailed: 'Image unavailable: resizing is disabled.', widthReduced: 'Width reduced to stay within the 10,000 px limit.', sizeReset: 'Aspect ratio is too large; custom size was reset.' })
+const resizeCorners = computed(() => [
+  { id: 'top-left', label: labels.value.corners[0] },
+  { id: 'top-right', label: labels.value.corners[1] },
+  { id: 'bottom-left', label: labels.value.corners[2] },
+  { id: 'bottom-right', label: labels.value.corners[3] },
+] as const)
 
 const imageStyle = computed(() => {
   if (isFullBleed.value || !props.node.attrs.width || !props.node.attrs.height) return undefined
@@ -216,19 +228,24 @@ function commitDimension(dimension: 'width' | 'height') {
   heightDraft.value = String(height)
 }
 
-let resizeStart: { x: number; width: number; ratio: number; attrs: Record<string, unknown> } | null = null
+type ResizeCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+let resizeStart: { x: number; y: number; width: number; scale: number; ratio: number; corner: ResizeCorner; attrs: Record<string, unknown> } | null = null
 let resizePreview = { width: 0, height: 0 }
 let didResize = false
 
-function startResize(event: PointerEvent) {
+function startResize(event: PointerEvent, corner: ResizeCorner) {
   event.preventDefault()
   event.stopPropagation()
   if (!imgEl.value || !naturalWidth.value || !naturalHeight.value) return
   const rect = imgEl.value.getBoundingClientRect()
+  const width = currentSize().width
   resizeStart = {
     x: event.clientX,
-    width: rect.width,
+    y: event.clientY,
+    width,
+    scale: width / (rect.width || width),
     ratio: naturalHeight.value / naturalWidth.value,
+    corner,
     attrs: { ...props.node.attrs },
   }
   resizePreview = { width: resizeStart.width, height: Math.round(resizeStart.width * resizeStart.ratio) }
@@ -240,7 +257,11 @@ function startResize(event: PointerEvent) {
 
 function onResizeMove(event: PointerEvent) {
   if (!resizeStart) return
-  const width = Math.max(1, Math.min(MAX_IMAGE_DIMENSION, Math.round(resizeStart.width + event.clientX - resizeStart.x)))
+  const horizontalDirection = resizeStart.corner.endsWith('left') ? -1 : 1
+  const verticalDirection = resizeStart.corner.startsWith('top') ? -1 : 1
+  const deltaX = (event.clientX - resizeStart.x) * horizontalDirection
+  const deltaY = (event.clientY - resizeStart.y) * verticalDirection / resizeStart.ratio
+  const width = Math.max(1, Math.min(MAX_IMAGE_DIMENSION, Math.round(resizeStart.width + (Math.abs(deltaX) >= Math.abs(deltaY) ? deltaX : deltaY) * resizeStart.scale)))
   const height = Math.round(width * resizeStart.ratio)
   if (height < 1 || height > MAX_IMAGE_DIMENSION) return
   didResize = true
@@ -251,6 +272,22 @@ function onResizeMove(event: PointerEvent) {
   if (!node) return
   const tr = props.editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, width, height }).setMeta('addToHistory', false)
   props.editor.view.dispatch(tr)
+}
+
+function resizeWithKeyboard(event: KeyboardEvent) {
+  const widthDirection = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+    : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+  if (!widthDirection || isFullBleed.value || !hasRatio.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  const { width } = currentSize()
+  const nextWidth = Math.max(1, Math.min(MAX_IMAGE_DIMENSION, width + widthDirection * (event.shiftKey ? 1 : 10)))
+  const nextHeight = Math.round(nextWidth * naturalHeight.value / naturalWidth.value)
+  if (nextHeight < 1 || nextHeight > MAX_IMAGE_DIMENSION) return
+  props.updateAttributes({ width: nextWidth, height: nextHeight })
+  widthDraft.value = String(nextWidth)
+  heightDraft.value = String(nextHeight)
+  error.value = ''
 }
 
 function restoreResizeStart() {
@@ -304,14 +341,19 @@ watch(() => props.node.attrs.src, () => { naturalWidth.value = 0; naturalHeight.
 @layer components {
 .image-figure { position: relative; margin: 2rem 0; text-align: center; }
 .image-frame { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
+.image-frame.is-selected { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px #202124; }
 .editor-image { display: block; width: 100%; max-width: 100%; height: auto; border-radius: var(--site-radius-inline-media); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); cursor: default; }
 .image-frame.is-sized .editor-image { height: 100%; object-fit: fill; }
 .editor-image.is-editable { cursor: pointer; }
 .image-figure--full-bleed .image-frame, .image-figure--full-bleed .editor-image { width: 100%; max-width: none; }
 .image-figure--full-bleed .editor-image { margin: 0; border-radius: 4px; }
-.resize-handle { position: absolute; right: 0; bottom: 0; z-index: 2; display: grid; width: 32px; height: 32px; place-items: center; padding: 6px; border: 1px solid var(--site-color-border); border-radius: 8px 0 8px 0; background: var(--site-color-surface); color: var(--site-color-muted); box-shadow: 0 1px 4px rgb(0 0 0 / 24%); cursor: nwse-resize; touch-action: none; }
-.resize-handle:hover { background: var(--site-color-hover-background); color: var(--site-color-accent); }
-.resize-handle-icon { width: 16px; height: 16px; pointer-events: none; }
+.resize-handle { position: absolute; z-index: 2; display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: nwse-resize; touch-action: none; }
+.resize-handle--top-left { top: -22px; left: -22px; cursor: nwse-resize; }
+.resize-handle--top-right { top: -22px; right: -22px; cursor: nesw-resize; }
+.resize-handle--bottom-left { bottom: -22px; left: -22px; cursor: nesw-resize; }
+.resize-handle--bottom-right { right: -22px; bottom: -22px; cursor: nwse-resize; }
+.resize-handle-marker { width: 14px; height: 14px; border: 2px solid #202124; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #fff; pointer-events: none; }
+.resize-handle:hover .resize-handle-marker { transform: scale(1.12); }
 .resize-handle:focus-visible, .image-size-controls input:focus-visible, .alt-input:focus-visible { outline: 3px solid var(--site-color-focus-ring, #8b5cf6); outline-offset: 2px; }
 .image-size-controls { position: absolute; top: 8px; left: 50%; z-index: 3; display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 8px; max-width: calc(100% - 16px); padding: 8px; border: 1px solid var(--site-color-border, #d1d5db); border-radius: var(--site-radius-control, 12px); background: var(--site-color-surface, #fff); color: var(--site-color-text, #29292b); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); transform: translateX(-50%); }
 .image-size-controls label { display: grid; grid-template-columns: auto minmax(64px, 80px) auto; align-items: center; gap: 6px; font-size: .875rem; font-style: normal; }
