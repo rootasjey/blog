@@ -126,21 +126,17 @@
 @media (max-width: 640px) {
   .site-shell .site-post-editor .site-editor-description { font-size: 16px; }
   .site-shell .site-post-editor .site-editor-tags-wrap {
-    justify-content: flex-start;
-    overflow: hidden;
+    justify-content: center;
+    overflow: visible;
   }
   .site-shell .site-post-editor .site-editor-tags-wrap > .site-post-nav-spacer { display: none; }
   .site-shell .site-post-editor .site-editor-tags {
     width: 100%;
     min-width: 0;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 6px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
   }
-  .site-shell .site-post-editor .site-editor-tags::-webkit-scrollbar { display: none; }
   .site-shell .site-post-editor .site-editor-tag,
   .site-shell .site-post-editor .site-editor-add-tag-button,
   .site-shell .site-post-editor .site-editor-tag-combobox { flex: none; }
