@@ -95,8 +95,8 @@
             :identifier="identifier"
             :content-revision="post.contentRevision ?? 0"
             :before-restore="prepareRevisionRestore"
+            :after-restore="onRevisionRestored"
             @restore-state="isRestoringRevision = $event"
-            @restored="onRevisionRestored"
           />
         </div>
       </div>
@@ -308,8 +308,9 @@ async function flushArticleSave() {
 }
 
 async function onRevisionRestored() {
+  if (!await fetchPost()) return false
   editorContentKey.value += 1
-  await fetchPost()
+  return true
 }
 
 async function prepareRevisionRestore() {
@@ -517,7 +518,7 @@ const fetchPost = async () => {
     if (!data.canEdit) {
       error.value = 'You are not authorized to edit this post'
       router.push(localizedPath('/posts', $getLocale()))
-      return
+      return false
     }
 
     name.value = data.name
@@ -531,9 +532,11 @@ const fetchPost = async () => {
     metadataDirty.value = false
     articleDirty.value = false
     metadataReady.value = true
+    return true
   } catch (e: any) {
     error.value = e?.data?.message || 'Failed to load post'
     console.error('Failed to load post:', e)
+    return false
   } finally {
     loading.value = false
   }

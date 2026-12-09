@@ -128,9 +128,9 @@ const props = defineProps<{
   identifier: string
   contentRevision: number
   beforeRestore: () => Promise<number | null>
+  afterRestore: () => Promise<boolean>
 }>()
 const emit = defineEmits<{
-  restored: []
   'restore-state': [isRestoring: boolean]
 }>()
 
@@ -285,6 +285,8 @@ async function restoreRevision() {
   historyError.value = ''
   restoringRevision.value = true
   emit('restore-state', true)
+  let restoreCommitted = false
+  let editorReloaded = false
   try {
     const expectedRevision = await props.beforeRestore()
     if (expectedRevision === null) return
@@ -294,18 +296,21 @@ async function restoreRevision() {
       method: 'POST',
       body: { revision: previewedRevision.value, expectedRevision },
     })
+    restoreCommitted = true
+    editorReloaded = await props.afterRestore()
+    if (!editorReloaded) return
+
     previewedRevision.value = null
     revisionPreview.value = ''
     revisions.value = []
     totalRevisions.value = 0
     currentPage.value = 1
-    emit('restored')
     await loadHistory(1)
   } catch (error: any) {
     historyError.value = error?.data?.message || $ts('pages.postEditor.restoreFailed')
   } finally {
     restoringRevision.value = false
-    emit('restore-state', false)
+    emit('restore-state', restoreCommitted && !editorReloaded)
   }
 }
 
