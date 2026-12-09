@@ -45,9 +45,13 @@
 
 .site-shell .site-post-editor .site-editor-description::placeholder { color: var(--site-color-muted); }
 
-.site-shell .site-post-editor .site-editor-tags-wrap { min-height: 28px; margin: 0; }
+.site-shell .site-post-editor .site-editor-tags-wrap { display: flex; min-height: 28px; align-items: center; gap: 8px; margin: 0; }
 .site-shell .site-post-editor .site-editor-tags-wrap > .site-post-nav-spacer { display: block; width: 28px; height: 28px; flex: none; }
-.site-shell .site-post-editor .site-editor-tags { display: flex; min-height: 28px; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.site-shell .site-post-editor .site-editor-tags-scroll { min-width: 0; max-width: 100%; flex: 0 1 auto; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-color: var(--site-color-border) transparent; scrollbar-width: thin; }
+.site-shell .site-post-editor .site-editor-tags { display: flex; width: max-content; min-width: 100%; min-height: 28px; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; }
+.site-shell .site-post-editor .site-editor-tags-scroll::-webkit-scrollbar { height: 4px; }
+.site-shell .site-post-editor .site-editor-tags-scroll::-webkit-scrollbar-thumb { border-radius: 9999px; background: var(--site-color-border); }
+.site-shell .site-post-editor .site-editor-tags-scroll:focus-visible { outline: 2px solid var(--site-color-focus-ring); outline-offset: -2px; }
 
 .site-shell .site-post-editor .site-editor-tag {
   display: inline-flex;
@@ -71,7 +75,7 @@
   color: var(--editor-tag-color);
 }
 
-.site-shell .site-post-editor .site-editor-tag-link { display: inline-flex; align-items: center; gap: 5px; color: inherit; font-weight: 500; text-decoration: none; }
+.site-shell .site-post-editor .site-editor-tag-link { display: inline-flex; align-items: center; gap: 5px; color: inherit; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .site-shell .site-post-editor .site-editor-tag-mark { display: inline-grid; width: 18px; height: 18px; flex: none; place-items: center; border-radius: 5px; background: color-mix(in srgb, var(--editor-tag-color) 14%, var(--site-color-surface)); color: inherit; }
 .site-shell .site-post-editor .site-editor-tag-icon { font-size: 14px; }
 .site-shell .site-post-editor .site-editor-tag-initial { color: inherit; font-size: 10px; font-weight: 650; line-height: 1; }
@@ -130,11 +134,9 @@
     overflow: visible;
   }
   .site-shell .site-post-editor .site-editor-tags-wrap > .site-post-nav-spacer { display: none; }
+  .site-shell .site-post-editor .site-editor-tags-scroll { flex: 1 1 0; }
   .site-shell .site-post-editor .site-editor-tags {
-    width: 100%;
-    min-width: 0;
-    flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 6px;
   }
   .site-shell .site-post-editor .site-editor-tag,
