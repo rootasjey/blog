@@ -72,6 +72,7 @@
       <div class="container">
         <div class="site-post-reading-column site-editor-canvas">
           <PostContent
+            :key="editorContentKey"
             :content="articleContent"
             :editable="!isRestoringRevision"
             :ai-enabled="aiEnabled && !isRestoringRevision"
@@ -233,6 +234,7 @@ const description = ref('')
 const slug = ref('')
 const status = ref<'draft' | 'published' | 'archived'>('draft')
 const articleContent = ref({})
+const editorContentKey = ref(0)
 
 const runtimeConfig = useRuntimeConfig()
 const aiEnabled = computed(() => runtimeConfig.public?.features?.aiWriter === true)
@@ -306,6 +308,7 @@ async function flushArticleSave() {
 }
 
 async function onRevisionRestored() {
+  editorContentKey.value += 1
   await fetchPost()
 }
 
