@@ -1,6 +1,7 @@
 import { apiErrorFromException } from '~~/server/utils/api'
 import { db, schema } from 'hub:db'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
+import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -22,8 +23,11 @@ export default defineEventHandler(async (event) => {
       conditions.push(eq(schema.posts.user_id, user.id))
     }
     if (search?.trim()) {
-      const pattern = `%${search.trim()}%`
-      conditions.push(sql`(posts.name LIKE ${pattern} OR COALESCE(posts.description, '') LIKE ${pattern})`)
+      const searchTerm = search.trim()
+      conditions.push(or(
+        containsTextCaseInsensitive(schema.posts.name, searchTerm),
+        containsTextCaseInsensitive(schema.posts.description, searchTerm),
+      )!)
     }
 
     const results = await db

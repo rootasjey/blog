@@ -1,5 +1,6 @@
 import { db, schema } from 'hub:db'
-import { and, desc, eq, like, or, sql } from 'drizzle-orm'
+import { and, desc, eq, or, sql } from 'drizzle-orm'
+import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -11,11 +12,12 @@ export default defineEventHandler(async (event) => {
     }
 
     const { page, limit, offset } = parsePagination(query, 50)
-    const pattern = `%${q}%`
-
     const conditions = [
       eq(schema.posts.status, 'published'),
-      or(like(schema.posts.name, pattern), like(schema.posts.description, pattern)) as any,
+      or(
+        containsTextCaseInsensitive(schema.posts.name, q),
+        containsTextCaseInsensitive(schema.posts.description, q),
+      )!,
     ]
 
     if (query.language && ['en', 'fr', 'es', 'de', 'it'].includes(query.language as string)) {

@@ -1,6 +1,7 @@
 // GET /api/posts/archived
 import { db, schema } from 'hub:db'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, or, sql } from 'drizzle-orm'
+import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
 import type { ApiPost, Post } from '~~/shared/types/post'
 import { convertApiToPost } from '~~/server/utils/post'
 
@@ -12,8 +13,11 @@ export default defineEventHandler(async (event) => {
 
   const conditions = [eq(schema.posts.user_id, userId), eq(schema.posts.status, 'archived')]
   if (search && search.trim()) {
-    const searchPattern = `%${search.trim()}%`
-    conditions.push(sql`(posts.name LIKE ${searchPattern} OR COALESCE(posts.description, '') LIKE ${searchPattern})`)
+    const searchTerm = search.trim()
+    conditions.push(or(
+      containsTextCaseInsensitive(schema.posts.name, searchTerm),
+      containsTextCaseInsensitive(schema.posts.description, searchTerm),
+    )!)
   }
 
   const resultRows = await db
