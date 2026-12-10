@@ -149,6 +149,7 @@ import { generatePosterFromVideoFile } from '~/composables/generateVideoPoster'
 
 interface Props {
   content: string | object
+  editable?: boolean
   aiEnabled?: boolean
   aiLoading?: boolean
   onAiCommand?: (action: AICommand) => void
@@ -156,6 +157,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  editable: true,
   aiEnabled: false,
   aiLoading: false,
   onAiCommand: undefined,
@@ -337,7 +339,7 @@ const ShiftArrowFix = Extension.create({
 
 const editor = useEditor({
   content: normalizeEditorContent(props.content),
-  editable: true,
+  editable: props.editable,
   extensions: [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4] },
@@ -429,6 +431,10 @@ watch(() => editor.value, (ed) => {
   ed.on('selectionUpdate', onSelectionUpdate)
   cleanupSelectionListener = () => ed.off('selectionUpdate', onSelectionUpdate)
 }, { immediate: true })
+
+watch(() => props.editable, (editable) => {
+  editor.value?.setEditable(editable, false)
+})
 
 async function handleFiles(currentEditor: any, files: File[], pos: number) {
   const identifier = String(routeForUpload.params.identifier ?? '')
@@ -756,17 +762,16 @@ watch(() => props.content, (newContent) => {
   const normalized = normalizeEditorContent(newContent)
   // If the incoming value was a string, only update when different
   if (typeof newContent === 'string') {
-    if (editor.value.getHTML() !== newContent) editor.value.commands.setContent(normalized)
+    if (editor.value.getHTML() !== newContent) editor.value.commands.setContent(normalized, { emitUpdate: props.editable })
     return
   }
 
   // For objects we always set the normalized (cloned) content
-  editor.value.commands.setContent(normalized)
+  editor.value.commands.setContent(normalized, { emitUpdate: props.editable })
 })
 
 onBeforeUnmount(() => {
   cleanupSelectionListener?.()
-  editor.value?.destroy()
 })
 </script>
 

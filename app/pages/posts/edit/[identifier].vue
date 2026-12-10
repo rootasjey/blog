@@ -72,9 +72,9 @@
       <div class="container">
         <div class="site-post-reading-column site-editor-canvas">
           <PostContent
-            :key="editorContentKey"
             :content="articleContent"
             :editable="!isRestoringRevision"
+            keep-editor-mounted
             :ai-enabled="aiEnabled && !isRestoringRevision"
             :ai-loading="aiLoading || isRestoringRevision"
             :on-ai-command="startAI"
@@ -234,7 +234,6 @@ const description = ref('')
 const slug = ref('')
 const status = ref<'draft' | 'published' | 'archived'>('draft')
 const articleContent = ref({})
-const editorContentKey = ref(0)
 
 const runtimeConfig = useRuntimeConfig()
 const aiEnabled = computed(() => runtimeConfig.public?.features?.aiWriter === true)
@@ -309,7 +308,6 @@ async function flushArticleSave() {
 
 async function onRevisionRestored() {
   if (!await fetchPost()) return false
-  editorContentKey.value += 1
   return true
 }
 
@@ -770,6 +768,7 @@ watch(name, (newName) => {
 })
 
 const onEditorUpdate = (json: object) => {
+  if (isRestoringRevision.value) return
   articleContent.value = json
   if (aiStatus.value === 'streaming') return
   articleDirty.value = true

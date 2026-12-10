@@ -1,7 +1,8 @@
 <template>
   <PostEditor
-    v-if="editable"
+    v-if="editable || keepEditorMounted"
     :content="content"
+    :editable="editable"
     :ai-enabled="aiEnabled"
     :ai-loading="aiLoading"
     :on-ai-command="onAiCommand"
@@ -20,6 +21,7 @@ import type { AICommand } from '~/composables/useAIWriter'
 interface Props {
   content: string | object
   editable?: boolean
+  keepEditorMounted?: boolean
   aiEnabled?: boolean
   aiLoading?: boolean
   onAiCommand?: (action: AICommand) => void
@@ -28,6 +30,7 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   editable: false,
+  keepEditorMounted: false,
   aiEnabled: false,
   aiLoading: false,
   onAiCommand: undefined,

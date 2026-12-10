@@ -97,8 +97,11 @@
             <div v-if="previewedRevision !== null" class="post-revision-history-preview">
               <div class="post-revision-history-preview-header">
                 <h3>{{ $ts('pages.postEditor.revisionPreview', { revision: previewedRevision }) }}</h3>
-                <NButton btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="restoreRevision">
+                <NButton v-if="!restoreReloadPending" btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="restoreRevision">
                   {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.restoreRevision') }}
+                </NButton>
+                <NButton v-else btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="retryRestoredPostLoad">
+                  {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.retry') }}
                 </NButton>
               </div>
               <pre>{{ revisionPreview }}</pre>
@@ -148,6 +151,7 @@ const restoringRevision = ref(false)
 const historyError = ref('')
 const revisions = ref<RevisionSummary[]>([])
 const totalRevisions = ref(0)
+const restoreReloadPending = ref(false)
 const previewedRevision = ref<number | null>(null)
 const revisionPreview = ref('')
 const currentPage = ref(1)
@@ -281,12 +285,10 @@ async function previewRevision(revision: number) {
 }
 
 async function restoreRevision() {
-  if (previewedRevision.value === null || restoringRevision.value || historyLoading.value) return
+  if (previewedRevision.value === null || restoringRevision.value || historyLoading.value || restoreReloadPending.value) return
   historyError.value = ''
   restoringRevision.value = true
   emit('restore-state', true)
-  let restoreCommitted = false
-  let editorReloaded = false
   try {
     const expectedRevision = await props.beforeRestore()
     if (expectedRevision === null) return
@@ -296,10 +298,38 @@ async function restoreRevision() {
       method: 'POST',
       body: { revision: previewedRevision.value, expectedRevision },
     })
-    restoreCommitted = true
-    editorReloaded = await props.afterRestore()
-    if (!editorReloaded) return
+    restoreReloadPending.value = true
+    await reloadRestoredPost()
+  } catch (error: any) {
+    historyError.value = error?.data?.message || $ts('pages.postEditor.restoreFailed')
+  } finally {
+    restoringRevision.value = false
+    emit('restore-state', restoreReloadPending.value)
+  }
+}
 
+async function retryRestoredPostLoad() {
+  if (!restoreReloadPending.value || restoringRevision.value || historyLoading.value) return
+  historyError.value = ''
+  restoringRevision.value = true
+  emit('restore-state', true)
+  try {
+    await reloadRestoredPost()
+  } finally {
+    restoringRevision.value = false
+    emit('restore-state', restoreReloadPending.value)
+  }
+}
+
+async function reloadRestoredPost() {
+  try {
+    const editorReloaded = await props.afterRestore()
+    if (!editorReloaded) {
+      historyError.value = $ts('pages.postEditor.historyLoadFailed')
+      return
+    }
+
+    restoreReloadPending.value = false
     previewedRevision.value = null
     revisionPreview.value = ''
     revisions.value = []
@@ -307,10 +337,7 @@ async function restoreRevision() {
     currentPage.value = 1
     await loadHistory(1)
   } catch (error: any) {
-    historyError.value = error?.data?.message || $ts('pages.postEditor.restoreFailed')
-  } finally {
-    restoringRevision.value = false
-    emit('restore-state', restoreCommitted && !editorReloaded)
+    historyError.value = error?.data?.message || $ts('pages.postEditor.historyLoadFailed')
   }
 }
 
