@@ -1,6 +1,7 @@
 // GET /api/posts
 import { db, schema } from 'hub:db'
-import { and, desc, eq, like, or, sql } from 'drizzle-orm'
+import { and, desc, eq, or, sql } from 'drizzle-orm'
+import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
 import type { Post, ApiPost } from '~~/shared/types/post'
 import { convertApiToPost } from '~~/server/utils/post'
 
@@ -47,11 +48,11 @@ export default defineEventHandler(async (event) => {
   }
 
   if (search && search.trim()) {
-    const pattern = `%${search.trim()}%`
-    const nameLike = like(schema.posts.name, pattern)
-    const descriptionLike = like(schema.posts.description, pattern)
-    const searchCondition = descriptionLike ? or(nameLike, descriptionLike) : nameLike
-    conditions.push(searchCondition as unknown as ReturnType<typeof sql>)
+    const searchTerm = search.trim()
+    conditions.push(or(
+      containsTextCaseInsensitive(schema.posts.name, searchTerm),
+      containsTextCaseInsensitive(schema.posts.description, searchTerm),
+    )!)
   }
 
   const hasTagFilter = Boolean(tag && tag.trim())
