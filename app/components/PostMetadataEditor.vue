@@ -11,6 +11,7 @@
             size="xs"
             btn="ghost-gray"
             class="site-editor-tags-scroll-button"
+            data-scroll-direction="left"
             :aria-label="$ts('editor.postMetadataEditor.scrollTagsLeft')"
             :title="$ts('editor.postMetadataEditor.scrollTagsLeft')"
             @click="scrollTags(-1)"
@@ -63,6 +64,7 @@
             size="xs"
             btn="ghost-gray"
             class="site-editor-tags-scroll-button"
+            data-scroll-direction="right"
             :aria-label="$ts('editor.postMetadataEditor.scrollTagsRight')"
             :title="$ts('editor.postMetadataEditor.scrollTagsRight')"
             @click="scrollTags(1)"
@@ -228,9 +230,25 @@ const updateTagScrollState = () => {
   }
 
   const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
-  tagScrollState.value = {
+  const nextState = {
     left: scroller.scrollLeft > 1,
     right: maxScroll - scroller.scrollLeft > 1,
+  }
+  const activeArrow = (document.activeElement as HTMLElement | null)?.dataset.scrollDirection
+  const activeArrowDisappears = activeArrow === 'left'
+    ? tagScrollState.value.left && !nextState.left
+    : activeArrow === 'right' && tagScrollState.value.right && !nextState.right
+
+  tagScrollState.value = nextState
+
+  if (activeArrowDisappears) {
+    void nextTick(() => {
+      const directionToFocus = nextState.left ? 'left' : nextState.right ? 'right' : null
+      const replacement = directionToFocus
+        ? scroller.parentElement?.querySelector<HTMLButtonElement>(`[data-scroll-direction="${directionToFocus}"]`)
+        : null
+      ;(replacement ?? scroller).focus()
+    })
   }
 }
 
