@@ -4,7 +4,7 @@
       <div>
         <nav class="site-preview-topic-nav site-editor-tags-wrap" :aria-label="$ts('common.tags')">
           <span class="site-post-nav-spacer" aria-hidden="true" />
-          <div class="site-editor-tags-scroll" role="group" tabindex="0" :aria-label="$ts('common.tags')">
+          <div class="site-editor-tags-scroll" role="group" tabindex="0" :aria-label="$ts('common.tags')" @keydown="handleTagScrollerKeydown">
             <div class="site-editor-tags">
               <NBadge
                 v-for="tag in localTags"
@@ -177,6 +177,26 @@ const editingTagName = ref('')
 const isAssigningTags = ref(false)
 const selectedTag = ref<ApiTag | null>(null)
 const comboboxOpen = ref(false)
+
+const handleTagScrollerKeydown = (event: KeyboardEvent) => {
+  if (event.target !== event.currentTarget) return
+
+  const scroller = event.currentTarget as HTMLDivElement
+  const maxScroll = scroller.scrollWidth - scroller.clientWidth
+  if (maxScroll <= 0) return
+
+  const scrollStep = Math.max(40, Math.round(scroller.clientWidth * 0.8))
+  let nextScroll: number | null = null
+
+  if (event.key === 'ArrowRight') nextScroll = Math.min(maxScroll, scroller.scrollLeft + scrollStep)
+  else if (event.key === 'ArrowLeft') nextScroll = Math.max(0, scroller.scrollLeft - scrollStep)
+  else if (event.key === 'Home') nextScroll = 0
+  else if (event.key === 'End') nextScroll = maxScroll
+
+  if (nextScroll === null) return
+  event.preventDefault()
+  scroller.scrollLeft = nextScroll
+}
 
 const focusTagSearchInput = () => {
   const input = document.getElementById('post-tag-search-input')
