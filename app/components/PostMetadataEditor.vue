@@ -4,8 +4,33 @@
       <div>
         <nav class="site-preview-topic-nav site-editor-tags-wrap" :aria-label="$ts('common.tags')">
           <span class="site-post-nav-spacer" aria-hidden="true" />
-          <div class="site-editor-tags-scroll" role="group" tabindex="0" :aria-label="$ts('common.tags')" @keydown="handleTagScrollerKeydown">
-            <div class="site-editor-tags">
+          <NButton
+            v-if="tagScrollState.left"
+            type="button"
+            rounded="full"
+            size="xs"
+            btn="ghost-gray"
+            class="site-editor-tags-scroll-button"
+            :aria-label="$ts('editor.postMetadataEditor.scrollTagsLeft')"
+            :title="$ts('editor.postMetadataEditor.scrollTagsLeft')"
+            @click="scrollTags(-1)"
+          >
+            <NIcon name="i-ph-caret-left-bold" />
+          </NButton>
+          <div
+            ref="tagScroller"
+            class="site-editor-tags-scroll"
+            :class="{
+              'site-editor-tags-scroll--fade-left': tagScrollState.left,
+              'site-editor-tags-scroll--fade-right': tagScrollState.right,
+            }"
+            role="group"
+            tabindex="0"
+            :aria-label="$ts('common.tags')"
+            @scroll="updateTagScrollState"
+            @keydown="handleTagScrollerKeydown"
+          >
+            <div ref="tagRow" class="site-editor-tags">
               <NBadge
                 v-for="tag in localTags"
                 :key="tag.id"
@@ -31,6 +56,19 @@
               </NBadge>
             </div>
           </div>
+          <NButton
+            v-if="tagScrollState.right"
+            type="button"
+            rounded="full"
+            size="xs"
+            btn="ghost-gray"
+            class="site-editor-tags-scroll-button"
+            :aria-label="$ts('editor.postMetadataEditor.scrollTagsRight')"
+            :title="$ts('editor.postMetadataEditor.scrollTagsRight')"
+            @click="scrollTags(1)"
+          >
+            <NIcon name="i-ph-caret-right-bold" />
+          </NButton>
 
           <NCombobox
             v-if="editingTagActive"
@@ -171,12 +209,43 @@ watch(() => props.tags, (tags) => { localTags.value = tags || [] })
 
 const nameInput = ref<HTMLTextAreaElement | null>(null)
 const descriptionInput = ref<any | null>(null)
+const tagScroller = ref<HTMLDivElement | null>(null)
+const tagRow = ref<HTMLDivElement | null>(null)
+const tagScrollState = ref({ left: false, right: false })
 let editorFieldsResizeObserver: ResizeObserver | null = null
+let tagScrollResizeObserver: ResizeObserver | null = null
 const editingTagActive = ref(false)
 const editingTagName = ref('')
 const isAssigningTags = ref(false)
 const selectedTag = ref<ApiTag | null>(null)
 const comboboxOpen = ref(false)
+
+const updateTagScrollState = () => {
+  const scroller = tagScroller.value
+  if (!scroller) {
+    tagScrollState.value = { left: false, right: false }
+    return
+  }
+
+  const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+  tagScrollState.value = {
+    left: scroller.scrollLeft > 1,
+    right: maxScroll - scroller.scrollLeft > 1,
+  }
+}
+
+const scrollTags = (direction: -1 | 1) => {
+  const scroller = tagScroller.value
+  if (!scroller) return
+  const distance = Math.max(48, Math.round(scroller.clientWidth * 0.75))
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  scroller.scrollBy({ left: direction * distance, behavior })
+}
+
+watch([localTags, editingTagActive], async () => {
+  await nextTick()
+  updateTagScrollState()
+})
 
 const handleTagScrollerKeydown = (event: KeyboardEvent) => {
   if (event.target !== event.currentTarget) return
@@ -419,7 +488,15 @@ onMounted(async () => {
     }
   })
   fields.forEach(field => editorFieldsResizeObserver?.observe(field))
+
+  updateTagScrollState()
+  tagScrollResizeObserver = new ResizeObserver(updateTagScrollState)
+  if (tagScroller.value) tagScrollResizeObserver.observe(tagScroller.value)
+  if (tagRow.value) tagScrollResizeObserver.observe(tagRow.value)
 })
 
-onBeforeUnmount(() => editorFieldsResizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  editorFieldsResizeObserver?.disconnect()
+  tagScrollResizeObserver?.disconnect()
+})
 </script>

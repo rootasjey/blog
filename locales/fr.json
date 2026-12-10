@@ -444,6 +444,8 @@
       "descriptionPlaceholder": "Écrivez une courte description…",
       "searchTagPlaceholder": "Rechercher ou créer un tag…",
       "addTag": "Choisir un tag",
+      "scrollTagsLeft": "Faire défiler les tags vers la gauche",
+      "scrollTagsRight": "Faire défiler les tags vers la droite",
       "createTag": "Créer \"{name}\"",
       "alreadyAdded": "Ce tag est déjà ajouté."
     },
