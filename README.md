@@ -18,11 +18,11 @@ shared/               Types shared by the app and server
 
 ## Screenshots
 
-These captures show the blog home page at two viewport sizes.
+The desktop capture shows Jérémie’s French introduction. The mobile capture shows the English article “Crafting a Tiptap Video Node.”
 
-| Desktop · 1440 × 720 | Mobile · 390 × 700 |
+| Home page intro · desktop | Tiptap article · mobile (English) |
 | --- | --- |
-| ![Corpinot home page on desktop](./screenshots/corpinot-home-desktop.png) | ![Corpinot home page on mobile](./screenshots/corpinot-home-mobile.png) |
+| ![Corpinot home page showing Jérémie’s French introduction on desktop](./screenshots/corpinot-home-intro-desktop.png) | ![Mobile view of the English article “Crafting a Tiptap Video Node”](./screenshots/corpinot-tiptap-article-mobile.png) |
 
 ## Develop locally
 
