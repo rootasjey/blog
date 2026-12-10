@@ -211,8 +211,25 @@ watch(() => props.content, (newContent) => {
 .post-content .ProseMirror ul[data-type="taskList"] li > label { @apply flex-shrink-0 mt-1 select-none mr-2; }
 .post-content .ProseMirror ul[data-type="taskList"] li > div { @apply flex-auto; }
 .post-content .ProseMirror table { @apply w-full my-8 border-collapse; }
-.post-content .ProseMirror th { @apply bg-muted font-semibold text-left p-3 border border-border font-text; }
-.post-content .ProseMirror td { @apply p-3 border border-border font-text; }
+.post-content .ProseMirror th,
+.post-content .ProseMirror td {
+  @apply p-3 border-b border-border font-text;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+}
+.post-content .ProseMirror th {
+  @apply font-semibold text-left;
+  background-color: transparent;
+}
+.post-content .ProseMirror th:nth-child(2):last-child,
+.post-content .ProseMirror td:nth-child(2):last-child { text-align: right; }
+.post-content .ProseMirror th:first-child:nth-last-child(2),
+.post-content .ProseMirror td:first-child:nth-last-child(2) { width: 78%; }
+.post-content .ProseMirror th:last-child:nth-child(2),
+.post-content .ProseMirror td:last-child:nth-child(2) { width: 22%; }
+.post-content .ProseMirror tr:last-child > th,
+.post-content .ProseMirror tr:last-child > td { border-bottom: 0; }
 .post-content .horizontal-card__toolbar { @apply flex items-center gap-2 mb-2; }
 .post-content .horizontal-card__toolbar button { @apply px-2 py-1 rounded border border-border bg-background text-sm; }
 .post-content .horizontal-card__toolbar button.is-active {
