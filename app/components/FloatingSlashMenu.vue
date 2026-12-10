@@ -1,10 +1,11 @@
 
 <template>
   <FloatingMenu
-    v-if="editor && editable"
+    v-if="editor"
     :editor="editor"
     :should-show="shouldShow"
     :class="['floating-menu', { 'floating-menu--vertical': vertical }]"
+    :inert="!editable"
     role="menubar"
     :aria-orientation="vertical ? 'vertical' : 'horizontal'"
     aria-label="slash menu"

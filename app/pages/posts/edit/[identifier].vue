@@ -5,6 +5,7 @@
     </div>
     <!-- Floating action bar -->
     <PostEditorToolbar
+      :disabled="isRestoringRevision"
       :status="status"
       :language-options="languageOptions"
       :post-language="postLanguage"
@@ -96,7 +97,7 @@
             :content-revision="post.contentRevision ?? 0"
             :before-restore="prepareRevisionRestore"
             :after-restore="onRevisionRestored"
-            @restore-state="isRestoringRevision = $event"
+            @restore-state="onRevisionRestoreStateChange"
           />
         </div>
       </div>
@@ -352,6 +353,7 @@ const {
   retryAI,
   revertAI,
   cancelAI,
+  discardAIForDocumentReplacement,
 } = usePostAI({
   editor,
   identifier,
@@ -388,7 +390,7 @@ const onEditorReady = (ed: any) => {
 }
 
 const undoEditor = () => {
-  if (!editor.value) return
+  if (!editor.value || isRestoringRevision.value) return
   try {
     editor.value.chain().focus().undo().run()
   } catch (e) {
@@ -397,7 +399,7 @@ const undoEditor = () => {
 }
 
 const redoEditor = () => {
-  if (!editor.value) return
+  if (!editor.value || isRestoringRevision.value) return
   try {
     editor.value.chain().focus().redo().run()
   } catch (e) {
@@ -456,8 +458,13 @@ const cancelTranslateDialog = () => {
   pendingAICommand.value = null
 }
 
-const canUndo = computed(() => Boolean(editor.value?.can().undo()))
-const canRedo = computed(() => Boolean(editor.value?.can().redo()))
+const canUndo = computed(() => !isRestoringRevision.value && Boolean(editor.value?.can().undo()))
+const canRedo = computed(() => !isRestoringRevision.value && Boolean(editor.value?.can().redo()))
+
+function onRevisionRestoreStateChange(restoring: boolean) {
+  isRestoringRevision.value = restoring
+  if (restoring) discardAIForDocumentReplacement()
+}
 
 const openSlugDialog = () => {
   setSlugCandidate(slug.value || '')
