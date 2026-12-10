@@ -130,7 +130,8 @@ import { AutoLinkPreview } from './AutoLinkPreview'
 import NodeRange from '@tiptap/extension-node-range'
 import Separator from './Separator'
 import EditorDragHandleMenu from './EditorDragHandleMenu.vue'
-import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableWithAppearance } from './TableWithAppearance'
 import FileHandler from '@tiptap/extension-file-handler'
 import { watch, onBeforeUnmount, computed, toRaw, ref } from 'vue'
 import FloatingSlashMenu from '../FloatingSlashMenu.vue'
@@ -388,7 +389,7 @@ const editor = useEditor({
     AutoLinkPreview,
     AutoLinkPlugin,
     Separator,
-    Table.configure({ resizable: true }),
+    TableWithAppearance.configure({ resizable: true }),
     TextStyle,
     BackgroundColor,
     Color,

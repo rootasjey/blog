@@ -115,6 +115,11 @@
       </div>
     </template>
 
+    <!-- Table appearance actions -->
+    <template v-else-if="tableSelected">
+      <TableAppearanceMenu :editor="editor" v-model:open="tableAppearanceMenuOpen" />
+    </template>
+
     <!-- Separator node actions -->
     <template v-else-if="separatorSelected">
       <div class="flex items-center gap-2">
@@ -274,6 +279,7 @@
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
 import EditorColorPopover from './EditorColorPopover.vue'
+import TableAppearanceMenu from './TableAppearanceMenu.vue'
 import type { FocusOutsideEvent, PointerDownOutsideEvent } from '@una-ui/nuxt'
 import { PluginKey, type EditorState, type Selection } from '@tiptap/pm/state'
 import { useRoute } from '#imports'
@@ -306,6 +312,7 @@ const props = withDefaults(defineProps<Props>(), {
   onConfigureModels: undefined,
 })
 const bubbleMenuPluginKey = new PluginKey('postEditorBubbleMenu')
+const tableAppearanceMenuOpen = ref(false)
 
 const currentBlockType = computed(() => props.blockTypes.find(t => t.isActive()) || props.blockTypes[0])
 
@@ -403,6 +410,8 @@ const horizontalCardSelected = computed(() => {
   const sel = props.editor?.state.selection as any | undefined
   return !!sel && !!sel.node && sel.node.type?.name === 'horizontalCard'
 })
+
+const tableSelected = computed(() => props.editor?.isActive('table') ?? false)
 
 // Check if a code block is currently active
 const codeBlockSelected = computed(() => props.editor?.isActive('codeBlock'))
@@ -730,6 +739,11 @@ function shouldShowMenu(ctx: { state: EditorState; editor: TiptapEditor }) {
 
   const selectionIsHorizontalCard = !!sel && !!sel.node && sel.node.type?.name === 'horizontalCard'
   if (selectionIsHorizontalCard) return true
+
+  if (editor.isActive('table')) {
+    const focusIsInBubbleMenu = Boolean(document.activeElement?.closest('.bubble-menu'))
+    return editor.isFocused || tableAppearanceMenuOpen.value || focusIsInBubbleMenu
+  }
 
   // For formatting menu: only show if there is an actual range selection (not a collapsed cursor),
   // or when the link editor/color popover is active.

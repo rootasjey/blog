@@ -13,7 +13,8 @@ import { TextStyle, BackgroundColor } from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
 import Highlight from '@tiptap/extension-highlight'
 import NodeRange from '@tiptap/extension-node-range'
-import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableWithAppearance } from './TableWithAppearance'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import Separator from './Separator'
@@ -65,7 +66,7 @@ const editor = useEditor({
     Color,
     Highlight.configure({ multicolor: true }),
     NodeRange,
-    Table,
+    TableWithAppearance,
     TableRow,
     TableHeader,
     TableCell,
@@ -230,6 +231,13 @@ watch(() => props.content, (newContent) => {
 .post-content .ProseMirror td:last-child:nth-child(2) { width: 22%; }
 .post-content .ProseMirror tr:last-child > th,
 .post-content .ProseMirror tr:last-child > td { border-bottom: 0; }
+.post-content .ProseMirror table[data-border-style="vertical"] th + th,
+.post-content .ProseMirror table[data-border-style="vertical"] td + td,
+.post-content .ProseMirror table[data-border-style="auto"]:has(tr > :nth-child(3)) th + th,
+.post-content .ProseMirror table[data-border-style="auto"]:has(tr > :nth-child(3)) td + td {
+  @apply border-l border-border;
+  border-left-style: solid;
+}
 .post-content .horizontal-card__toolbar { @apply flex items-center gap-2 mb-2; }
 .post-content .horizontal-card__toolbar button { @apply px-2 py-1 rounded border border-border bg-background text-sm; }
 .post-content .horizontal-card__toolbar button.is-active {
