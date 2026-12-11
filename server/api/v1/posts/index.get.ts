@@ -1,5 +1,6 @@
 import { db, schema } from 'hub:db'
-import { and, desc, eq, like, or, sql } from 'drizzle-orm'
+import { and, desc, eq, or, sql } from 'drizzle-orm'
+import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -33,8 +34,11 @@ export default defineEventHandler(async (event) => {
     }
 
     if (search && search.trim()) {
-      const pattern = `%${search.trim()}%`
-      conditions.push(or(like(schema.posts.name, pattern), like(schema.posts.description, pattern)) as any)
+      const searchTerm = search.trim()
+      conditions.push(or(
+        containsTextCaseInsensitive(schema.posts.name, searchTerm),
+        containsTextCaseInsensitive(schema.posts.description, searchTerm),
+      )!)
     }
 
     const countResult = await db

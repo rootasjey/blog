@@ -1,5 +1,5 @@
 <template>
-  <div class="site-editor-toolbar">
+  <div class="site-editor-toolbar" :inert="disabled" :aria-disabled="disabled">
     <div class="site-editor-toolbar-inner">
       <div class="flex items-center justify-between gap-2">
         <NButton
@@ -75,6 +75,7 @@ interface EditorMenuItem {
 }
 
 const props = defineProps<{
+  disabled?: boolean
   status: PostStatus
   languageOptions: { value: string; label: string }[]
   postLanguage: string

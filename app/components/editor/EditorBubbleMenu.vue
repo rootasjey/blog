@@ -6,6 +6,7 @@
     :options="bubbleMenuOptions"
     :should-show="shouldShowMenu"
     class="bubble-menu"
+    :inert="!props.editable"
     :class="{ 'is-link-editing': linkVisible }"
     @transitionend="onBubbleMenuTransitionEnd"
     @pointerdown="onBubbleMenuPointerDown"
@@ -293,6 +294,7 @@ interface BlockType {
 interface Props {
   editor: Editor | null
   blockTypes: BlockType[]
+  editable?: boolean
   identifier?: string
   aiEnabled?: boolean
   aiLoading?: boolean
@@ -300,6 +302,7 @@ interface Props {
   onConfigureModels?: () => void
 }
 const props = withDefaults(defineProps<Props>(), {
+  editable: true,
   aiEnabled: false,
   aiLoading: false,
   onAiCommand: undefined,
@@ -713,6 +716,7 @@ watch(openableLinkUrl, async () => {
 
 // Keep formatting menu open when there's a selection or manual link editing
 function shouldShowMenu(ctx: { state: EditorState; editor: TiptapEditor }) {
+  if (!props.editable) return false
   const { state, editor } = ctx
 
   // If the current selection is a node and that node is an image, show the image menu.
@@ -772,7 +776,9 @@ function triggerReplace() {
 async function onFilePicked(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
-  if (!file || !props.editor) return
+  if (!file || !props.editor || !props.editable) return
+  const editor = props.editor
+  const generation = editorInteractionGeneration
   const identifier = props.identifier || String(currentRoute.params.identifier || '')
   const uploadId = addUploading(file.name)
   try {
@@ -781,7 +787,7 @@ async function onFilePicked(e: Event) {
         const json = await uploadFileWithProgress(identifier, file, (p: number) => updateUploading(uploadId, p), uploadId)
         const src = json?.image?.src
         if (src) {
-          props.editor.chain().focus().updateAttributes('image', { src }).run()
+          if (canEditInGeneration(generation)) editor.chain().focus().updateAttributes('image', { src }).run()
           return
         }
       } catch (err: any) {
@@ -792,7 +798,7 @@ async function onFilePicked(e: Event) {
     const fr = new FileReader()
     fr.readAsDataURL(file)
     fr.onload = () => {
-      props.editor?.chain().focus().updateAttributes('image', { src: fr.result }).run()
+      if (canEditInGeneration(generation)) editor.chain().focus().updateAttributes('image', { src: fr.result }).run()
     }
   } finally {
     removeUploading(uploadId)
@@ -821,7 +827,9 @@ function triggerReplaceAudio() {
 async function onAudioFilePicked(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
-  if (!file || !props.editor) return
+  if (!file || !props.editor || !props.editable) return
+  const editor = props.editor
+  const generation = editorInteractionGeneration
   const identifier = props.identifier || String(currentRoute.params.identifier || '')
 
   if (!identifier) {
@@ -829,7 +837,7 @@ async function onAudioFilePicked(e: Event) {
     const fr = new FileReader()
     fr.readAsDataURL(file)
     fr.onload = () => {
-      props.editor?.chain().focus().updateAttributes('audio', { src: fr.result }).run()
+      if (canEditInGeneration(generation)) editor.chain().focus().updateAttributes('audio', { src: fr.result }).run()
     }
     input.value = ''
     return
@@ -842,13 +850,13 @@ async function onAudioFilePicked(e: Event) {
     const res = await fetch(`/api/posts/${encodeURIComponent(identifier)}/audios`, { method: 'POST', body: form })
     const json = await res.json()
     if (res.ok && json?.audio?.src) {
-      props.editor?.chain().focus().updateAttributes('audio', { src: json.audio.src }).run()
+      if (canEditInGeneration(generation)) editor.chain().focus().updateAttributes('audio', { src: json.audio.src }).run()
     } else {
       // fallback base64
       const fr = new FileReader()
       fr.readAsDataURL(file)
       fr.onload = () => {
-        props.editor?.chain().focus().updateAttributes('audio', { src: fr.result }).run()
+        if (canEditInGeneration(generation)) editor.chain().focus().updateAttributes('audio', { src: fr.result }).run()
       }
     }
   } catch (err) {
@@ -861,6 +869,13 @@ async function onAudioFilePicked(e: Event) {
   } finally {
     input.value = ''
   }
+}
+
+let editorInteractionGeneration = 0
+watch(() => props.editable, () => { editorInteractionGeneration += 1 }, { flush: 'sync' })
+
+function canEditInGeneration(generation: number) {
+  return props.editable && generation === editorInteractionGeneration
 }
 
 function deleteSelectedAudio() {

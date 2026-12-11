@@ -1,5 +1,5 @@
 <template>
-  <div ref="wrapperEl" class="drag-button-wrap inline-flex items-center gap-2" data-node-type="text">
+  <div ref="wrapperEl" class="drag-button-wrap inline-flex items-center gap-2" data-node-type="text" :inert="!props.editable">
     <DragHandle 
       v-if="editor" 
       :editor="editor" 
@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, unref } from 'vue'
+import { computed, ref, unref, watch } from 'vue'
 import type { Ref } from 'vue'
 // NodeSelection used to be required when forcing selection on click — actions
 // now operate on reported node positions so we don't need to change selection.
@@ -57,6 +57,7 @@ const { addUploading, updateUploading, removeUploading, uploadFileWithProgress }
 const props = withDefaults(defineProps<{
   editor: Editor | Ref<Editor | null> | null,
   blockTypes: BlockType[],
+  editable?: boolean,
   identifier?: string,
   aiEnabled?: boolean,
   aiLoading?: boolean,
@@ -64,6 +65,7 @@ const props = withDefaults(defineProps<{
   onConfigureModels?: () => void,
 }>(), {
   aiEnabled: false,
+  editable: true,
   aiLoading: false,
   onAiCommand: undefined,
   onConfigureModels: undefined,
@@ -200,7 +202,8 @@ async function onFilePicked(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   const ed = unref(editor)
-  if (!file || !ed || !nodePos.value) return
+  if (!file || !ed || !nodePos.value || !props.editable) return
+  const generation = editorInteractionGeneration
 
   // Prefer server uploads when an identifier is available (same flow as EditorBubbleMenu)
   const id = identifier || String(routeForUpload.params.identifier || '')
@@ -211,7 +214,7 @@ async function onFilePicked(e: Event) {
         const json = await uploadFileWithProgress(id, file, (p: number) => updateUploading(uploadId, p), uploadId)
         const src = json?.image?.src
         if (src) {
-          ed.chain().focus().setNodeSelection(nodePos.value).updateAttributes('image', { src }).run()
+          if (canEditInGeneration(generation)) ed.chain().focus().setNodeSelection(nodePos.value).updateAttributes('image', { src }).run()
           return
         }
       } catch (err: any) {
@@ -223,13 +226,20 @@ async function onFilePicked(e: Event) {
     const fr = new FileReader()
     fr.readAsDataURL(file)
     fr.onload = () => {
-      if (!nodePos.value) return
+      if (!nodePos.value || !canEditInGeneration(generation)) return
       ed.chain().focus().setNodeSelection(nodePos.value).updateAttributes('image', { src: fr.result }).run()
     }
   } finally {
     removeUploading(uploadId)
     input.value = ''
   }
+}
+
+let editorInteractionGeneration = 0
+watch(() => props.editable, () => { editorInteractionGeneration += 1 }, { flush: 'sync' })
+
+function canEditInGeneration(generation: number) {
+  return props.editable && generation === editorInteractionGeneration
 }
 
 function deleteBlock() {
