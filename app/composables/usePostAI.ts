@@ -56,6 +56,7 @@ export function usePostAI(options: UsePostAIOptions) {
   const aiError = ref('')
   const aiSession = ref<AISession | null>(null)
   const aiStatus = ref<'idle' | 'streaming' | 'ready'>('idle')
+  let aiRunGeneration = 0
 
   const startAI = async (command: AICommand) => {
     const payload = normalizeAiCommand(command)
@@ -80,6 +81,7 @@ export function usePostAI(options: UsePostAIOptions) {
     if (aiLoading.value) await cancelAI()
 
     const action = payload.action
+    const runGeneration = ++aiRunGeneration
     const ed = options.editor.value
     const sel = ed.state.selection
     const hasSelection = sel && !sel.empty
@@ -144,6 +146,7 @@ export function usePostAI(options: UsePostAIOptions) {
         provider: providerForAction,
         model: options.getModelForAction?.(action, providerForAction),
       })
+      if (runGeneration !== aiRunGeneration) return
 
       // Helper: strip common model-added prefixes so the editor receives
       // only the rewritten content (e.g. "Here's a shortened version...").
@@ -159,16 +162,18 @@ export function usePostAI(options: UsePostAIOptions) {
       }
 
       for await (const { text } of iterator) {
+        if (runGeneration !== aiRunGeneration) return
         const sanitized = stripLeadingAiPrefix(text, action)
         applyAiDraft(sanitized)
       }
 
       aiStatus.value = 'ready'
     } catch (err: any) {
+      if (runGeneration !== aiRunGeneration) return
       aiError.value = err?.message || 'AI request failed'
       await revertAI()
     } finally {
-      aiLoading.value = false
+      if (runGeneration === aiRunGeneration) aiLoading.value = false
     }
   }
 
@@ -225,6 +230,7 @@ export function usePostAI(options: UsePostAIOptions) {
   }
 
   const cancelAI = async () => {
+    aiRunGeneration += 1
     options.cancelStream()
     if (!aiSession.value) {
       aiLoading.value = false

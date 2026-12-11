@@ -97,8 +97,11 @@
             <div v-if="previewedRevision !== null" class="post-revision-history-preview">
               <div class="post-revision-history-preview-header">
                 <h3>{{ $ts('pages.postEditor.revisionPreview', { revision: previewedRevision }) }}</h3>
-                <NButton btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="restoreRevision">
+                <NButton v-if="!restoreReloadPending" btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="restoreRevision">
                   {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.restoreRevision') }}
+                </NButton>
+                <NButton v-else btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="retryRestoredPostLoad">
+                  {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.retry') }}
                 </NButton>
               </div>
               <pre>{{ revisionPreview }}</pre>
@@ -128,9 +131,9 @@ const props = defineProps<{
   identifier: string
   contentRevision: number
   beforeRestore: () => Promise<number | null>
+  afterRestore: () => Promise<boolean>
 }>()
 const emit = defineEmits<{
-  restored: []
   'restore-state': [isRestoring: boolean]
 }>()
 
@@ -148,6 +151,7 @@ const restoringRevision = ref(false)
 const historyError = ref('')
 const revisions = ref<RevisionSummary[]>([])
 const totalRevisions = ref(0)
+const restoreReloadPending = ref(false)
 const previewedRevision = ref<number | null>(null)
 const revisionPreview = ref('')
 const currentPage = ref(1)
@@ -281,7 +285,7 @@ async function previewRevision(revision: number) {
 }
 
 async function restoreRevision() {
-  if (previewedRevision.value === null || restoringRevision.value || historyLoading.value) return
+  if (previewedRevision.value === null || restoringRevision.value || historyLoading.value || restoreReloadPending.value) return
   historyError.value = ''
   restoringRevision.value = true
   emit('restore-state', true)
@@ -294,18 +298,46 @@ async function restoreRevision() {
       method: 'POST',
       body: { revision: previewedRevision.value, expectedRevision },
     })
+    restoreReloadPending.value = true
+    await reloadRestoredPost()
+  } catch (error: any) {
+    historyError.value = error?.data?.message || $ts('pages.postEditor.restoreFailed')
+  } finally {
+    restoringRevision.value = false
+    emit('restore-state', restoreReloadPending.value)
+  }
+}
+
+async function retryRestoredPostLoad() {
+  if (!restoreReloadPending.value || restoringRevision.value || historyLoading.value) return
+  historyError.value = ''
+  restoringRevision.value = true
+  emit('restore-state', true)
+  try {
+    await reloadRestoredPost()
+  } finally {
+    restoringRevision.value = false
+    emit('restore-state', restoreReloadPending.value)
+  }
+}
+
+async function reloadRestoredPost() {
+  try {
+    const editorReloaded = await props.afterRestore()
+    if (!editorReloaded) {
+      historyError.value = $ts('pages.postEditor.historyLoadFailed')
+      return
+    }
+
+    restoreReloadPending.value = false
     previewedRevision.value = null
     revisionPreview.value = ''
     revisions.value = []
     totalRevisions.value = 0
     currentPage.value = 1
-    emit('restored')
     await loadHistory(1)
   } catch (error: any) {
-    historyError.value = error?.data?.message || $ts('pages.postEditor.restoreFailed')
-  } finally {
-    restoringRevision.value = false
-    emit('restore-state', false)
+    historyError.value = error?.data?.message || $ts('pages.postEditor.historyLoadFailed')
   }
 }
 
@@ -394,9 +426,9 @@ onBeforeUnmount(stopDrag)
   100% { transform: scale(1); }
 }
 @media (max-width: 640px) {
-  .post-revision-history-launcher { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .post-revision-history-launcher { align-items: center; flex-direction: column; gap: 12px; text-align: center; }
   .post-revision-history-launcher-copy { flex: 1 1 auto; }
-  .post-revision-history-trigger { align-self: flex-start; }
+  .post-revision-history-trigger { align-self: center; }
   .post-revision-history-header { gap: 8px; padding: 12px; }
   .post-revision-history-header > div:first-child { min-width: 0; }
   .post-revision-history-header p { max-width: 34ch; }

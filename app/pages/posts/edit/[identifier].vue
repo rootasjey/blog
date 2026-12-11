@@ -5,6 +5,7 @@
     </div>
     <!-- Floating action bar -->
     <PostEditorToolbar
+      :disabled="isRestoringRevision"
       :status="status"
       :language-options="languageOptions"
       :post-language="postLanguage"
@@ -74,6 +75,7 @@
           <PostContent
             :content="articleContent"
             :editable="!isRestoringRevision"
+            keep-editor-mounted
             :ai-enabled="aiEnabled && !isRestoringRevision"
             :ai-loading="aiLoading || isRestoringRevision"
             :on-ai-command="startAI"
@@ -94,8 +96,8 @@
             :identifier="identifier"
             :content-revision="post.contentRevision ?? 0"
             :before-restore="prepareRevisionRestore"
-            @restore-state="isRestoringRevision = $event"
-            @restored="onRevisionRestored"
+            :after-restore="onRevisionRestored"
+            @restore-state="onRevisionRestoreStateChange"
           />
         </div>
       </div>
@@ -306,11 +308,13 @@ async function flushArticleSave() {
 }
 
 async function onRevisionRestored() {
-  await fetchPost()
+  if (!await fetchPost()) return false
+  return true
 }
 
 async function prepareRevisionRestore() {
   if (!post.value) return null
+  if (aiSession.value || aiLoading.value) await cancelAI()
   if (articleDirty.value && !(await flushArticleSave())) return null
   return post.value.contentRevision ?? 0
 }
@@ -386,7 +390,7 @@ const onEditorReady = (ed: any) => {
 }
 
 const undoEditor = () => {
-  if (!editor.value) return
+  if (!editor.value || isRestoringRevision.value) return
   try {
     editor.value.chain().focus().undo().run()
   } catch (e) {
@@ -395,7 +399,7 @@ const undoEditor = () => {
 }
 
 const redoEditor = () => {
-  if (!editor.value) return
+  if (!editor.value || isRestoringRevision.value) return
   try {
     editor.value.chain().focus().redo().run()
   } catch (e) {
@@ -454,8 +458,12 @@ const cancelTranslateDialog = () => {
   pendingAICommand.value = null
 }
 
-const canUndo = computed(() => Boolean(editor.value?.can().undo()))
-const canRedo = computed(() => Boolean(editor.value?.can().redo()))
+const canUndo = computed(() => !isRestoringRevision.value && Boolean(editor.value?.can().undo()))
+const canRedo = computed(() => !isRestoringRevision.value && Boolean(editor.value?.can().redo()))
+
+function onRevisionRestoreStateChange(restoring: boolean) {
+  isRestoringRevision.value = restoring
+}
 
 const openSlugDialog = () => {
   setSlugCandidate(slug.value || '')
@@ -514,7 +522,7 @@ const fetchPost = async () => {
     if (!data.canEdit) {
       error.value = 'You are not authorized to edit this post'
       router.push(localizedPath('/posts', $getLocale()))
-      return
+      return false
     }
 
     name.value = data.name
@@ -528,9 +536,11 @@ const fetchPost = async () => {
     metadataDirty.value = false
     articleDirty.value = false
     metadataReady.value = true
+    return true
   } catch (e: any) {
     error.value = e?.data?.message || 'Failed to load post'
     console.error('Failed to load post:', e)
+    return false
   } finally {
     loading.value = false
   }
@@ -764,6 +774,7 @@ watch(name, (newName) => {
 })
 
 const onEditorUpdate = (json: object) => {
+  if (isRestoringRevision.value) return
   articleContent.value = json
   if (aiStatus.value === 'streaming') return
   articleDirty.value = true

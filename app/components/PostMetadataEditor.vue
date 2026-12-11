@@ -4,101 +4,142 @@
       <div>
         <nav class="site-preview-topic-nav site-editor-tags-wrap" :aria-label="$ts('common.tags')">
           <span class="site-post-nav-spacer" aria-hidden="true" />
-          <div class="site-editor-tags">
-            <NBadge
-              v-for="tag in localTags"
-              :key="tag.id"
-              badge="~"
-              rounded="full"
-              class="site-editor-tag"
-              :style="{ '--editor-tag-color': postTagColor(tag.name, tag.color) }"
-            >
-              <NLink :to="tagPath(tag.name)" class="site-editor-tag-link">
-                <span class="site-editor-tag-mark" aria-hidden="true">
-                  <TagIcon :icon="tag.icon" :icon-svg="tag.icon_svg" :name="tagTitle(tag)" class="site-editor-tag-icon" />
-                </span>
-                {{ tagTitle(tag) }}
-              </NLink>
-              <NTooltip>
-                <template #content>
-                  <span class="font-600 text-gray-300 dark:text-gray-600">{{ $ts('common.removeTag') }}</span>
-                </template>
-                <button :aria-label="$ts('common.removeTag')" @click="removeTag(tag.id)" :disabled="isAssigningTags" class="site-editor-tag-remove">
-                  <NIcon name="i-ph-x-bold" size="3" />
-                </button>
-              </NTooltip>
-            </NBadge>
-
-            <NCombobox
-              v-if="editingTagActive"
-              v-model="selectedTag"
-              :items="comboboxItems"
-              by="id"
-              value-key="id"
-              label-key="name"
-              v-model:open="comboboxOpen"
-              :_combobox-input="{
-                id: 'post-tag-search-input',
-                placeholder: $ts('editor.postMetadataEditor.searchTagPlaceholder'),
-                modelValue: editingTagName,
-                'onUpdate:modelValue': (v: string) => editingTagName = v,
-                onKeydown: handleComboboxInputKeydown,
-                autofocus: true,
-              }"
-              :_combobox-empty="{ class: 'py-2' }"
-              size="xs"
-              class="site-editor-tag-combobox"
-            >
-              <template #trigger>
-                <span class="site-editor-add-tag">
-                  <span>{{ selectedTag?.name || $ts('editor.postMetadataEditor.addTag') }}</span>
-                </span>
-              </template>
-
-              <template #label="{ item }">
-                <div class="flex items-center gap-2">
-                  <NIcon v-if="item.id === -1" name="i-ph-plus-circle" class="text-xs" />
-                  <span class="uppercase font-semibold text-xs">{{ item.name }}</span>
-                </div>
-              </template>
-
-              <template #empty>
-                <div class="px-2">
-                  <div v-if="isCreateActionAvailable" class="flex items-center">
-                    <NButton
-                      size="xs"
-                      btn="ghost-gray"
-                      class="w-full justify-start text-left focus:outline-none focus:bg-gray-300 dark:focus:bg-gray-800 focus:ring-0 focus:border-none"
-                      :class="{ 'bg-gray-200 dark:bg-gray-800': isCreateActionHighlighted }"
-                      tabindex="0"
-                      @keydown="handleCreateButtonKeydown"
-                      @click="addTagByName(trimmedEditingTagName)"
-                    >
-                      <NIcon name="i-ph-plus-circle" class="mr-2" />
-                      <span class="uppercase font-semibold text-xs">{{ $ts('editor.postMetadataEditor.createTag', { name: trimmedEditingTagName }) }}</span>
-                    </NButton>
-                  </div>
-                  <div v-else class="px-3 text-sm text-slate-500">{{ $ts('editor.postMetadataEditor.alreadyAdded') }}</div>
-                </div>
-              </template>
-            </NCombobox>
-
-            <template v-else>
-              <NButton
-                :icon="localTags.length > 0"
+          <NButton
+            v-if="tagScrollState.left"
+            type="button"
+            rounded="full"
+            size="xs"
+            btn="ghost-gray"
+            class="site-editor-tags-scroll-button"
+            data-scroll-direction="left"
+            :aria-label="$ts('editor.postMetadataEditor.scrollTagsLeft')"
+            :title="$ts('editor.postMetadataEditor.scrollTagsLeft')"
+            @click="scrollTags(-1)"
+          >
+            <NIcon name="i-ph-caret-left-bold" />
+          </NButton>
+          <div
+            ref="tagScroller"
+            class="site-editor-tags-scroll"
+            :class="{
+              'site-editor-tags-scroll--fade-left': tagScrollState.left,
+              'site-editor-tags-scroll--fade-right': tagScrollState.right,
+            }"
+            role="group"
+            tabindex="0"
+            :aria-label="$ts('common.tags')"
+            @scroll="updateTagScrollState"
+            @keydown="handleTagScrollerKeydown"
+          >
+            <div ref="tagRow" class="site-editor-tags">
+              <NBadge
+                v-for="tag in localTags"
+                :key="tag.id"
+                badge="~"
                 rounded="full"
-                size="xs"
-                btn="ghost-gray"
-                class="site-editor-add-tag-button"
-                :class="{ 'site-editor-add-tag-button--icon-only': localTags.length > 0 }"
-                @click="startNewTag"
-                :aria-label="$ts('editor.postMetadataEditor.addTag')"
+                class="site-editor-tag"
+                :style="{ '--editor-tag-color': postTagColor(tag.name, tag.color) }"
               >
-                <NIcon name="i-ph-plus-bold" />
-                <span v-if="localTags.length === 0">{{ $ts('editor.postMetadataEditor.addTag') }}</span>
-              </NButton>
-            </template>
+                <NLink :to="tagPath(tag.name)" class="site-editor-tag-link" :title="tagTitle(tag)">
+                  <span class="site-editor-tag-mark" aria-hidden="true">
+                    <TagIcon :icon="tag.icon" :icon-svg="tag.icon_svg" :name="tagTitle(tag)" class="site-editor-tag-icon" />
+                  </span>
+                  {{ tagTitle(tag) }}
+                </NLink>
+                <NTooltip>
+                  <template #content>
+                    <span class="font-600 text-gray-300 dark:text-gray-600">{{ $ts('common.removeTag') }}</span>
+                  </template>
+                  <button :aria-label="`${$ts('common.removeTag')}: ${tagTitle(tag)}`" @click="removeTag(tag.id)" :disabled="isAssigningTags" class="site-editor-tag-remove">
+                    <NIcon name="i-ph-x-bold" size="3" />
+                  </button>
+                </NTooltip>
+              </NBadge>
+            </div>
           </div>
+          <NButton
+            v-if="tagScrollState.right"
+            type="button"
+            rounded="full"
+            size="xs"
+            btn="ghost-gray"
+            class="site-editor-tags-scroll-button"
+            data-scroll-direction="right"
+            :aria-label="$ts('editor.postMetadataEditor.scrollTagsRight')"
+            :title="$ts('editor.postMetadataEditor.scrollTagsRight')"
+            @click="scrollTags(1)"
+          >
+            <NIcon name="i-ph-caret-right-bold" />
+          </NButton>
+
+          <NCombobox
+            v-if="editingTagActive"
+            v-model="selectedTag"
+            :items="comboboxItems"
+            by="id"
+            value-key="id"
+            label-key="name"
+            v-model:open="comboboxOpen"
+            :_combobox-input="{
+              id: 'post-tag-search-input',
+              placeholder: $ts('editor.postMetadataEditor.searchTagPlaceholder'),
+              modelValue: editingTagName,
+              'onUpdate:modelValue': (v: string) => editingTagName = v,
+              onKeydown: handleComboboxInputKeydown,
+              autofocus: true,
+            }"
+            :_combobox-empty="{ class: 'py-2' }"
+            size="xs"
+            class="site-editor-tag-combobox"
+          >
+            <template #trigger>
+              <span class="site-editor-add-tag">
+                <span>{{ selectedTag?.name || $ts('editor.postMetadataEditor.addTag') }}</span>
+              </span>
+            </template>
+
+            <template #label="{ item }">
+              <div class="flex items-center gap-2">
+                <NIcon v-if="item.id === -1" name="i-ph-plus-circle" class="text-xs" />
+                <span class="uppercase font-semibold text-xs">{{ item.name }}</span>
+              </div>
+            </template>
+
+            <template #empty>
+              <div class="px-2">
+                <div v-if="isCreateActionAvailable" class="flex items-center">
+                  <NButton
+                    size="xs"
+                    btn="ghost-gray"
+                    class="w-full justify-start text-left focus:outline-none focus:bg-gray-300 dark:focus:bg-gray-800 focus:ring-0 focus:border-none"
+                    :class="{ 'bg-gray-200 dark:bg-gray-800': isCreateActionHighlighted }"
+                    tabindex="0"
+                    @keydown="handleCreateButtonKeydown"
+                    @click="addTagByName(trimmedEditingTagName)"
+                  >
+                    <NIcon name="i-ph-plus-circle" class="mr-2" />
+                    <span class="uppercase font-semibold text-xs">{{ $ts('editor.postMetadataEditor.createTag', { name: trimmedEditingTagName }) }}</span>
+                  </NButton>
+                </div>
+                <div v-else class="px-3 text-sm text-slate-500">{{ $ts('editor.postMetadataEditor.alreadyAdded') }}</div>
+              </div>
+            </template>
+          </NCombobox>
+
+          <NButton
+            v-if="!editingTagActive"
+            :icon="localTags.length > 0"
+            rounded="full"
+            size="xs"
+            btn="ghost-gray"
+            class="site-editor-add-tag-button"
+            :class="{ 'site-editor-add-tag-button--icon-only': localTags.length > 0 }"
+            @click="startNewTag"
+            :aria-label="$ts('editor.postMetadataEditor.addTag')"
+          >
+            <NIcon name="i-ph-plus-bold" />
+            <span v-if="localTags.length === 0">{{ $ts('editor.postMetadataEditor.addTag') }}</span>
+          </NButton>
           <span class="site-post-nav-spacer" aria-hidden="true" />
         </nav>
 
@@ -170,12 +211,79 @@ watch(() => props.tags, (tags) => { localTags.value = tags || [] })
 
 const nameInput = ref<HTMLTextAreaElement | null>(null)
 const descriptionInput = ref<any | null>(null)
+const tagScroller = ref<HTMLDivElement | null>(null)
+const tagRow = ref<HTMLDivElement | null>(null)
+const tagScrollState = ref({ left: false, right: false })
 let editorFieldsResizeObserver: ResizeObserver | null = null
+let tagScrollResizeObserver: ResizeObserver | null = null
 const editingTagActive = ref(false)
 const editingTagName = ref('')
 const isAssigningTags = ref(false)
 const selectedTag = ref<ApiTag | null>(null)
 const comboboxOpen = ref(false)
+
+const updateTagScrollState = () => {
+  const scroller = tagScroller.value
+  if (!scroller) {
+    tagScrollState.value = { left: false, right: false }
+    return
+  }
+
+  const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+  const nextState = {
+    left: scroller.scrollLeft > 1,
+    right: maxScroll - scroller.scrollLeft > 1,
+  }
+  const activeArrow = (document.activeElement as HTMLElement | null)?.dataset.scrollDirection
+  const activeArrowDisappears = activeArrow === 'left'
+    ? tagScrollState.value.left && !nextState.left
+    : activeArrow === 'right' && tagScrollState.value.right && !nextState.right
+
+  tagScrollState.value = nextState
+
+  if (activeArrowDisappears) {
+    void nextTick(() => {
+      const directionToFocus = nextState.left ? 'left' : nextState.right ? 'right' : null
+      const replacement = directionToFocus
+        ? scroller.parentElement?.querySelector<HTMLButtonElement>(`[data-scroll-direction="${directionToFocus}"]`)
+        : null
+      ;(replacement ?? scroller).focus()
+    })
+  }
+}
+
+const scrollTags = (direction: -1 | 1) => {
+  const scroller = tagScroller.value
+  if (!scroller) return
+  const distance = Math.max(48, Math.round(scroller.clientWidth * 0.75))
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  scroller.scrollBy({ left: direction * distance, behavior })
+}
+
+watch([localTags, editingTagActive], async () => {
+  await nextTick()
+  updateTagScrollState()
+})
+
+const handleTagScrollerKeydown = (event: KeyboardEvent) => {
+  if (event.target !== event.currentTarget) return
+
+  const scroller = event.currentTarget as HTMLDivElement
+  const maxScroll = scroller.scrollWidth - scroller.clientWidth
+  if (maxScroll <= 0) return
+
+  const scrollStep = Math.max(40, Math.round(scroller.clientWidth * 0.8))
+  let nextScroll: number | null = null
+
+  if (event.key === 'ArrowRight') nextScroll = Math.min(maxScroll, scroller.scrollLeft + scrollStep)
+  else if (event.key === 'ArrowLeft') nextScroll = Math.max(0, scroller.scrollLeft - scrollStep)
+  else if (event.key === 'Home') nextScroll = 0
+  else if (event.key === 'End') nextScroll = maxScroll
+
+  if (nextScroll === null) return
+  event.preventDefault()
+  scroller.scrollLeft = nextScroll
+}
 
 const focusTagSearchInput = () => {
   const input = document.getElementById('post-tag-search-input')
@@ -398,7 +506,15 @@ onMounted(async () => {
     }
   })
   fields.forEach(field => editorFieldsResizeObserver?.observe(field))
+
+  updateTagScrollState()
+  tagScrollResizeObserver = new ResizeObserver(updateTagScrollState)
+  if (tagScroller.value) tagScrollResizeObserver.observe(tagScroller.value)
+  if (tagRow.value) tagScrollResizeObserver.observe(tagRow.value)
 })
 
-onBeforeUnmount(() => editorFieldsResizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  editorFieldsResizeObserver?.disconnect()
+  tagScrollResizeObserver?.disconnect()
+})
 </script>
