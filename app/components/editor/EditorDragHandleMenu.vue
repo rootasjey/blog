@@ -47,6 +47,8 @@ import type { Ref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import DragHandle from '@tiptap/extension-drag-handle-vue-3'
+import { useDragHandleHoverGrace } from './useDragHandleHoverGrace'
+import type { DragHandleEditorApi } from './useDragHandleHoverGrace'
 import { textPalette, backgroundPalette, colorLabelMap, backgroundLabelMap } from './palette'
 import { useRoute } from '#imports'
 import type { BlockType } from '~~/shared/types/nodes'
@@ -79,14 +81,17 @@ const wrapperEl = ref<HTMLElement | null>(null)
 // clicked handle instead of relying on the editor caret position.
 const nodePos = ref<number | null>(null)
 const dragHandleNode = ref<ProseMirrorNode | null>(null)
+const dragHandleHoverGrace = useDragHandleHoverGrace()
 
 interface DragHandleChange {
   node: ProseMirrorNode | null
+  editor: DragHandleEditorApi
   pos?: number | null
   [key: string]: unknown
 }
 
-function onNodeChange(data: DragHandleChange | null): void {
+function onNodeChange(data: DragHandleChange): void {
+  dragHandleHoverGrace.update(data.editor, data.node)
   dragHandleNode.value = data?.node || null
   if (!data || !data.node) {
     nodePos.value = null
