@@ -240,9 +240,10 @@ watch(() => props.content, (newContent) => {
   inset-inline-end: -2px;
   z-index: 20;
   width: 4px;
-  opacity: 0.9;
+  opacity: 0.28;
   pointer-events: none;
 }
+.post-content--editor .ProseMirror .column-resize-dragging .column-resize-handle { opacity: 0.9; }
 .post-content--editor .ProseMirror .column-resize-handle::before {
   position: absolute;
   inset-block: 0;
