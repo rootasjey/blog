@@ -174,6 +174,12 @@ export function useDragHandleHoverGrace() {
   }
 
   function update(editorInstance: DragHandleEditorApi, node: unknown): void {
+    if (editor && editor !== editorInstance) {
+      resetGrace(false)
+      setTemporaryLock(false)
+      detachListeners()
+    }
+
     editor = editorInstance
     active = Boolean(node)
 
