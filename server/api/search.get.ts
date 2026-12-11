@@ -1,5 +1,6 @@
 import { db, schema } from 'hub:db'
-import { and, like, sql, desc } from 'drizzle-orm'
+import { and, desc, or, sql } from 'drizzle-orm'
+import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -9,26 +10,33 @@ export default defineEventHandler(async (event) => {
   }
 
   const qNorm = q.trim().toLowerCase()
-  const pattern = `%${qNorm}%`
-
   const postsRaw = await db
     .select({ post: schema.posts })
     .from(schema.posts)
-    .where(and(sql`(LOWER(posts.name) LIKE ${pattern} OR LOWER(COALESCE(posts.description, '')) LIKE ${pattern})`, sql`posts.status = 'published'`))
+    .where(and(
+      or(
+        containsTextCaseInsensitive(schema.posts.name, qNorm),
+        containsTextCaseInsensitive(schema.posts.description, qNorm),
+      ),
+      sql`posts.status = 'published'`,
+    ))
     .orderBy(desc(schema.posts.created_at))
     .limit(80)
 
   const tagsRaw = await db
     .select({ tag: schema.tags })
     .from(schema.tags)
-    .where(like(schema.tags.name, pattern))
+    .where(containsTextCaseInsensitive(schema.tags.name, qNorm))
     .orderBy(schema.tags.name)
     .limit(80)
 
   const authorsRaw = await db
     .select({ user: schema.users })
     .from(schema.users)
-    .where(sql`(LOWER(users.name) LIKE ${pattern} OR LOWER(users.biography) LIKE ${pattern})`)
+    .where(or(
+      containsTextCaseInsensitive(schema.users.name, qNorm),
+      containsTextCaseInsensitive(schema.users.biography, qNorm),
+    ))
     .orderBy(schema.users.name)
     .limit(80)
 

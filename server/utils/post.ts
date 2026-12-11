@@ -197,8 +197,9 @@ export async function generateUniqueSlug(db: any, baseSlug: string) {
   const base = (typeof baseSlug === 'string' ? sanitizeSlug(baseSlug) : '') || 'post'
 
   try {
-    // Use LIKE on sanitized base (safe from SQL wildcard surprises)
-    const rows = await db.select({ slug: schema.posts.slug }).from(schema.posts).where(sql`${schema.posts.slug} LIKE ${base + '%'} `)
+    // D1 limits LIKE/GLOB patterns to 50 bytes; compare the prefix directly.
+    const rows = await db.select({ slug: schema.posts.slug }).from(schema.posts)
+      .where(sql`substr(${schema.posts.slug}, 1, length(${base})) = ${base} COLLATE NOCASE`)
     const existing = new Set<string>((rows as any[]).map((r: any) => String(r.slug)))
     const gcRows = await db.select({ prefix: schema.post_blob_gc.prefix })
       .from(schema.post_blob_gc)

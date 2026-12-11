@@ -1,6 +1,7 @@
 // GET /api/tags
 import { db, schema } from 'hub:db'
-import { and, eq, like, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
+import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
   if (query.category) {
     whereClauses.push(eq(schema.tags.category, String(query.category)))
   } else if (query.search) {
-    whereClauses.push(like(schema.tags.name, `%${query.search}%`))
+    whereClauses.push(containsTextCaseInsensitive(schema.tags.name, String(query.search)))
   }
 
   const rows = await db
