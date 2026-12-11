@@ -225,12 +225,26 @@ watch(() => props.content, (newContent) => {
 }
 .post-content .ProseMirror th:nth-child(2):last-child,
 .post-content .ProseMirror td:nth-child(2):last-child { text-align: right; }
-.post-content .ProseMirror th:first-child:nth-last-child(2),
-.post-content .ProseMirror td:first-child:nth-last-child(2) { width: 78%; }
-.post-content .ProseMirror th:last-child:nth-child(2),
-.post-content .ProseMirror td:last-child:nth-child(2) { width: 22%; }
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) th:first-child:nth-last-child(2),
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) td:first-child:nth-last-child(2) { width: 78%; }
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) th:last-child:nth-child(2),
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) td:last-child:nth-child(2) { width: 22%; }
 .post-content .ProseMirror tr:last-child > th,
 .post-content .ProseMirror tr:last-child > td { border-bottom: 0; }
+.post-content--editor .ProseMirror .tableWrapper { overflow-x: auto; }
+.post-content--editor .ProseMirror th,
+.post-content--editor .ProseMirror td { box-sizing: border-box; position: relative; }
+.post-content--editor .ProseMirror .column-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -2px;
+  z-index: 20;
+  width: 4px;
+  background-color: var(--site-color-accent);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.post-content--editor .ProseMirror.resize-cursor { cursor: col-resize; }
 .post-content .ProseMirror table[data-border-style="vertical"] th + th,
 .post-content .ProseMirror table[data-border-style="vertical"] td + td,
 .post-content .ProseMirror table[data-border-style="auto"]:has(tr > :nth-child(3)) th + th,
