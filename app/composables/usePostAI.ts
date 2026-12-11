@@ -230,6 +230,7 @@ export function usePostAI(options: UsePostAIOptions) {
   }
 
   const cancelAI = async () => {
+    aiRunGeneration += 1
     options.cancelStream()
     if (!aiSession.value) {
       aiLoading.value = false
@@ -237,15 +238,6 @@ export function usePostAI(options: UsePostAIOptions) {
       return
     }
     await revertAI()
-  }
-
-  const discardAIForDocumentReplacement = () => {
-    aiRunGeneration += 1
-    options.cancelStream()
-    aiSession.value = null
-    aiLoading.value = false
-    aiError.value = ''
-    aiStatus.value = 'idle'
   }
 
   return {
@@ -259,6 +251,5 @@ export function usePostAI(options: UsePostAIOptions) {
     commitAiDraft,
     retryAI,
     cancelAI,
-    discardAIForDocumentReplacement,
   }
 }

@@ -314,6 +314,7 @@ async function onRevisionRestored() {
 
 async function prepareRevisionRestore() {
   if (!post.value) return null
+  if (aiSession.value || aiLoading.value) await cancelAI()
   if (articleDirty.value && !(await flushArticleSave())) return null
   return post.value.contentRevision ?? 0
 }
@@ -353,7 +354,6 @@ const {
   retryAI,
   revertAI,
   cancelAI,
-  discardAIForDocumentReplacement,
 } = usePostAI({
   editor,
   identifier,
@@ -463,7 +463,6 @@ const canRedo = computed(() => !isRestoringRevision.value && Boolean(editor.valu
 
 function onRevisionRestoreStateChange(restoring: boolean) {
   isRestoringRevision.value = restoring
-  if (restoring) discardAIForDocumentReplacement()
 }
 
 const openSlugDialog = () => {
