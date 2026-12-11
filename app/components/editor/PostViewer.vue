@@ -234,16 +234,34 @@ watch(() => props.content, (newContent) => {
 .post-content--editor .ProseMirror .tableWrapper { overflow-x: auto; }
 .post-content--editor .ProseMirror th,
 .post-content--editor .ProseMirror td { box-sizing: border-box; position: relative; }
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > th:not(:last-child)::after,
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > td:not(:last-child)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > th:not(:last-child)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > td:not(:last-child)::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -0.5px;
+  width: 1px;
+  opacity: 0.28;
+  background: repeating-linear-gradient(to bottom, var(--site-color-accent) 0 2px, transparent 2px 5px);
+  content: '';
+  pointer-events: none;
+}
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > th:not(:last-child):has(.column-resize-handle)::after,
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > td:not(:last-child):has(.column-resize-handle)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > th:not(:last-child):has(.column-resize-handle)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > td:not(:last-child):has(.column-resize-handle)::after {
+  opacity: 0.9;
+}
 .post-content--editor .ProseMirror .column-resize-handle {
   position: absolute;
   inset-block: 0;
   inset-inline-end: -2px;
   z-index: 20;
   width: 4px;
-  opacity: 0.28;
+  opacity: 0.9;
   pointer-events: none;
 }
-.post-content--editor .ProseMirror .column-resize-dragging .column-resize-handle { opacity: 0.9; }
 .post-content--editor .ProseMirror .column-resize-handle::before {
   position: absolute;
   inset-block: 0;
