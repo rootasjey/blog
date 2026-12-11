@@ -1,5 +1,5 @@
 <template>
-  <div class="post-content post-content--editor relative">
+  <div class="post-content post-content--editor relative" :inert="!props.editable" :aria-disabled="!props.editable">
     <!-- Upload progress indicators for inline images -->
     <div v-if="uploadingImages.length > 0" class="upload-indicator fixed top-4 right-4 z-8 w-64 bg-background border border-border rounded-lg shadow-lg p-2">
       <div class="font-semibold text-sm mb-2">Uploading image{{ uploadingImages.length > 1 ? 's' : '' }}</div>
@@ -62,6 +62,7 @@
       :editor="editor"
       :block-types="blockTypes"
       :identifier="String(routeForUpload.params.identifier || '')"
+      :editable="props.editable"
       :ai-enabled="aiEnabled"
       :ai-loading="aiLoading"
       :on-ai-command="onAiCommand"
@@ -71,7 +72,7 @@
     <FloatingSlashMenu
       v-if="editor"
       :editor="editor"
-      :editable="true"
+      :editable="props.editable"
       :should-show="shouldShowFloatingMenu"
       :actions="floatingActions"
       :vertical="slashMenuVertical"
@@ -89,6 +90,7 @@
       :editor="editor"
       :block-types="blockTypes"
       :identifier="String(routeForUpload.params.identifier || '')"
+      :editable="props.editable"
       :ai-enabled="aiEnabled"
       :ai-loading="aiLoading"
       :on-ai-command="onAiCommand"
@@ -149,6 +151,7 @@ import { generatePosterFromVideoFile } from '~/composables/generateVideoPoster'
 
 interface Props {
   content: string | object
+  editable?: boolean
   aiEnabled?: boolean
   aiLoading?: boolean
   onAiCommand?: (action: AICommand) => void
@@ -156,6 +159,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  editable: true,
   aiEnabled: false,
   aiLoading: false,
   onAiCommand: undefined,
@@ -223,6 +227,18 @@ function normalizeEditorContent(input: string | object) {
 }
 
 let suppressNextContentSync = false
+let allowReadOnlyContentUpdate = false
+let editorInteractionGeneration = 0
+
+function canApplyEditorChange(generation: number) {
+  return props.editable && generation === editorInteractionGeneration
+}
+
+function insertContentAtIfCurrent(currentEditor: any, generation: number, pos: number, content: object) {
+  if (!canApplyEditorChange(generation)) return false
+  currentEditor.chain().insertContentAt(pos, content).focus().run()
+  return true
+}
 
 // Custom extension for line-by-line text selection with Shift+Arrow
 const ShiftArrowFix = Extension.create({
@@ -233,6 +249,7 @@ const ShiftArrowFix = Extension.create({
     return [
       new Plugin({
         key: new PluginKey('shiftArrowFix'),
+        filterTransaction: transaction => props.editable || allowReadOnlyContentUpdate || !transaction.docChanged,
         props: {
           handleKeyDown: (view, event) => {
             if (event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
@@ -337,7 +354,7 @@ const ShiftArrowFix = Extension.create({
 
 const editor = useEditor({
   content: normalizeEditorContent(props.content),
-  editable: true,
+  editable: props.editable,
   extensions: [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4] },
@@ -430,7 +447,14 @@ watch(() => editor.value, (ed) => {
   cleanupSelectionListener = () => ed.off('selectionUpdate', onSelectionUpdate)
 }, { immediate: true })
 
+watch(() => props.editable, (editable, previousEditable) => {
+  if (editable !== previousEditable) editorInteractionGeneration += 1
+  editor.value?.setEditable(editable, false)
+}, { flush: 'sync' })
+
 async function handleFiles(currentEditor: any, files: File[], pos: number) {
+  if (!props.editable) return
+  const generation = editorInteractionGeneration
   const identifier = String(routeForUpload.params.identifier ?? '')
   for (const file of files) {
     // Video handling: generate a poster client-side and upload both video + poster
@@ -444,7 +468,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
             const src = json?.video?.src ?? null
             const poster = json?.video?.posterSrc ?? null
             if (src) {
-              currentEditor.chain().insertContentAt(pos, { type: 'video', attrs: { src, poster } }).focus().run()
+              insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'video', attrs: { src, poster } })
               continue
             }
           } catch (e: any) {
@@ -458,7 +482,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
         fr.readAsDataURL(file)
         await new Promise<void>((resolve) => {
           fr.onload = () => {
-            currentEditor.chain().insertContentAt(pos, { type: 'video', attrs: { src: fr.result } }).focus().run()
+            insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'video', attrs: { src: fr.result } })
             resolve()
           }
         })
@@ -466,7 +490,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
         const fr = new FileReader()
         fr.readAsDataURL(file)
         fr.onload = () => {
-          currentEditor.chain().insertContentAt(pos, { type: 'video', attrs: { src: fr.result } }).focus().run()
+          insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'video', attrs: { src: fr.result } })
         }
       } finally {
         removeVideoUploading(uploadId)
@@ -484,7 +508,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
             const json = await uploadAudioWithProgress(identifier, file, (p: number) => updateAudioUploading(uploadId, p), uploadId)
             const src = json?.audio?.src ?? null
             if (src) {
-              currentEditor.chain().insertContentAt(pos, { type: 'audio', attrs: { src } }).focus().run()
+              insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'audio', attrs: { src } })
               continue
             }
           } catch (e: any) {
@@ -497,7 +521,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
         fr.readAsDataURL(file)
         await new Promise<void>((resolve) => {
           fr.onload = () => {
-            currentEditor.chain().insertContentAt(pos, { type: 'audio', attrs: { src: fr.result } }).focus().run()
+            insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'audio', attrs: { src: fr.result } })
             resolve()
           }
         })
@@ -505,7 +529,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
         const fr = new FileReader()
         fr.readAsDataURL(file)
         fr.onload = () => {
-          currentEditor.chain().insertContentAt(pos, { type: 'audio', attrs: { src: fr.result } }).focus().run()
+          insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'audio', attrs: { src: fr.result } })
         }
       } finally {
         removeAudioUploading(uploadId)
@@ -522,7 +546,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
           const json = await uploadFileWithProgress(identifier, file, (p: number) => updateUploading(uploadId, p), uploadId)
           const src = json?.image?.src ?? null
           if (src) {
-            currentEditor.chain().insertContentAt(pos, { type: 'image', attrs: { src } }).focus().run()
+            insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'image', attrs: { src } })
             continue
           }
         } catch (e: any) {
@@ -534,7 +558,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
       fileReader.readAsDataURL(file)
       await new Promise<void>((resolve) => {
         fileReader.onload = () => {
-          currentEditor.chain().insertContentAt(pos, { type: 'image', attrs: { src: fileReader.result } }).focus().run()
+          insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'image', attrs: { src: fileReader.result } })
           resolve()
         }
       })
@@ -542,7 +566,7 @@ async function handleFiles(currentEditor: any, files: File[], pos: number) {
       const fr = new FileReader()
       fr.readAsDataURL(file)
       fr.onload = () => {
-        currentEditor.chain().insertContentAt(pos, { type: 'image', attrs: { src: fr.result } }).focus().run()
+        insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'image', attrs: { src: fr.result } })
       }
     } finally {
       removeUploading(uploadId)
@@ -625,15 +649,16 @@ function toggleBulletListWithEnter() {
   editor.value.chain().focus().splitListItem('listItem').run()
 }
 
-function shouldShowFloatingMenu(props: any) {
-  if (!props || !props.state) return false
-  const state = props.state as EditorState
+function shouldShowFloatingMenu(ctx: any) {
+  if (!props.editable) return false
+  if (!ctx || !ctx.state) return false
+  const state = ctx.state as EditorState
   const { selection } = state
   if (!selection.empty) return false
   const pos = selection.from; if (typeof pos !== 'number' || pos <= 0) return false
   if (lastSlashTriggerPos.value !== pos) return false
   // don't show when caret is inside a code block
-  if (props.editor?.isActive?.('codeBlock')) return false
+  if (ctx.editor?.isActive?.('codeBlock')) return false
   try {
     // Only show when the character immediately before the caret is '/'
     // and the character before that (if any) is either start-of-line, whitespace,
@@ -698,6 +723,8 @@ function onInsertImages(files: FileList) {
 }
 
 async function handleGalleryFiles(currentEditor: any, files: File[], pos: number) {
+  if (!props.editable) return
+  const generation = editorInteractionGeneration
   const identifier = String(routeForUpload.params.identifier ?? '')
   const imagesArray: any[] = []
   for (const file of files) {
@@ -737,7 +764,7 @@ async function handleGalleryFiles(currentEditor: any, files: File[], pos: number
 
   // Insert a single gallery node with the collected images
   if (imagesArray.length > 0) {
-    currentEditor.chain().insertContentAt(pos, { type: 'imageGallery', attrs: { images: imagesArray } }).focus().run()
+    insertContentAtIfCurrent(currentEditor, generation, pos, { type: 'imageGallery', attrs: { images: imagesArray } })
   }
 }
 
@@ -752,21 +779,36 @@ function onInsertGallery(files: FileList) {
 // `Unknown node type: undefined` errors deep in its parsing logic.
 watch(() => props.content, (newContent) => {
   if (!editor.value || !newContent) return
-  if (suppressNextContentSync) { suppressNextContentSync = false; return }
   const normalized = normalizeEditorContent(newContent)
+  if (suppressNextContentSync) {
+    suppressNextContentSync = false
+    const matchesCurrentEditor = typeof newContent === 'string'
+      ? editor.value.getHTML() === newContent
+      : JSON.stringify(editor.value.getJSON()) === JSON.stringify(normalized)
+    if (matchesCurrentEditor) return
+  }
+
+  const setExternalContent = (content: string | object) => {
+    allowReadOnlyContentUpdate = true
+    try {
+      editor.value!.commands.setContent(content, { emitUpdate: props.editable })
+    } finally {
+      allowReadOnlyContentUpdate = false
+    }
+  }
+
   // If the incoming value was a string, only update when different
   if (typeof newContent === 'string') {
-    if (editor.value.getHTML() !== newContent) editor.value.commands.setContent(normalized)
+    if (editor.value.getHTML() !== newContent) setExternalContent(normalized)
     return
   }
 
   // For objects we always set the normalized (cloned) content
-  editor.value.commands.setContent(normalized)
+  setExternalContent(normalized)
 })
 
 onBeforeUnmount(() => {
   cleanupSelectionListener?.()
-  editor.value?.destroy()
 })
 </script>
 
