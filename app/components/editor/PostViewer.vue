@@ -240,9 +240,17 @@ watch(() => props.content, (newContent) => {
   inset-inline-end: -2px;
   z-index: 20;
   width: 4px;
-  background-color: var(--site-color-accent);
-  opacity: 0.6;
+  opacity: 0.9;
   pointer-events: none;
+}
+.post-content--editor .ProseMirror .column-resize-handle::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(to bottom, var(--site-color-accent) 0 2px, transparent 2px 5px);
+  content: '';
 }
 .post-content--editor .ProseMirror.resize-cursor { cursor: col-resize; }
 .post-content .ProseMirror table[data-border-style="vertical"] th + th,
