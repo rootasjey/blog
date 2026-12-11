@@ -132,7 +132,8 @@ import { AutoLinkPreview } from './AutoLinkPreview'
 import NodeRange from '@tiptap/extension-node-range'
 import Separator from './Separator'
 import EditorDragHandleMenu from './EditorDragHandleMenu.vue'
-import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableWithAppearance } from './TableWithAppearance'
 import FileHandler from '@tiptap/extension-file-handler'
 import { watch, onBeforeUnmount, computed, toRaw, ref } from 'vue'
 import FloatingSlashMenu from '../FloatingSlashMenu.vue'
@@ -405,7 +406,7 @@ const editor = useEditor({
     AutoLinkPreview,
     AutoLinkPlugin,
     Separator,
-    Table.configure({ resizable: true }),
+    TableWithAppearance.configure({ resizable: true }),
     TextStyle,
     BackgroundColor,
     Color,
@@ -594,6 +595,7 @@ const floatingActions = computed<FloatingAction[]>(() => {
     { label: 'H1', description: 'Large heading', icon: 'i-lucide-heading-1', isActive: () => editor.value?.isActive('heading', { level: 1 }) ?? false, action: () => editor.value?.chain().focus().toggleHeading({ level: 1 }).run() },
     { label: 'H2', description: 'Medium heading', icon: 'i-lucide-heading-2', isActive: () => editor.value?.isActive('heading', { level: 2 }) ?? false, action: () => editor.value?.chain().focus().toggleHeading({ level: 2 }).run() },
     { label: 'H3', description: 'Small heading', icon: 'i-lucide-heading-3', isActive: () => editor.value?.isActive('heading', { level: 3 }) ?? false, action: () => editor.value?.chain().focus().toggleHeading({ level: 3 }).run() },
+    { label: 'Table', description: 'Insert a 2-column comparison table', icon: 'i-lucide-table', action: () => editor.value?.chain().focus().insertTable({ rows: 5, cols: 2, withHeaderRow: true }).run() },
     { label: 'Bulleted', description: 'Unordered list', icon: 'i-lucide-list', isActive: () => editor.value?.isActive('bulletList') ?? false, action: () => toggleBulletListWithEnter() },
     { label: 'Numbered', description: 'Ordered list', icon: 'i-lucide-list-ordered', isActive: () => editor.value?.isActive('orderedList') ?? false, action: () => editor.value?.chain().focus().toggleOrderedList().run() },
     { label: 'Code Block', description: 'Insert code snippet', icon: 'i-lucide-code-2', isActive: () => editor.value?.isActive('codeBlock') ?? false, action: () => editor.value?.chain().focus().toggleCodeBlock().run() },

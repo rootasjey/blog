@@ -13,7 +13,8 @@ import { TextStyle, BackgroundColor } from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
 import Highlight from '@tiptap/extension-highlight'
 import NodeRange from '@tiptap/extension-node-range'
-import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
+import { TableWithAppearance } from './TableWithAppearance'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import Separator from './Separator'
@@ -65,7 +66,7 @@ const editor = useEditor({
     Color,
     Highlight.configure({ multicolor: true }),
     NodeRange,
-    Table,
+    TableWithAppearance,
     TableRow,
     TableHeader,
     TableCell,
@@ -211,8 +212,73 @@ watch(() => props.content, (newContent) => {
 .post-content .ProseMirror ul[data-type="taskList"] li > label { @apply flex-shrink-0 mt-1 select-none mr-2; }
 .post-content .ProseMirror ul[data-type="taskList"] li > div { @apply flex-auto; }
 .post-content .ProseMirror table { @apply w-full my-8 border-collapse; }
-.post-content .ProseMirror th { @apply bg-muted font-semibold text-left p-3 border border-border font-text; }
-.post-content .ProseMirror td { @apply p-3 border border-border font-text; }
+.post-content .ProseMirror th,
+.post-content .ProseMirror td {
+  @apply p-3 border-b border-border font-text;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+}
+.post-content .ProseMirror th {
+  @apply font-semibold text-left;
+  background-color: transparent;
+}
+.post-content .ProseMirror th:nth-child(2):last-child,
+.post-content .ProseMirror td:nth-child(2):last-child { text-align: right; }
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) th:first-child:nth-last-child(2),
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) td:first-child:nth-last-child(2) { width: 78%; }
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) th:last-child:nth-child(2),
+.post-content .ProseMirror table:not(:has(> colgroup > col[style^="width:"], > colgroup > col[style*="; width:"])) td:last-child:nth-child(2) { width: 22%; }
+.post-content .ProseMirror tr:last-child > th,
+.post-content .ProseMirror tr:last-child > td { border-bottom: 0; }
+.post-content--editor .ProseMirror .tableWrapper { overflow-x: auto; }
+.post-content--editor .ProseMirror th,
+.post-content--editor .ProseMirror td { box-sizing: border-box; position: relative; }
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > th:not(:last-child)::after,
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > td:not(:last-child)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > th:not(:last-child)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > td:not(:last-child)::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -0.5px;
+  width: 1px;
+  opacity: 0.28;
+  background: repeating-linear-gradient(to bottom, var(--site-color-accent) 0 2px, transparent 2px 5px);
+  content: '';
+  pointer-events: none;
+}
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > th:not(:last-child):has(.column-resize-handle)::after,
+.post-content--editor .ProseMirror table[data-border-style="horizontal"] tr > td:not(:last-child):has(.column-resize-handle)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > th:not(:last-child):has(.column-resize-handle)::after,
+.post-content--editor .ProseMirror table[data-border-style="auto"]:not(:has(tr > :nth-child(3))) tr > td:not(:last-child):has(.column-resize-handle)::after {
+  opacity: 0.9;
+}
+.post-content--editor .ProseMirror .column-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -2px;
+  z-index: 20;
+  width: 4px;
+  opacity: 0.9;
+  pointer-events: none;
+}
+.post-content--editor .ProseMirror .column-resize-handle::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(to bottom, var(--site-color-accent) 0 2px, transparent 2px 5px);
+  content: '';
+}
+.post-content--editor .ProseMirror.resize-cursor { cursor: col-resize; }
+.post-content .ProseMirror table[data-border-style="vertical"] th + th,
+.post-content .ProseMirror table[data-border-style="vertical"] td + td,
+.post-content .ProseMirror table[data-border-style="auto"]:has(tr > :nth-child(3)) th + th,
+.post-content .ProseMirror table[data-border-style="auto"]:has(tr > :nth-child(3)) td + td {
+  @apply border-l border-border;
+  border-left-style: solid;
+}
 .post-content .horizontal-card__toolbar { @apply flex items-center gap-2 mb-2; }
 .post-content .horizontal-card__toolbar button { @apply px-2 py-1 rounded border border-border bg-background text-sm; }
 .post-content .horizontal-card__toolbar button.is-active {

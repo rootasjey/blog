@@ -426,9 +426,9 @@ onBeforeUnmount(stopDrag)
   100% { transform: scale(1); }
 }
 @media (max-width: 640px) {
-  .post-revision-history-launcher { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .post-revision-history-launcher { align-items: center; flex-direction: column; gap: 12px; text-align: center; }
   .post-revision-history-launcher-copy { flex: 1 1 auto; }
-  .post-revision-history-trigger { align-self: flex-start; }
+  .post-revision-history-trigger { align-self: center; }
   .post-revision-history-header { gap: 8px; padding: 12px; }
   .post-revision-history-header > div:first-child { min-width: 0; }
   .post-revision-history-header p { max-width: 34ch; }
