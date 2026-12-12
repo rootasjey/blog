@@ -36,6 +36,8 @@
 <script setup lang="ts">
 import { localizedPath } from '~/utils/presentationPosts'
 
+definePageMeta({ middleware: 'admin-access' })
+
 const { $getLocale } = useI18n()
 const isFrench = computed(() => $getLocale() === 'fr')
 const adminLabel = computed(() => isFrench.value ? 'Administration' : 'Admin')
