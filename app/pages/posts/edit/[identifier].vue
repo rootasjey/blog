@@ -130,7 +130,7 @@
           </div>
           <NBadge badge="soft" class="site-editor-ai-status">{{ aiStatus === 'streaming' ? $ts('pages.postEditor.streaming') : $ts('common.preview') }}</NBadge>
         </div>
-        <div class="flex justify-end gap-2 px-4 py-3">
+        <div class="flex flex-wrap justify-end gap-2 px-4 py-3">
           <NButton btn="ghost-gray" size="xs" :disabled="aiLoading" @click="retryAI">{{ $ts('pages.postEditor.retry') }}</NButton>
           <NButton btn="ghost-gray" size="xs" :disabled="aiLoading" @click="revertAI">{{ $ts('pages.postEditor.revert') }}</NButton>
           <NButton btn="solid-black" size="xs" :disabled="aiLoading || aiStatus === 'streaming'" @click="commitAiDraft">{{ $ts('pages.postEditor.applyChanges') }}</NButton>
