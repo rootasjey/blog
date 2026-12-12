@@ -54,7 +54,14 @@
       "avatarUploadTimedOut": "Avatar upload timed out",
       "avatarRemoveFailed": "Could not remove the avatar",
       "socialsUpdated": "Social links updated",
-      "socialsUpdateFailed": "Could not update social links"
+      "socialsUpdateFailed": "Could not update social links",
+      "emailVerified": "Email address verified",
+      "emailUnverified": "Email address not verified",
+      "sendVerification": "Send verification email",
+      "resendVerification": "Resend verification email",
+      "verificationSent": "Verification email sent. Check your inbox.",
+      "verificationUnavailable": "Email delivery is not configured. Contact the site administrator.",
+      "verificationSendFailed": "Could not send the verification email. Try again later."
     }
   }
 }

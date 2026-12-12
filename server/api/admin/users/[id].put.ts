@@ -16,6 +16,9 @@ export default defineEventHandler(async (event) => {
 
   const target = await db.query.users.findFirst({ where: eq(schema.users.id, userId) })
   if (!target) throw createError({ statusCode: 404, statusMessage: 'User not found' })
+  if (body.role !== 'reader' && body.role !== target.access_role && !target.email_verified) {
+    throw createError({ statusCode: 409, statusMessage: 'Email address must be verified before granting editorial access' })
+  }
 
   const conditions = [eq(schema.users.id, userId)]
   if (target.access_role === 'admin' && body.role !== 'admin') {

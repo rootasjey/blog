@@ -35,6 +35,10 @@ bun install
 bun run dev
 ```
 
+### Email verification
+
+Account verification email is sent through Resend. For local development, set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`; `EMAIL_FROM` must be a sender address verified with Resend. For Cloudflare Workers, configure `RESEND_API_KEY` as a secret and set `EMAIL_FROM` as a Worker variable in both production and staging. The verification link uses `NUXT_PUBLIC_SITE_URL` and expires after 24 hours. Registration remains available when the mail credentials are absent, and the profile shows an actionable delivery error until they are configured.
+
 The development server is available at [http://localhost:3000](http://localhost:3000).
 
 ## Stack

@@ -24,6 +24,9 @@ export default defineEventHandler(async (event) => {
   if (collaborator.access_role !== 'editor' && collaborator.access_role !== 'writer') {
     throw createError({ statusCode: 400, statusMessage: 'Only editors and writers can collaborate on posts' })
   }
+  if (!collaborator.email_verified) {
+    throw createError({ statusCode: 409, statusMessage: 'Email address must be verified before adding a collaborator' })
+  }
 
   await db.insert(schema.post_collaborators).values({
     post_id: post.id,

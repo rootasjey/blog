@@ -50,6 +50,8 @@ export default eventHandler(async (event) => {
     const updatePayload = Object.fromEntries(
       Object.entries(updateData).filter(([, value]) => value !== undefined)
     ) as Partial<UserInsert>
+    const emailChanged = updateData.email !== undefined && updateData.email !== session.user.email
+    if (emailChanged) updatePayload.email_verified = false
 
     if (Object.keys(updatePayload).length === 0) {
       throw createError({
@@ -66,6 +68,11 @@ export default eventHandler(async (event) => {
         })
         .where(eq(schema.users.id, userId))
         .run()
+      if (emailChanged) {
+        await db.delete(schema.email_verification_tokens)
+          .where(eq(schema.email_verification_tokens.user_id, userId))
+          .run()
+      }
     } catch (error: any) {
       // Handle unique constraint violations
       if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -102,6 +109,7 @@ export default eventHandler(async (event) => {
         name: true,
         slug: true,
         email: true,
+        email_verified: true,
         avatar: true,
         biography: true,
         job: true,
