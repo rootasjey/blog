@@ -244,18 +244,20 @@ describe('PUT /api/v1/posts/:identifier', () => {
 
     const standardHandler = (await import('../../../../server/api/posts/[identifier]/index.put')).default
     const v1Handler = (await import('../../../../server/api/v1/posts/[identifier]/index.put')).default
-    for (const [handler, path] of [
+    for (const status of ['draft', 'archived']) {
+      for (const [handler, path] of [
       [standardHandler, '/api/posts/hello-world'],
       [v1Handler, '/api/v1/posts/hello-world'],
-    ] as const) {
-      const event = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'hello-world' }, body: { status: 'draft' } })
-      if (path.includes('/v1/')) {
-        const result = await handler(event)
-        expect(result).toMatchObject({ error: { code: 'FORBIDDEN' } })
-      } else {
-        await expect(handler(event)).rejects.toMatchObject({ statusCode: 403 })
+      ] as const) {
+        const event = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'hello-world' }, body: { status } })
+        if (path.includes('/v1/')) {
+          const result = await handler(event)
+          expect(result).toMatchObject({ error: { code: 'FORBIDDEN' } })
+        } else {
+          await expect(handler(event)).rejects.toMatchObject({ statusCode: 403 })
+        }
+        expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe('published')
       }
-      expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe('published')
     }
   })
 
@@ -276,6 +278,28 @@ describe('API key post permissions', () => {
     await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['posts:write'] }, post, 'publish')).resolves.toBe(false)
     await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['*'] }, post, 'publish')).resolves.toBe(false)
     await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['*', 'posts:publish'] }, post, 'publish')).resolves.toBe(true)
+  })
+
+  it('keeps owner and collaborator publishing permissions distinct', async () => {
+    const { hasPostPermission } = await import('../../../../server/utils/postPermissions')
+    const schema = await import('../../../../server/db/schema')
+    const { eq } = await import('drizzle-orm')
+    const database = state.db()!
+    const post = { id: 1, user_id: 1, status: 'published' }
+
+    await database.update(schema.users).set({ access_role: 'editor' }).where(eq(schema.users.id, 1)).run()
+    await expect(hasPostPermission({ id: 1, role: 'editor' }, post, 'publish')).resolves.toBe(false)
+    await database.update(schema.users).set({ access_role: 'writer' }).where(eq(schema.users.id, 1)).run()
+    await expect(hasPostPermission({ id: 1, role: 'writer' }, post, 'publish')).resolves.toBe(true)
+    await database.update(schema.users).set({ access_role: 'admin' }).where(eq(schema.users.id, 1)).run()
+    await expect(hasPostPermission({ id: 1, role: 'admin' }, post, 'publish')).resolves.toBe(true)
+
+    await database.insert(schema.users).values({ id: 2, email: 'collaborator@test.com', name: 'Collaborator', password: 'hashed_pw', access_role: 'editor' }).run()
+    await database.insert(schema.post_collaborators).values({ post_id: 1, user_id: 2, invited_by: 1, can_edit: true, can_publish: false }).run()
+    await expect(hasPostPermission({ id: 2, role: 'editor' }, post, 'edit')).resolves.toBe(true)
+    await expect(hasPostPermission({ id: 2, role: 'editor' }, post, 'publish')).resolves.toBe(false)
+    await database.update(schema.post_collaborators).set({ can_publish: true }).where(eq(schema.post_collaborators.user_id, 2)).run()
+    await expect(hasPostPermission({ id: 2, role: 'editor' }, post, 'publish')).resolves.toBe(true)
   })
 })
 
