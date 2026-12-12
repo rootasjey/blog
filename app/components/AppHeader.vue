@@ -590,7 +590,10 @@ const dropdownItems = computed(() => [
   },
   { class: 'site-header-user-menu-separator', _dropdownMenuSeparator: { class: 'site-header-user-menu-separator' } },
   ...(isAdmin.value
-    ? [{ label: $ts('nav.siteSocials'), leading: 'i-ph-share-network', onSelect: () => { siteSettingsDrawerOpen.value = true } }]
+    ? [
+        { label: $getLocale() === 'fr' ? 'Administration' : 'Admin', leading: 'i-ph-squares-four', onSelect: () => { router.push(localizedPath('/admin', $getLocale())) } },
+        { label: $ts('nav.siteSocials'), leading: 'i-ph-share-network', onSelect: () => { siteSettingsDrawerOpen.value = true } },
+      ]
     : []),
   ...(isAdmin.value
     ? [{
