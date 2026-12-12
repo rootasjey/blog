@@ -48,7 +48,11 @@ export default defineEventHandler(async (event) => {
   if (!apiPost) throw createError({ statusCode: 404, statusMessage: 'Post not found' })
   const actor = { id: userId, role: session.user.role, authMethod: 'session' as const }
   await assertPostPermission(actor, apiPost, 'edit')
-  if (validatedBody.status === 'published') await assertPostPermission(actor, apiPost, 'publish')
+  if (validatedBody.status !== undefined
+    && validatedBody.status !== apiPost.status
+    && (validatedBody.status === 'published' || apiPost.status === 'published')) {
+    await assertPostPermission(actor, apiPost, 'publish')
+  }
 
   // Check for slug uniqueness if slug is being updated
   if (validatedBody.slug && validatedBody.slug !== apiPost.slug) {
@@ -129,15 +133,17 @@ export default defineEventHandler(async (event) => {
 
     const updateResult = await database.update(schema.posts)
       .set(updateData)
-      .where(and(eq(schema.posts.id, apiPost.id), eq(schema.posts.user_id, userId)))
+      .where(and(
+        eq(schema.posts.id, apiPost.id),
+        ...(validatedBody.status === undefined ? [] : [eq(schema.posts.status, apiPost.status)]),
+      ))
       .run()
 
     const updatedRows = Number((updateResult as any)?.rowsAffected ?? (updateResult as any)?.meta?.changes ?? (updateResult as any)?.meta?.rows_written ?? 0)
     if (!updatedRows) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: 'Failed to update post',
-      })
+      throw createError(validatedBody.status === undefined
+        ? { statusCode: 500, statusMessage: 'Failed to update post' }
+        : { statusCode: 409, statusMessage: 'Post status changed; reload and try again' })
     }
   }
 

@@ -37,8 +37,12 @@ export async function hasPostPermission(
       ? 'posts:read'
       : permission === 'ai'
         ? 'ai:run'
-        : 'posts:write'
-    if (!isLegacyWildcardKey && !scopes.includes(requiredScope)) return false
+        : permission === 'publish'
+          ? 'posts:publish'
+          : 'posts:write'
+    // Legacy wildcard keys retain their previous access, except publication
+    // requires an explicit grant so wildcard cannot silently add that scope.
+    if (permission === 'publish' ? !scopes.includes(requiredScope) : !isLegacyWildcardKey && !scopes.includes(requiredScope)) return false
     const postIds = actor.apiKeyPostIds ?? []
     const isPostAuthorized = postIds.includes(post.id) || (isLegacyWildcardKey && post.user_id === actor.id)
     if (!isPostAuthorized) return false

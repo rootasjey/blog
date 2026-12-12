@@ -1,6 +1,6 @@
 {
   "name": "eneide",
-  "version": "5.20.1",
+  "version": "5.20.5",
   "type": "module",
   "private": true,
   "workspaces": [
