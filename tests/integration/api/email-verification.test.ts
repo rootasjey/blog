@@ -198,29 +198,28 @@ describe('email verification token consumption', () => {
 })
 
 describe('verification email delivery', () => {
-  it('sends through the configured provider and resend invalidates the earlier link', async () => {
-    vi.stubEnv('RESEND_API_KEY', 'test-key')
+  it('sends through the Cloudflare Email binding and resend invalidates the earlier link', async () => {
     vi.stubEnv('EMAIL_FROM', 'verified@example.test')
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 })
-    vi.stubGlobal('fetch', fetchMock)
+    const send = vi.fn().mockResolvedValue({ messageId: 'email-1' })
+    vi.stubGlobal('__env__', { EMAIL: { send } })
     const { sendEmailVerification, consumeEmailVerificationToken } = await import('../../../server/utils/emailVerification')
     const event = createHandlerEvent({ method: 'POST' })
 
     await sendEmailVerification(event, { id: 2, email: 'writer@test.com', name: 'Writer' }, 'fr')
-    const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body)
-    const firstToken = firstBody.html.match(/token=([a-f0-9]{64})/)?.[1]
-    expect(fetchMock.mock.calls[0][0]).toBe('https://api.resend.com/emails')
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer test-key')
-    expect(firstBody).toMatchObject({
+    const firstMessage = send.mock.calls[0][0]
+    const firstToken = firstMessage.html.match(/token=([a-f0-9]{64})/)?.[1]
+    expect(firstMessage).toMatchObject({
       from: 'verified@example.test',
-      to: ['writer@test.com'],
+      to: 'writer@test.com',
       subject: 'Confirmez votre adresse email',
     })
+    expect(firstMessage.text).toContain('Confirmer mon adresse: http://localhost:3000/fr/verify-email?token=')
     expect(firstToken).toBeDefined()
 
     await sendEmailVerification(event, { id: 2, email: 'writer@test.com', name: 'Writer' }, 'fr')
-    const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body)
-    const secondToken = secondBody.html.match(/token=([a-f0-9]{64})/)?.[1]
+    const secondMessage = send.mock.calls[1][0]
+    const secondToken = secondMessage.html.match(/token=([a-f0-9]{64})/)?.[1]
+    expect(send).toHaveBeenCalledTimes(2)
     expect(secondToken).toBeDefined()
     expect(secondToken).not.toBe(firstToken)
     expect(await consumeEmailVerificationToken(firstToken!)).toBe('invalid')

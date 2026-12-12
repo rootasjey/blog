@@ -37,7 +37,7 @@ bun run dev
 
 ### Email verification
 
-Account verification email is sent through Resend. For local development, set `RESEND_API_KEY` and `EMAIL_FROM` in `.env`; `EMAIL_FROM` must be a sender address verified with Resend. For Cloudflare Workers, configure `RESEND_API_KEY` as a secret and set `EMAIL_FROM` as a Worker variable in both production and staging. The verification link uses `NUXT_PUBLIC_SITE_URL` and expires after 24 hours. Registration remains available when the mail credentials are absent, and the profile shows an actionable delivery error until they are configured.
+Account verification email is sent through the Cloudflare Email Sending Worker binding (`EMAIL`), currently in beta. Onboard a sending domain with Cloudflare and set `EMAIL_FROM` to an address on that domain in both production and staging. The Wrangler configuration provides the binding in both environments. The Workers Free plan can send only to verified destination addresses; sending verification links to arbitrary users requires Workers Paid (3,000 emails are included monthly, then $0.35 per 1,000). The regular Node `bun run dev` server has no Cloudflare email binding. To exercise the Worker binding locally, build the app and run `wrangler dev`; it simulates email delivery and logs the message without sending it. Do not enable a remote binding for tests that must not send real email. The verification link uses `NUXT_PUBLIC_SITE_URL` and expires after 24 hours. Registration remains available when the binding or sender address is absent, and the profile shows an actionable delivery error until they are configured.
 
 The development server is available at [http://localhost:3000](http://localhost:3000).
 

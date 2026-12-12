@@ -12,10 +12,10 @@ async function hashToken(token: string) {
   return hex(new Uint8Array(digest))
 }
 
-function runtimeEnv(event: any, name: string): string {
+function emailFrom(event: any): string {
   const config = useRuntimeConfig(event) as any
-  const binding = (globalThis as any).__env__?.[name] ?? (globalThis as any)[name]
-  return String(config[name === 'RESEND_API_KEY' ? 'resendApiKey' : 'emailFrom'] || binding || process.env?.[name] || '').trim()
+  const binding = (globalThis as any).__env__?.EMAIL_FROM ?? (globalThis as any).EMAIL_FROM
+  return String(config.emailFrom || binding || process.env?.EMAIL_FROM || '').trim()
 }
 
 function escapeHtml(value: string) {
@@ -23,9 +23,11 @@ function escapeHtml(value: string) {
 }
 
 export async function sendEmailVerification(event: any, user: { id: number, email: string, name: string }, locale = 'en') {
-  const apiKey = runtimeEnv(event, 'RESEND_API_KEY')
-  const from = runtimeEnv(event, 'EMAIL_FROM')
-  if (!apiKey || !from) throw createError({ statusCode: 503, statusMessage: 'Email delivery is not configured' })
+  const emailBinding = (globalThis as any).__env__?.EMAIL ?? (globalThis as any).EMAIL
+  const from = emailFrom(event)
+  if (typeof emailBinding?.send !== 'function' || !from) {
+    throw createError({ statusCode: 503, statusMessage: 'Email delivery is not configured' })
+  }
 
   const tokenBytes = new Uint8Array(32)
   crypto.getRandomValues(tokenBytes)
@@ -56,17 +58,13 @@ export async function sendEmailVerification(event: any, user: { id: number, emai
   const action = french ? 'Confirmer mon adresse' : 'Verify my email'
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from,
-        to: [user.email],
-        subject,
-        html: `<p>${greeting}</p><p>${instruction}</p><p><a href="${link}">${action}</a></p>`,
-      }),
+    await emailBinding.send({
+      from,
+      to: user.email,
+      subject,
+      html: `<p>${greeting}</p><p>${instruction}</p><p><a href="${link}">${action}</a></p>`,
+      text: `${greeting}\n\n${instruction}\n\n${action}: ${link}`,
     })
-    if (!response.ok) throw new Error(`Resend returned ${response.status}`)
   } catch (error) {
     await db.delete(schema.email_verification_tokens)
       .where(and(eq(schema.email_verification_tokens.user_id, user.id), eq(schema.email_verification_tokens.token_hash, tokenHash)))
