@@ -38,20 +38,13 @@ import { localizedPath } from '~/utils/presentationPosts'
 
 definePageMeta({ middleware: 'admin-access' })
 
-const { $getLocale } = useI18n()
-const isFrench = computed(() => $getLocale() === 'fr')
-const adminLabel = computed(() => isFrench.value ? 'Administration' : 'Admin')
-const introLabel = computed(() => isFrench.value
-  ? 'Gérez les contenus éditoriaux existants.'
-  : 'Manage existing editorial content.')
-const postsLabel = computed(() => isFrench.value ? 'Articles' : 'Posts')
-const postsDescription = computed(() => isFrench.value
-  ? 'Consulter et gérer les articles.'
-  : 'Browse and manage posts.')
-const tagsLabel = computed(() => isFrench.value ? 'Tags' : 'Tags')
-const tagsDescription = computed(() => isFrench.value
-  ? 'Consulter et gérer les tags.'
-  : 'Browse and manage tags.')
+const { $ts, $getLocale } = useI18n()
+const adminLabel = computed(() => $ts('pages.admin.heading'))
+const introLabel = computed(() => $ts('pages.admin.description'))
+const postsLabel = computed(() => $ts('pages.admin.posts'))
+const postsDescription = computed(() => $ts('pages.admin.postsDescription'))
+const tagsLabel = computed(() => $ts('pages.admin.tags'))
+const tagsDescription = computed(() => $ts('pages.admin.tagsDescription'))
 
-useSeoMeta({ title: `${adminLabel.value} — Corpinot` })
+useSeoMeta({ title: computed(() => `${adminLabel.value} — Corpinot`) })
 </script>
