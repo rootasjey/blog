@@ -1,5 +1,5 @@
 import { db, schema } from 'hub:db'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -23,8 +23,9 @@ export default defineEventHandler(async (event) => {
       updateData.email = updateData.email.trim().toLowerCase()
     }
 
-    const emailChanged = updateData.email !== undefined && updateData.email !== session.user.email
-    if (emailChanged) updateData.email_verified = false
+    if (updateData.email !== undefined) {
+      updateData.email_verified = sql`CASE WHEN ${schema.users.email} = ${updateData.email} THEN ${schema.users.email_verified} ELSE 0 END`
+    }
 
     if (updateData.socials) {
       try { JSON.parse(updateData.socials) } catch {
@@ -36,11 +37,6 @@ export default defineEventHandler(async (event) => {
 
     try {
       await db.update(schema.users).set(updateData).where(eq(schema.users.id, session.user.id)).run()
-      if (emailChanged) {
-        await db.delete(schema.email_verification_tokens)
-          .where(eq(schema.email_verification_tokens.user_id, session.user.id))
-          .run()
-      }
     } catch (err: any) {
       if (err.message?.includes('UNIQUE')) {
         if (err.message?.includes('email')) return apiError(event, 409, 'CONFLICT', 'Email already exists')

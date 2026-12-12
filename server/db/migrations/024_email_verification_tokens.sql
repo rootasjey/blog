@@ -10,3 +10,10 @@ CREATE TABLE email_verification_tokens (
 
 CREATE INDEX idx_email_verification_tokens_user_id
   ON email_verification_tokens(user_id);
+
+CREATE TRIGGER invalidate_email_verification_tokens_on_address_change
+AFTER UPDATE OF email ON users
+WHEN OLD.email <> NEW.email
+BEGIN
+  DELETE FROM email_verification_tokens WHERE user_id = NEW.id;
+END;

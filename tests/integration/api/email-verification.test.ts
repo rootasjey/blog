@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as h3 from 'h3'
 import { eq } from 'drizzle-orm'
 import { createHandlerEvent } from '../helpers/handler'
@@ -12,7 +12,6 @@ const state = vi.hoisted(() => {
     init: (value: TestDb) => { testDb = value },
   }
 })
-
 vi.mock('hub:db', async () => {
   const schema = await import('../../../server/db/schema')
   return {
@@ -39,6 +38,9 @@ Object.assign(globalThis, {
   requireAdminSession: vi.fn().mockResolvedValue({ user: admin }),
   requireCurrentUserSession: vi.fn().mockResolvedValue({ user: admin }),
   requireUserSession: vi.fn().mockResolvedValue({ user: admin }),
+  replaceUserSession: vi.fn().mockResolvedValue(undefined),
+  apiSuccess: vi.fn((_event: any, data: any) => ({ data })),
+  apiError: vi.fn((_event: any, statusCode: number, code: string, message: string) => ({ error: { code, message }, statusCode })),
   getPostByIdentifier: vi.fn().mockResolvedValue({ id: 1, user_id: 1 }),
 })
 
@@ -46,12 +48,30 @@ beforeEach(() => {
   testDb = createTestDbSeeded()
   testDb.sqlite.exec(`INSERT INTO users (id, email, name, password, role, access_role, slug)
     VALUES (2, 'writer@test.com', 'Writer', 'hashed_pw', 'user', 'reader', 'writer')`)
+  const originalPrepare = testDb.sqlite.prepare.bind(testDb.sqlite)
+  testDb.sqlite.prepare = ((query: string) => {
+    const statement = originalPrepare(query)
+    const originalRun = statement.run.bind(statement)
+    statement.run = (...parameters: any[]) => {
+      const result = originalRun(...parameters)
+      return result && typeof result.changes === 'number'
+        ? { ...result, rowsAffected: result.changes, meta: { changes: result.changes } }
+        : result
+    }
+    return statement
+  }) as any
   state.init(testDb)
   vi.clearAllMocks()
   vi.mocked(globalThis.requireAdminSession).mockResolvedValue({ user: admin } as any)
   vi.mocked(globalThis.requireCurrentUserSession).mockResolvedValue({ user: admin } as any)
   vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: admin } as any)
+  vi.mocked(globalThis.replaceUserSession).mockResolvedValue(undefined)
   vi.mocked(globalThis.getPostByIdentifier).mockResolvedValue({ id: 1, user_id: 1 } as any)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 async function tokenHash(token: string) {
@@ -81,15 +101,51 @@ describe('email verification token consumption', () => {
     const changedAddressToken = 'c'.repeat(64)
     await testDb.db.insert(testDb.schema.email_verification_tokens).values([
       { user_id: 2, email: 'writer@test.com', token_hash: await tokenHash(expiredToken), expires_at: new Date(Date.now() - 1000).toISOString() },
-      { user_id: 2, email: 'writer@test.com', token_hash: await tokenHash(changedAddressToken), expires_at: new Date(Date.now() + 60_000).toISOString() },
     ]).run()
-    await testDb.db.update(testDb.schema.users).set({ email: 'changed@test.com', email_verified: false }).where(eq(testDb.schema.users.id, 2)).run()
-
     const { consumeEmailVerificationToken } = await import('../../../server/utils/emailVerification')
     expect(await consumeEmailVerificationToken(expiredToken)).toBe('expired')
+    await testDb.db.update(testDb.schema.users).set({ email: 'changed@test.com', email_verified: false }).where(eq(testDb.schema.users.id, 2)).run()
+    await testDb.db.insert(testDb.schema.email_verification_tokens).values({
+      user_id: 2,
+      email: 'writer@test.com',
+      token_hash: await tokenHash(changedAddressToken),
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+    }).run()
+
     expect(await consumeEmailVerificationToken(changedAddressToken)).toBe('invalid')
     const writer = await testDb.db.query.users.findFirst({ where: eq(testDb.schema.users.id, 2) })
     expect(writer?.email_verified).toBe(false)
+  })
+})
+
+describe('verification email delivery', () => {
+  it('sends through the configured provider and resend invalidates the earlier link', async () => {
+    vi.stubEnv('RESEND_API_KEY', 'test-key')
+    vi.stubEnv('EMAIL_FROM', 'verified@example.test')
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 })
+    vi.stubGlobal('fetch', fetchMock)
+    const { sendEmailVerification, consumeEmailVerificationToken } = await import('../../../server/utils/emailVerification')
+    const event = createHandlerEvent({ method: 'POST' })
+
+    await sendEmailVerification(event, { id: 2, email: 'writer@test.com', name: 'Writer' }, 'fr')
+    const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body)
+    const firstToken = firstBody.html.match(/token=([a-f0-9]{64})/)?.[1]
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.resend.com/emails')
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer test-key')
+    expect(firstBody).toMatchObject({
+      from: 'verified@example.test',
+      to: ['writer@test.com'],
+      subject: 'Confirmez votre adresse email',
+    })
+    expect(firstToken).toBeDefined()
+
+    await sendEmailVerification(event, { id: 2, email: 'writer@test.com', name: 'Writer' }, 'fr')
+    const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body)
+    const secondToken = secondBody.html.match(/token=([a-f0-9]{64})/)?.[1]
+    expect(secondToken).toBeDefined()
+    expect(secondToken).not.toBe(firstToken)
+    expect(await consumeEmailVerificationToken(firstToken!)).toBe('invalid')
+    expect(await consumeEmailVerificationToken(secondToken!)).toBe('verified')
   })
 })
 
@@ -102,23 +158,75 @@ describe('editorial access gates', () => {
     expect(writer?.email_verified).toBe(false)
   })
 
-  it('blocks new role grants but keeps a legacy privileged role unchanged', async () => {
+  it('blocks promotions but allows unverified accounts to be demoted', async () => {
     const { default: handler } = await import('../../../server/api/admin/users/[id].put')
     const deniedEvent = createHandlerEvent({ method: 'PUT', body: { role: 'writer' }, params: { id: '2' } })
     await expect(handler(deniedEvent)).rejects.toMatchObject({ statusCode: 409 })
 
-    await testDb.db.update(testDb.schema.users).set({ access_role: 'writer', email_verified: false }).where(eq(testDb.schema.users.id, 2)).run()
-    const legacyEvent = createHandlerEvent({ method: 'PUT', body: { role: 'editor' }, params: { id: '2' } })
-    await expect(handler(legacyEvent)).rejects.toMatchObject({ statusCode: 409 })
+    await testDb.db.update(testDb.schema.users).set({ access_role: 'admin', email_verified: false }).where(eq(testDb.schema.users.id, 2)).run()
+    const demotionEvent = createHandlerEvent({ method: 'PUT', body: { role: 'writer' }, params: { id: '2' } })
+    await expect(handler(demotionEvent)).resolves.toMatchObject({ success: true })
     const writer = await testDb.db.query.users.findFirst({ where: eq(testDb.schema.users.id, 2) })
     expect(writer?.access_role).toBe('writer')
+    const lastAdminEvent = createHandlerEvent({ method: 'PUT', body: { role: 'reader' }, params: { id: '1' } })
+    await expect(handler(lastAdminEvent)).rejects.toMatchObject({ statusCode: 409 })
   })
 
-  it('requires a verified email before assigning a collaborator', async () => {
+  it('requires verification for a new collaborator and for new permissions', async () => {
     await testDb.db.update(testDb.schema.users).set({ access_role: 'writer', email_verified: false }).where(eq(testDb.schema.users.id, 2)).run()
     vi.mocked(globalThis.requireCurrentUserSession).mockResolvedValue({ user: admin } as any)
     const { default: handler } = await import('../../../server/api/posts/[identifier]/collaborators/index.put')
+    const newAssignment = createHandlerEvent({ method: 'PUT', path: '/api/posts/1/collaborators', body: { userId: 2, canEdit: true, canPublish: false }, params: { identifier: '1' } })
+    await expect(handler(newAssignment)).rejects.toMatchObject({ statusCode: 409 })
+
+    await testDb.db.insert(testDb.schema.post_collaborators).values({ post_id: 1, user_id: 2, invited_by: 1, can_edit: false, can_publish: false }).run()
+    const permissionGrant = createHandlerEvent({ method: 'PUT', path: '/api/posts/1/collaborators', body: { userId: 2, canEdit: true, canPublish: false }, params: { identifier: '1' } })
+    await expect(handler(permissionGrant)).rejects.toMatchObject({ statusCode: 409 })
+  })
+
+  it('creates a new collaborator when the email is verified', async () => {
+    await testDb.db.update(testDb.schema.users).set({ access_role: 'writer', email_verified: true }).where(eq(testDb.schema.users.id, 2)).run()
+    vi.mocked(globalThis.requireCurrentUserSession).mockResolvedValue({ user: admin } as any)
+    const { default: handler } = await import('../../../server/api/posts/[identifier]/collaborators/index.put')
     const event = createHandlerEvent({ method: 'PUT', path: '/api/posts/1/collaborators', body: { userId: 2, canEdit: true, canPublish: false }, params: { identifier: '1' } })
-    await expect(handler(event)).rejects.toMatchObject({ statusCode: 409 })
+    await expect(handler(event)).resolves.toMatchObject({ success: true })
+    const collaborator = await testDb.db.query.post_collaborators.findFirst()
+    expect(collaborator?.user_id).toBe(2)
+    expect(collaborator?.can_edit).toBe(true)
+  })
+
+  it('allows an unverified existing collaborator permission reduction', async () => {
+    await testDb.db.update(testDb.schema.users).set({ access_role: 'writer', email_verified: false }).where(eq(testDb.schema.users.id, 2)).run()
+    await testDb.db.insert(testDb.schema.post_collaborators).values({ post_id: 1, user_id: 2, invited_by: 1, can_edit: true, can_publish: true }).run()
+    vi.mocked(globalThis.requireCurrentUserSession).mockResolvedValue({ user: admin } as any)
+    const { default: handler } = await import('../../../server/api/posts/[identifier]/collaborators/index.put')
+    const reducePermissions = createHandlerEvent({ method: 'PUT', path: '/api/posts/1/collaborators', body: { userId: 2, canEdit: false, canPublish: false }, params: { identifier: '1' } })
+    await expect(handler(reducePermissions)).resolves.toMatchObject({ success: true })
+    const collaborator = await testDb.db.query.post_collaborators.findFirst()
+    expect(collaborator?.can_edit).toBe(false)
+    expect(collaborator?.can_publish).toBe(false)
+  })
+
+  it.each([
+    ['standard', '../../../server/api/user/profile.put'],
+    ['v1', '../../../server/api/v1/user/profile.put'],
+  ])('resets verification on a stale-session email change through the %s profile API', async (_label, modulePath) => {
+    await testDb.db.update(testDb.schema.users).set({ email: 'new@test.com', email_verified: true }).where(eq(testDb.schema.users.id, 2)).run()
+    await testDb.db.insert(testDb.schema.email_verification_tokens).values({
+      user_id: 2,
+      email: 'new@test.com',
+      token_hash: await tokenHash('d'.repeat(64)),
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+    }).run()
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { ...admin, id: 2, email: 'writer@test.com' } } as any)
+    const { default: handler } = await import(modulePath)
+    const event = createHandlerEvent({ method: 'PUT', path: '/api/user/profile', body: { email: 'writer@test.com' } })
+    const result = await handler(event)
+    if (_label === 'v1') expect(result).toHaveProperty('data')
+    const writer = await testDb.db.query.users.findFirst({ where: eq(testDb.schema.users.id, 2) })
+    expect(writer?.email).toBe('writer@test.com')
+    expect(writer?.email_verified).toBe(false)
+    const remainingTokens = await testDb.db.select().from(testDb.schema.email_verification_tokens)
+    expect(remainingTokens).toHaveLength(0)
   })
 })
