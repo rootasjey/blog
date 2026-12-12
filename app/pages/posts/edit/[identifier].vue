@@ -1,5 +1,5 @@
 <template>
-  <div v-if="post" class="min-h-screen site-post site-dynamic-post site-post-editor site-post-editor--post">
+  <div v-if="post" class="min-h-screen site-post site-dynamic-post site-post-editor site-post-editor--post" :style="aiPanelDockStyle">
     <div v-if="error || successMessage" class="site-editor-feedback" :class="{ 'is-error': error }" :role="error ? 'alert' : 'status'">
       {{ error || successMessage }}
     </div>
@@ -122,20 +122,50 @@
     </section>
 
     <transition name="fade">
-      <div v-if="aiSession" class="site-editor-ai-session">
-        <div class="flex items-center justify-between px-4 pt-3">
+      <button
+        v-if="aiSession && aiPanelCollapsed"
+        ref="aiPanelToggle"
+        type="button"
+        class="site-editor-ai-session-toggle"
+        aria-expanded="false"
+        @click="expandAiPanel"
+      >
+        <span class="i-lucide-sparkles" aria-hidden="true" />
+        {{ $ts('pages.postEditor.showAiActions') }}
+      </button>
+      <section
+        v-else-if="aiSession"
+        id="post-editor-ai-actions"
+        ref="aiSessionPanel"
+        class="site-editor-ai-session"
+        :class="{ 'is-anchored': aiPanelAnchored }"
+        :style="aiPanelStyle"
+        :aria-label="$ts('pages.postEditor.aiSuggestionReady')"
+        aria-live="polite"
+      >
+        <div class="flex items-center justify-between gap-2 px-4 pt-3">
           <div class="flex items-center gap-2 font-semibold text-sm">
             <span class="i-lucide-sparkles text-[var(--site-color-accent)]" />
             <span>{{ aiStatus === 'streaming' ? $ts('pages.postEditor.aiWriting') : $ts('pages.postEditor.aiSuggestionReady') }}</span>
           </div>
           <NBadge badge="soft" class="site-editor-ai-status">{{ aiStatus === 'streaming' ? $ts('pages.postEditor.streaming') : $ts('common.preview') }}</NBadge>
+          <NButton
+            btn="ghost-gray"
+            size="xs"
+            class="site-editor-ai-session-close"
+            :aria-label="$ts('pages.postEditor.hideAiActions')"
+            :title="$ts('pages.postEditor.hideAiActions')"
+            @click="collapseAiPanel"
+          >
+            <span class="i-lucide-x" aria-hidden="true" />
+          </NButton>
         </div>
-        <div class="flex flex-wrap justify-end gap-2 px-4 py-3">
+        <div class="site-editor-ai-actions px-4 py-3">
           <NButton btn="ghost-gray" size="xs" :disabled="aiLoading" @click="retryAI">{{ $ts('pages.postEditor.retry') }}</NButton>
           <NButton btn="ghost-gray" size="xs" :disabled="aiLoading" @click="revertAI">{{ $ts('pages.postEditor.revert') }}</NButton>
           <NButton btn="solid-black" size="xs" :disabled="aiLoading || aiStatus === 'streaming'" @click="commitAiDraft">{{ $ts('pages.postEditor.applyChanges') }}</NButton>
         </div>
-      </div>
+      </section>
     </transition>
 
     <AiProviderDialog
@@ -343,6 +373,15 @@ const translateDialogOpen = ref(false)
 const translationsDialogOpen = ref(false)
 const translateTargetLanguage = ref('en')
 const pendingAICommand = ref<AICommand | null>(null)
+const aiPanelCollapsed = ref(false)
+const aiSessionPanel = ref<HTMLElement | null>(null)
+const aiPanelToggle = ref<HTMLButtonElement | null>(null)
+const aiPanelAnchored = ref(false)
+const aiPanelStyle = ref<Record<string, string>>({})
+const aiVisualViewportInset = ref(0)
+const aiPanelDockStyle = computed(() => ({
+  '--site-editor-visual-keyboard-inset': `${aiVisualViewportInset.value}px`,
+}))
 
 const {
   aiLoading,
@@ -369,6 +408,116 @@ const {
     articleDirty.value = true
     scheduleArticleSave(content as object)
   },
+})
+
+let aiPanelPositionRun = 0
+const updateAiPanelPosition = async () => {
+  const run = ++aiPanelPositionRun
+  if (!aiSession.value || aiPanelCollapsed.value || !aiSessionPanel.value || window.innerWidth < 1024) {
+    aiPanelAnchored.value = false
+    aiPanelStyle.value = {}
+    return
+  }
+
+  const editorView = editor.value?.view
+  const canvas = document.querySelector<HTMLElement>('.site-editor-canvas .ProseMirror')
+  const toolbar = document.querySelector<HTMLElement>('.site-editor-toolbar')
+  if (!editorView || !canvas || !toolbar) {
+    aiPanelAnchored.value = false
+    aiPanelStyle.value = {}
+    return
+  }
+
+  let anchor: { left: number; top: number; bottom: number }
+  try {
+    anchor = editorView.coordsAtPos(aiSession.value.insertionFrom)
+  } catch {
+    aiPanelAnchored.value = false
+    aiPanelStyle.value = {}
+    return
+  }
+
+  const canvasRect = canvas.getBoundingClientRect()
+  const toolbarRect = toolbar.getBoundingClientRect()
+  const margin = 16
+  const panelWidth = Math.min(320, window.innerWidth - margin * 2)
+  const leftOfCanvas = canvasRect.left - panelWidth - margin
+  const rightOfCanvas = canvasRect.right + margin
+  const left = leftOfCanvas >= margin
+    ? leftOfCanvas
+    : rightOfCanvas + panelWidth <= window.innerWidth - margin
+      ? rightOfCanvas
+      : null
+  const visible = anchor.bottom > 72 && anchor.top < toolbarRect.top - margin
+
+  if (left === null || !visible) {
+    aiPanelAnchored.value = false
+    aiPanelStyle.value = {}
+    return
+  }
+
+  aiPanelAnchored.value = true
+  aiPanelStyle.value = {
+    left: `${left}px`,
+    top: `${Math.max(anchor.top, 72)}px`,
+  }
+  await nextTick()
+  if (run !== aiPanelPositionRun || !aiSessionPanel.value) return
+
+  const panelRect = aiSessionPanel.value.getBoundingClientRect()
+  const maxTop = toolbar.getBoundingClientRect().top - panelRect.height - margin
+  if (maxTop < 72) {
+    aiPanelAnchored.value = false
+    aiPanelStyle.value = {}
+    return
+  }
+  aiPanelStyle.value = { ...aiPanelStyle.value, top: `${Math.min(Math.max(anchor.top, 72), maxTop)}px` }
+}
+
+const collapseAiPanel = async () => {
+  aiPanelCollapsed.value = true
+  await nextTick()
+  aiPanelToggle.value?.focus()
+}
+
+const expandAiPanel = async () => {
+  aiPanelCollapsed.value = false
+  await nextTick()
+  aiSessionPanel.value?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
+  updateAiPanelPosition()
+}
+
+watch(aiSession, async (session) => {
+  if (!session) {
+    aiPanelCollapsed.value = false
+    return
+  }
+  aiPanelCollapsed.value = false
+  await nextTick()
+  updateAiPanelPosition()
+})
+
+let editorScrollContainer: HTMLElement | null = null
+const updateVisualViewportInset = () => {
+  const viewport = window.visualViewport
+  aiVisualViewportInset.value = viewport
+    ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+    : 0
+  updateAiPanelPosition()
+}
+onMounted(() => {
+  editorScrollContainer = document.querySelector('.site-shell > main')
+  editorScrollContainer?.addEventListener('scroll', updateAiPanelPosition, { passive: true })
+  window.addEventListener('resize', updateAiPanelPosition)
+  window.visualViewport?.addEventListener('resize', updateVisualViewportInset)
+  window.visualViewport?.addEventListener('scroll', updateVisualViewportInset)
+  updateVisualViewportInset()
+})
+onBeforeUnmount(() => {
+  editorScrollContainer?.removeEventListener('scroll', updateAiPanelPosition)
+  window.removeEventListener('resize', updateAiPanelPosition)
+  window.visualViewport?.removeEventListener('resize', updateVisualViewportInset)
+  window.visualViewport?.removeEventListener('scroll', updateVisualViewportInset)
 })
 
 const { 
