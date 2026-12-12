@@ -26,9 +26,13 @@ export default defineEventHandler(async (event) => {
     const apiPost: any = await getPostByIdentifier(db, identifier)
     if (!apiPost) return apiError(event, 404, 'NOT_FOUND', 'Post not found')
     await assertPostPermission(user, apiPost, 'edit')
-    if (body.status !== undefined
-      && body.status !== apiPost.status
-      && (body.status === 'published' || apiPost.status === 'published')) {
+    const isStatusChange = body.status !== undefined && body.status !== apiPost.status
+    const requiresPublishPermission = isStatusChange && (
+      user.authMethod === 'api_key'
+      || body.status === 'published'
+      || apiPost.status === 'published'
+    )
+    if (requiresPublishPermission) {
       await assertPostPermission(user, apiPost, 'publish')
     }
 
