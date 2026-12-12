@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 import { z } from 'zod'
 import { requireCurrentUserSession } from '~~/server/utils/api'
@@ -24,18 +24,53 @@ export default defineEventHandler(async (event) => {
   if (collaborator.access_role !== 'editor' && collaborator.access_role !== 'writer') {
     throw createError({ statusCode: 400, statusMessage: 'Only editors and writers can collaborate on posts' })
   }
+  const existing = await db.query.post_collaborators.findFirst({
+    where: and(
+      eq(schema.post_collaborators.post_id, post.id),
+      eq(schema.post_collaborators.user_id, collaborator.id),
+    ),
+  })
+  const grantsNewPermission = !existing
+    || (!existing.can_edit && body.canEdit)
+    || (!existing.can_publish && body.canPublish)
+  if (grantsNewPermission && !collaborator.email_verified) {
+    throw createError({ statusCode: 409, statusMessage: 'Email address must be verified before granting collaboration access' })
+  }
 
-  await db.insert(schema.post_collaborators).values({
-    post_id: post.id,
-    user_id: collaborator.id,
-    invited_by: session.user.id,
-    can_edit: body.canEdit,
-    can_publish: body.canPublish,
-    updated_at: new Date().toISOString(),
-  }).onConflictDoUpdate({
-    target: [schema.post_collaborators.post_id, schema.post_collaborators.user_id],
-    set: { can_edit: body.canEdit, can_publish: body.canPublish, updated_at: new Date().toISOString() },
-  }).run()
+  const updatedAt = new Date().toISOString()
+  if (existing) {
+    const conditions = [
+      eq(schema.post_collaborators.post_id, post.id),
+      eq(schema.post_collaborators.user_id, collaborator.id),
+      eq(schema.post_collaborators.can_edit, existing.can_edit),
+      eq(schema.post_collaborators.can_publish, existing.can_publish),
+    ]
+    if (grantsNewPermission) {
+      conditions.push(sql`EXISTS (
+        SELECT 1 FROM ${schema.users}
+        WHERE ${schema.users.id} = ${collaborator.id}
+          AND ${schema.users.email_verified} = 1
+      )` as any)
+    }
+    const result = await db.update(schema.post_collaborators)
+      .set({ can_edit: body.canEdit, can_publish: body.canPublish, updated_at: updatedAt })
+      .where(and(...conditions))
+      .run()
+    const changes = Number((result as any)?.meta?.changes ?? (result as any)?.rowsAffected ?? (result as any)?.changes ?? 0)
+    if (!changes) throw createError({ statusCode: 409, statusMessage: 'Collaborator permissions changed concurrently or email verification is required' })
+  } else {
+    const result = await db.run(sql`
+      INSERT INTO ${schema.post_collaborators}
+        (post_id, user_id, invited_by, can_edit, can_publish, updated_at)
+      SELECT ${post.id}, ${collaborator.id}, ${session.user.id}, ${body.canEdit ? 1 : 0}, ${body.canPublish ? 1 : 0}, ${updatedAt}
+      FROM ${schema.users}
+      WHERE ${schema.users.id} = ${collaborator.id}
+        AND ${schema.users.email_verified} = 1
+      ON CONFLICT (post_id, user_id) DO NOTHING
+    `)
+    const changes = Number((result as any)?.meta?.changes ?? (result as any)?.rowsAffected ?? (result as any)?.changes ?? 0)
+    if (!changes) throw createError({ statusCode: 409, statusMessage: 'Email verification is required or collaborator was assigned concurrently' })
+  }
 
   return { success: true, userId: collaborator.id, canEdit: body.canEdit, canPublish: body.canPublish }
 })

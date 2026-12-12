@@ -1,6 +1,6 @@
 import type { User } from '#auth-utils'
 import { db, schema } from 'hub:db'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 const updateProfileSchema = z.object({
@@ -50,6 +50,11 @@ export default eventHandler(async (event) => {
     const updatePayload = Object.fromEntries(
       Object.entries(updateData).filter(([, value]) => value !== undefined)
     ) as Partial<UserInsert>
+    const newEmail = updateData.email?.trim().toLowerCase()
+    if (newEmail !== undefined) {
+      updatePayload.email = newEmail
+      updatePayload.email_verified = sql`CASE WHEN ${schema.users.email} = ${newEmail} THEN ${schema.users.email_verified} ELSE 0 END` as any
+    }
 
     if (Object.keys(updatePayload).length === 0) {
       throw createError({
@@ -102,6 +107,7 @@ export default eventHandler(async (event) => {
         name: true,
         slug: true,
         email: true,
+        email_verified: true,
         avatar: true,
         biography: true,
         job: true,

@@ -1,6 +1,7 @@
 import { db, schema } from 'hub:db'
 import { eq, or } from 'drizzle-orm'
 import { getInsertedRowId } from '~~/server/utils/api'
+import { sendEmailVerification } from '~~/server/utils/emailVerification'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -52,6 +53,12 @@ export default defineEventHandler(async (event) => {
       updated_at: newUser.updated_at,
     }
     await setUserSession(event, { user: sessionUser })
+
+    try {
+      await sendEmailVerification(event, { id: newUser.id, email: newUser.email, name: newUser.name }, newUser.language)
+    } catch (error) {
+      console.error('[API v1] Initial email verification could not be sent:', error)
+    }
 
     return apiCreated(event, sessionUser)
   } catch (err: any) {
