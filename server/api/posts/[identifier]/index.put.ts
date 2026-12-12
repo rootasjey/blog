@@ -133,15 +133,17 @@ export default defineEventHandler(async (event) => {
 
     const updateResult = await database.update(schema.posts)
       .set(updateData)
-      .where(and(eq(schema.posts.id, apiPost.id), eq(schema.posts.user_id, userId)))
+      .where(and(
+        eq(schema.posts.id, apiPost.id),
+        ...(validatedBody.status === undefined ? [] : [eq(schema.posts.status, apiPost.status)]),
+      ))
       .run()
 
     const updatedRows = Number((updateResult as any)?.rowsAffected ?? (updateResult as any)?.meta?.changes ?? (updateResult as any)?.meta?.rows_written ?? 0)
     if (!updatedRows) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: 'Failed to update post',
-      })
+      throw createError(validatedBody.status === undefined
+        ? { statusCode: 500, statusMessage: 'Failed to update post' }
+        : { statusCode: 409, statusMessage: 'Post status changed; reload and try again' })
     }
   }
 

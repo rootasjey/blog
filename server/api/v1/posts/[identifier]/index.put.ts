@@ -57,7 +57,16 @@ export default defineEventHandler(async (event) => {
     if (!Object.keys(updateData).length) return apiSuccess(event, { message: 'No changes to update' })
 
     updateData.updated_at = new Date().toISOString()
-    await db.update(schema.posts).set(updateData).where(eq(schema.posts.id, apiPost.id)).run()
+    const updateResult = await db.update(schema.posts).set(updateData).where(and(
+      eq(schema.posts.id, apiPost.id),
+      ...(body.status === undefined ? [] : [eq(schema.posts.status, apiPost.status)]),
+    )).run()
+    const updatedRows = Number((updateResult as any)?.rowsAffected ?? (updateResult as any)?.meta?.changes ?? (updateResult as any)?.meta?.rows_written ?? 0)
+    if (!updatedRows) {
+      return apiError(event, body.status === undefined ? 500 : 409,
+        body.status === undefined ? 'INTERNAL_ERROR' : 'CONFLICT',
+        body.status === undefined ? 'Failed to update post' : 'Post status changed; reload and try again')
+    }
 
     if (body.tags !== undefined) {
       await upsertPostTags(db, apiPost.id, body.tags)

@@ -88,6 +88,8 @@ beforeEach(async () => {
   }) as any
   state.init(seeded)
   vi.clearAllMocks()
+  vi.mocked(globalThis.requireUserSession).mockReset().mockResolvedValue({ user: mockWriteUser })
+  vi.mocked(globalThis.requireWriteAccess).mockReset().mockResolvedValue(mockWriteUser)
   const post = await import('../../../../server/utils/post')
   globalThis.createPostData = post.createPostData
   globalThis.createArticle = post.createArticle
@@ -241,6 +243,7 @@ describe('PUT /api/v1/posts/:identifier', () => {
       .set({ access_role: 'editor' }).where(eq(schema.users.id, 1)).run()
     vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { ...mockWriteUser, role: 'editor' } } as any)
     vi.mocked(globalThis.requireWriteAccess).mockResolvedValue({ ...mockWriteUser, role: 'editor', authMethod: 'session' } as any)
+    seeded.update(schema.posts).set({ published_at: '2026-01-02T03:04:05.000Z' }).where(eq(schema.posts.id, 1)).run()
 
     const standardHandler = (await import('../../../../server/api/posts/[identifier]/index.put')).default
     const v1Handler = (await import('../../../../server/api/v1/posts/[identifier]/index.put')).default
@@ -257,14 +260,135 @@ describe('PUT /api/v1/posts/:identifier', () => {
           await expect(handler(event)).rejects.toMatchObject({ statusCode: 403 })
         }
         expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe('published')
+        expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.published_at).toBe('2026-01-02T03:04:05.000Z')
       }
     }
+  })
+
+  it('rejects stale status updates atomically on both routes', async () => {
+    const seeded = state.db()!
+    const schema = await import('../../../../server/db/schema')
+    const { eq } = await import('drizzle-orm')
+    seeded.update(schema.users).set({ access_role: 'editor' }).where(eq(schema.users.id, 1)).run()
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { ...mockWriteUser, role: 'editor' } } as any)
+    vi.mocked(globalThis.requireWriteAccess).mockResolvedValue({ ...mockWriteUser, role: 'editor', authMethod: 'session' } as any)
+    const originalGetPost = globalThis.getPostByIdentifier
+    const standardHandler = (await import('../../../../server/api/posts/[identifier]/index.put')).default
+    const v1Handler = (await import('../../../../server/api/v1/posts/[identifier]/index.put')).default
+
+    for (const [handler, path] of [
+      [standardHandler, '/api/posts/draft-post'],
+      [v1Handler, '/api/v1/posts/draft-post'],
+    ] as const) {
+      await seeded.update(schema.posts).set({ status: 'draft', published_at: null }).where(eq(schema.posts.id, 3)).run()
+      globalThis.getPostByIdentifier = async (...args: any[]) => {
+        const post = await originalGetPost(...args)
+        await seeded.update(schema.posts).set({ status: 'published', published_at: '2026-02-03T04:05:06.000Z' }).where(eq(schema.posts.id, 3)).run()
+        return post
+      }
+      const event = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'draft-post' }, body: { status: 'draft' } })
+      if (path.includes('/v1/')) {
+        expect(await handler(event)).toMatchObject({ error: { code: 'CONFLICT' } })
+      } else {
+        await expect(handler(event)).rejects.toMatchObject({ statusCode: 409 })
+      }
+      const post = await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 3) })
+      expect(post).toMatchObject({ status: 'published', published_at: '2026-02-03T04:05:06.000Z' })
+    }
+    globalThis.getPostByIdentifier = originalGetPost
   })
 
   it('rejects unknown status values', async () => {
     const { default: handler } = await import('../../../../server/api/v1/posts/[identifier]/index.put')
     const event = createHandlerEvent({ method: 'PUT', path: '/api/v1/posts/1', params: { identifier: '1' }, body: { status: 'deleted' } })
     expect(await handler(event)).toMatchObject({ error: { code: 'VALIDATION_ERROR' } })
+  })
+
+  it('allows authorized status transitions through both routes for a non-owner admin', async () => {
+    const seeded = state.db()!
+    const schema = await import('../../../../server/db/schema')
+    const { eq } = await import('drizzle-orm')
+    await seeded.insert(schema.users).values({ id: 2, email: 'admin2@test.com', name: 'Other Admin', password: 'hashed_pw', access_role: 'admin' }).run()
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { id: 2, name: 'Other Admin', role: 'admin' } } as any)
+    vi.mocked(globalThis.requireWriteAccess).mockResolvedValue({ id: 2, name: 'Other Admin', role: 'admin', authMethod: 'session' } as any)
+    const standardHandler = (await import('../../../../server/api/posts/[identifier]/index.put')).default
+    const v1Handler = (await import('../../../../server/api/v1/posts/[identifier]/index.put')).default
+
+    for (const [handler, path] of [
+      [standardHandler, '/api/posts/draft-post'],
+      [v1Handler, '/api/v1/posts/draft-post'],
+    ] as const) {
+      for (const status of ['published', 'archived', 'published']) {
+        const event = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'draft-post' }, body: { status } })
+        const result = await handler(event)
+        if (path.includes('/v1/')) expect(result).toHaveProperty('data')
+        else expect(result).toMatchObject({ success: true })
+        const post = await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 3) })
+        expect(post?.status).toBe(status)
+      }
+      await seeded.update(schema.posts).set({ status: 'draft', published_at: null }).where(eq(schema.posts.id, 3)).run()
+    }
+  })
+
+  it('lets collaborators edit without publishing and publish when granted on both routes', async () => {
+    const seeded = state.db()!
+    const schema = await import('../../../../server/db/schema')
+    const { eq } = await import('drizzle-orm')
+    await seeded.insert(schema.users).values({ id: 2, email: 'editor2@test.com', name: 'Collaborator', password: 'hashed_pw', access_role: 'editor' }).run()
+    await seeded.insert(schema.post_collaborators).values({ post_id: 1, user_id: 2, invited_by: 1, can_edit: true, can_publish: false }).run()
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { id: 2, name: 'Collaborator', role: 'editor' } } as any)
+    vi.mocked(globalThis.requireWriteAccess).mockResolvedValue({ id: 2, name: 'Collaborator', role: 'editor', authMethod: 'session' } as any)
+    const standardHandler = (await import('../../../../server/api/posts/[identifier]/index.put')).default
+    const v1Handler = (await import('../../../../server/api/v1/posts/[identifier]/index.put')).default
+
+    for (const [handler, path] of [
+      [standardHandler, '/api/posts/hello-world'],
+      [v1Handler, '/api/v1/posts/hello-world'],
+    ] as const) {
+      const editEvent = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'hello-world' }, body: { name: `Edited ${path}` } })
+      const editResult = await handler(editEvent)
+      if (path.includes('/v1/')) expect(editResult).toHaveProperty('data')
+      else expect(editResult).toMatchObject({ success: true })
+
+      const deniedEvent = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'hello-world' }, body: { status: 'draft' } })
+      if (path.includes('/v1/')) expect(await handler(deniedEvent)).toMatchObject({ error: { code: 'FORBIDDEN' } })
+      else await expect(handler(deniedEvent)).rejects.toMatchObject({ statusCode: 403 })
+      expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe('published')
+
+      await seeded.update(schema.post_collaborators).set({ can_publish: true }).where(eq(schema.post_collaborators.user_id, 2)).run()
+      const allowedEvent = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'hello-world' }, body: { status: 'draft' } })
+      const allowedResult = await handler(allowedEvent)
+      if (path.includes('/v1/')) expect(allowedResult).toHaveProperty('data')
+      else expect(allowedResult).toMatchObject({ success: true })
+      expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe('draft')
+      await seeded.update(schema.posts).set({ status: 'published', published_at: '2026-01-02T03:04:05.000Z' }).where(eq(schema.posts.id, 1)).run()
+      await seeded.update(schema.post_collaborators).set({ can_publish: false }).where(eq(schema.post_collaborators.user_id, 2)).run()
+    }
+  })
+
+  it('allows an owner writer to publish and unpublish through both routes', async () => {
+    const seeded = state.db()!
+    const schema = await import('../../../../server/db/schema')
+    const { eq } = await import('drizzle-orm')
+    await seeded.update(schema.users).set({ access_role: 'writer' }).where(eq(schema.users.id, 1)).run()
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { ...mockWriteUser, role: 'writer' } } as any)
+    vi.mocked(globalThis.requireWriteAccess).mockResolvedValue({ ...mockWriteUser, role: 'writer', authMethod: 'session' } as any)
+    const standardHandler = (await import('../../../../server/api/posts/[identifier]/index.put')).default
+    const v1Handler = (await import('../../../../server/api/v1/posts/[identifier]/index.put')).default
+
+    for (const [handler, path] of [
+      [standardHandler, '/api/posts/hello-world'],
+      [v1Handler, '/api/v1/posts/hello-world'],
+    ] as const) {
+      for (const status of ['archived', 'published']) {
+        const event = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'hello-world' }, body: { status } })
+        const result = await handler(event)
+        if (path.includes('/v1/')) expect(result).toHaveProperty('data')
+        else expect(result).toMatchObject({ success: true })
+        expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe(status)
+      }
+      await seeded.update(schema.posts).set({ status: 'published', published_at: '2026-03-04T05:06:07.000Z' }).where(eq(schema.posts.id, 1)).run()
+    }
   })
 })
 
@@ -278,6 +402,27 @@ describe('API key post permissions', () => {
     await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['posts:write'] }, post, 'publish')).resolves.toBe(false)
     await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['*'] }, post, 'publish')).resolves.toBe(false)
     await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['*', 'posts:publish'] }, post, 'publish')).resolves.toBe(true)
+  })
+
+  it('enforces API key scopes through the v1 update route and preserves published_at on denial', async () => {
+    const seeded = state.db()!
+    const schema = await import('../../../../server/db/schema')
+    const { eq } = await import('drizzle-orm')
+    const { default: handler } = await import('../../../../server/api/v1/posts/[identifier]/index.put')
+    await seeded.update(schema.posts).set({ published_at: '2026-03-04T05:06:07.000Z' }).where(eq(schema.posts.id, 1)).run()
+    const actor = { id: 1, name: 'Agent', role: 'agent', authMethod: 'api_key' as const, apiKeyPostIds: [1] }
+
+    for (const apiKeyScopes of [['posts:write'], ['*']]) {
+      vi.mocked(globalThis.requireWriteAccess).mockResolvedValueOnce({ ...actor, apiKeyScopes } as any)
+      const event = createHandlerEvent({ method: 'PUT', path: '/api/v1/posts/hello-world', params: { identifier: 'hello-world' }, body: { status: 'draft' } })
+      expect(await handler(event)).toMatchObject({ error: { code: 'FORBIDDEN' } })
+      expect(await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) })).toMatchObject({ status: 'published', published_at: '2026-03-04T05:06:07.000Z' })
+    }
+
+    vi.mocked(globalThis.requireWriteAccess).mockResolvedValueOnce({ ...actor, apiKeyScopes: ['*', 'posts:publish'] } as any)
+    const allowed = createHandlerEvent({ method: 'PUT', path: '/api/v1/posts/hello-world', params: { identifier: 'hello-world' }, body: { status: 'draft' } })
+    expect(await handler(allowed)).toHaveProperty('data')
+    expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe('draft')
   })
 
   it('keeps owner and collaborator publishing permissions distinct', async () => {
