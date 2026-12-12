@@ -139,6 +139,62 @@ describe('email verification token consumption', () => {
     expect(await consumeEmailVerificationToken(token)).toBe('invalid')
     expect(await testDb.db.select().from(testDb.schema.email_verification_tokens)).toHaveLength(0)
   })
+
+  it('does not confirm an address changed away and back after token consumption', async () => {
+    const token = 'f'.repeat(64)
+    await testDb.db.insert(testDb.schema.email_verification_tokens).values({
+      user_id: 2,
+      email: 'writer@test.com',
+      token_hash: await tokenHash(token),
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+    }).run()
+
+    const originalUpdate = testDb.db.update.bind(testDb.db)
+    let addressChanged = false
+    testDb.db.update = ((table: any) => {
+      const wrap = (query: any): any => new Proxy(query, {
+        get(target, property) {
+          const value = Reflect.get(target, property, target)
+          if (typeof value !== 'function') return value
+          return (...args: any[]) => {
+            const result = value.apply(target, args)
+            if (property === 'returning' && table === testDb.schema.email_verification_tokens && !addressChanged) {
+              return Promise.resolve(result).then(async (rows) => {
+                addressChanged = true
+                await originalUpdate(testDb.schema.users)
+                  .set({ email: 'changed@test.com', email_verified: false })
+                  .where(eq(testDb.schema.users.id, 2))
+                  .run()
+                await originalUpdate(testDb.schema.users)
+                  .set({ email: 'writer@test.com', email_verified: false })
+                  .where(eq(testDb.schema.users.id, 2))
+                  .run()
+                return rows
+              })
+            }
+            return result && typeof result === 'object'
+              && (typeof result.set === 'function' || typeof result.where === 'function')
+              ? wrap(result)
+              : result
+          }
+        },
+      })
+      return wrap(originalUpdate(table))
+    }) as any
+
+    try {
+      const { consumeEmailVerificationToken } = await import('../../../server/utils/emailVerification')
+      await consumeEmailVerificationToken(token)
+    } finally {
+      testDb.db.update = originalUpdate
+    }
+
+    expect(addressChanged).toBe(true)
+    const writer = await testDb.db.query.users.findFirst({ where: eq(testDb.schema.users.id, 2) })
+    expect(writer?.email).toBe('writer@test.com')
+    expect(writer?.email_verified).toBe(false)
+    expect(await testDb.db.select().from(testDb.schema.email_verification_tokens)).toHaveLength(0)
+  })
 })
 
 describe('verification email delivery', () => {

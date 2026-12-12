@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from 'drizzle-orm'
+import { and, eq, exists, gt, isNull } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000
@@ -92,14 +92,21 @@ export async function consumeEmailVerificationToken(token: string) {
       eq(schema.email_verification_tokens.token_hash, tokenHash),
       isNull(schema.email_verification_tokens.used_at),
       gt(schema.email_verification_tokens.expires_at, usedAt),
+      exists(db.select({ id: schema.users.id }).from(schema.users).where(and(
+        eq(schema.users.id, record.user_id),
+        eq(schema.users.email, record.email),
+      ))),
     ))
     .returning({ user_id: schema.email_verification_tokens.user_id, email: schema.email_verification_tokens.email })
-  if (!consumed.length) return 'used' as const
-
-  const updated = await db.update(schema.users)
-    .set({ email_verified: true, updated_at: usedAt })
-    .where(and(eq(schema.users.id, record.user_id), eq(schema.users.email, record.email)))
-    .returning({ id: schema.users.id })
-  if (!updated.length) return 'invalid' as const
+  if (!consumed.length) {
+    const current = await db.query.email_verification_tokens.findFirst({
+      where: eq(schema.email_verification_tokens.token_hash, tokenHash),
+      columns: { used_at: true, expires_at: true },
+    })
+    if (!current) return 'invalid' as const
+    if (current.used_at) return 'used' as const
+    if (Date.parse(current.expires_at) <= Date.now()) return 'expired' as const
+    return 'invalid' as const
+  }
   return 'verified' as const
 }
