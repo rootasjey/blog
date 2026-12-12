@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import * as h3 from 'h3'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { createHandlerEvent } from '../helpers/handler'
 import { createTestDbSeeded } from '../helpers/db'
 import type { TestDb } from '../helpers/db'
@@ -116,6 +118,27 @@ describe('email verification token consumption', () => {
     const writer = await testDb.db.query.users.findFirst({ where: eq(testDb.schema.users.id, 2) })
     expect(writer?.email_verified).toBe(false)
   })
+
+  it('installs the address-change trigger on databases that already applied migration 024', async () => {
+    const token = 'e'.repeat(64)
+    testDb.sqlite.exec('DROP TRIGGER invalidate_email_verification_tokens_on_address_change')
+    await testDb.db.insert(testDb.schema.email_verification_tokens).values({
+      user_id: 2,
+      email: 'writer@test.com',
+      token_hash: await tokenHash(token),
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+    }).run()
+
+    const upgradeMigration = readFileSync(resolve(process.cwd(), 'server/db/migrations/025_email_verification_tokens.sql'), 'utf8')
+    testDb.sqlite.exec(upgradeMigration)
+    testDb.sqlite.exec(upgradeMigration)
+    await testDb.db.update(testDb.schema.users).set({ email: 'changed@test.com' }).where(eq(testDb.schema.users.id, 2)).run()
+    await testDb.db.update(testDb.schema.users).set({ email: 'writer@test.com' }).where(eq(testDb.schema.users.id, 2)).run()
+
+    const { consumeEmailVerificationToken } = await import('../../../server/utils/emailVerification')
+    expect(await consumeEmailVerificationToken(token)).toBe('invalid')
+    expect(await testDb.db.select().from(testDb.schema.email_verification_tokens)).toHaveLength(0)
+  })
 })
 
 describe('verification email delivery', () => {
@@ -202,6 +225,41 @@ describe('editorial access gates', () => {
     const { default: handler } = await import('../../../server/api/posts/[identifier]/collaborators/index.put')
     const reducePermissions = createHandlerEvent({ method: 'PUT', path: '/api/posts/1/collaborators', body: { userId: 2, canEdit: false, canPublish: false }, params: { identifier: '1' } })
     await expect(handler(reducePermissions)).resolves.toMatchObject({ success: true })
+    const collaborator = await testDb.db.query.post_collaborators.findFirst()
+    expect(collaborator?.can_edit).toBe(false)
+    expect(collaborator?.can_publish).toBe(false)
+  })
+
+  it('does not restore a permission lost to a concurrent reduction', async () => {
+    await testDb.db.update(testDb.schema.users).set({ access_role: 'writer', email_verified: false }).where(eq(testDb.schema.users.id, 2)).run()
+    await testDb.db.insert(testDb.schema.post_collaborators).values({ post_id: 1, user_id: 2, invited_by: 1, can_edit: true, can_publish: false }).run()
+    vi.mocked(globalThis.requireCurrentUserSession).mockResolvedValue({ user: admin } as any)
+    const collaboratorQueries = testDb.db.query.post_collaborators
+    const originalFindFirst = collaboratorQueries.findFirst.bind(collaboratorQueries)
+    let updateInterleaved = false
+    collaboratorQueries.findFirst = async (...args: any[]) => {
+      const current = await originalFindFirst(...args)
+      if (!updateInterleaved) {
+        updateInterleaved = true
+        await testDb.db.update(testDb.schema.post_collaborators)
+          .set({ can_edit: false })
+          .where(and(
+            eq(testDb.schema.post_collaborators.post_id, 1),
+            eq(testDb.schema.post_collaborators.user_id, 2),
+          ))
+          .run()
+      }
+      return current
+    }
+
+    try {
+      const { default: handler } = await import('../../../server/api/posts/[identifier]/collaborators/index.put')
+      const staleUpdate = createHandlerEvent({ method: 'PUT', path: '/api/posts/1/collaborators', body: { userId: 2, canEdit: true, canPublish: false }, params: { identifier: '1' } })
+      await expect(handler(staleUpdate)).rejects.toMatchObject({ statusCode: 409 })
+    } finally {
+      collaboratorQueries.findFirst = originalFindFirst
+    }
+
     const collaborator = await testDb.db.query.post_collaborators.findFirst()
     expect(collaborator?.can_edit).toBe(false)
     expect(collaborator?.can_publish).toBe(false)

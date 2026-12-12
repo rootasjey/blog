@@ -42,6 +42,8 @@ export default defineEventHandler(async (event) => {
     const conditions = [
       eq(schema.post_collaborators.post_id, post.id),
       eq(schema.post_collaborators.user_id, collaborator.id),
+      eq(schema.post_collaborators.can_edit, existing.can_edit),
+      eq(schema.post_collaborators.can_publish, existing.can_publish),
     ]
     if (grantsNewPermission) {
       conditions.push(sql`EXISTS (
