@@ -37,6 +37,7 @@ const mockWriteUser = { id: 1, name: 'Admin', email: 'admin@test.com', role: 'ad
 Object.assign(globalThis, {
   defineEventHandler: h3.defineEventHandler,
   readBody: h3.readBody,
+  readValidatedBody: h3.readValidatedBody,
   getRouterParam: h3.getRouterParam,
   setResponseStatus: h3.setResponseStatus,
   setResponseHeader: h3.setResponseHeader,
@@ -230,6 +231,51 @@ describe('PUT /api/v1/posts/:identifier', () => {
     const mockEvent = createHandlerEvent({ method: 'PUT', path: '/api/v1/posts/999', params: { identifier: '999' }, body: { name: 'Updated' } })
     const result = await handler(mockEvent)
     expect(result).toEqual({ error: { code: 'NOT_FOUND', message: 'Post not found' } })
+  })
+
+  it('rejects publishing or unpublishing without publish permission on both routes', async () => {
+    const seeded = state.db()!
+    const schema = await import('../../../../server/db/schema')
+    const { eq } = await import('drizzle-orm')
+    seeded.update(schema.users)
+      .set({ access_role: 'editor' }).where(eq(schema.users.id, 1)).run()
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { ...mockWriteUser, role: 'editor' } } as any)
+    vi.mocked(globalThis.requireWriteAccess).mockResolvedValue({ ...mockWriteUser, role: 'editor', authMethod: 'session' } as any)
+
+    const standardHandler = (await import('../../../../server/api/posts/[identifier]/index.put')).default
+    const v1Handler = (await import('../../../../server/api/v1/posts/[identifier]/index.put')).default
+    for (const [handler, path] of [
+      [standardHandler, '/api/posts/hello-world'],
+      [v1Handler, '/api/v1/posts/hello-world'],
+    ] as const) {
+      const event = createHandlerEvent({ method: 'PUT', path, params: { identifier: 'hello-world' }, body: { status: 'draft' } })
+      if (path.includes('/v1/')) {
+        const result = await handler(event)
+        expect(result).toMatchObject({ error: { code: 'FORBIDDEN' } })
+      } else {
+        await expect(handler(event)).rejects.toMatchObject({ statusCode: 403 })
+      }
+      expect((await seeded.query.posts.findFirst({ where: eq(schema.posts.id, 1) }))?.status).toBe('published')
+    }
+  })
+
+  it('rejects unknown status values', async () => {
+    const { default: handler } = await import('../../../../server/api/v1/posts/[identifier]/index.put')
+    const event = createHandlerEvent({ method: 'PUT', path: '/api/v1/posts/1', params: { identifier: '1' }, body: { status: 'deleted' } })
+    expect(await handler(event)).toMatchObject({ error: { code: 'VALIDATION_ERROR' } })
+  })
+})
+
+describe('API key post permissions', () => {
+  it('requires an explicit posts:publish scope, including for legacy wildcards', async () => {
+    const { hasPostPermission } = await import('../../../../server/utils/postPermissions')
+    const post = { id: 1, user_id: 1, status: 'published' }
+    const baseActor = { id: 1, role: 'agent', authMethod: 'api_key' as const, apiKeyPostIds: [1] }
+
+    await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['posts:write'] }, post, 'edit')).resolves.toBe(true)
+    await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['posts:write'] }, post, 'publish')).resolves.toBe(false)
+    await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['*'] }, post, 'publish')).resolves.toBe(false)
+    await expect(hasPostPermission({ ...baseActor, apiKeyScopes: ['*', 'posts:publish'] }, post, 'publish')).resolves.toBe(true)
   })
 })
 

@@ -48,7 +48,11 @@ export default defineEventHandler(async (event) => {
   if (!apiPost) throw createError({ statusCode: 404, statusMessage: 'Post not found' })
   const actor = { id: userId, role: session.user.role, authMethod: 'session' as const }
   await assertPostPermission(actor, apiPost, 'edit')
-  if (validatedBody.status === 'published') await assertPostPermission(actor, apiPost, 'publish')
+  if (validatedBody.status !== undefined
+    && validatedBody.status !== apiPost.status
+    && (validatedBody.status === 'published' || apiPost.status === 'published')) {
+    await assertPostPermission(actor, apiPost, 'publish')
+  }
 
   // Check for slug uniqueness if slug is being updated
   if (validatedBody.slug && validatedBody.slug !== apiPost.slug) {

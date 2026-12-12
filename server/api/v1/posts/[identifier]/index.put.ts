@@ -3,6 +3,16 @@ import { db, schema } from 'hub:db'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { upsertPostTags } from '~~/server/utils/tags'
 import { assertPostPermission } from '~~/server/utils/postPermissions'
+import { z } from 'zod'
+
+const updatePostSchema = z.object({
+  name: z.string().optional(),
+  description: z.string().optional(),
+  language: z.string().optional(),
+  slug: z.string().optional(),
+  status: z.enum(['draft', 'published', 'archived']).optional(),
+  tags: z.array(z.any()).optional(),
+}).passthrough()
 
 export default defineEventHandler(async (event) => {
   try {
@@ -10,11 +20,17 @@ export default defineEventHandler(async (event) => {
     const identifier = decodeURIComponent(getRouterParam(event, 'identifier') ?? '')
     if (!identifier) return apiError(event, 400, 'BAD_REQUEST', 'Post identifier is required')
 
-    const body = await readBody(event)
+    const parsedBody = updatePostSchema.safeParse(await readBody(event))
+    if (!parsedBody.success) return apiError(event, 400, 'VALIDATION_ERROR', 'Invalid post update payload')
+    const body = parsedBody.data
     const apiPost: any = await getPostByIdentifier(db, identifier)
     if (!apiPost) return apiError(event, 404, 'NOT_FOUND', 'Post not found')
     await assertPostPermission(user, apiPost, 'edit')
-    if (body.status === 'published') await assertPostPermission(user, apiPost, 'publish')
+    if (body.status !== undefined
+      && body.status !== apiPost.status
+      && (body.status === 'published' || apiPost.status === 'published')) {
+      await assertPostPermission(user, apiPost, 'publish')
+    }
 
     if (body.slug && body.slug !== apiPost.slug) {
       const slugExists = await db.query.posts.findFirst({
