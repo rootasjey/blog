@@ -1,0 +1,12 @@
+{
+  "pages": {
+    "admin": {
+      "heading": "Administration",
+      "description": "Vorhandene redaktionelle Inhalte verwalten.",
+      "posts": "Beiträge",
+      "postsDescription": "Beiträge durchsuchen und verwalten.",
+      "tags": "Tags",
+      "tagsDescription": "Tags durchsuchen und verwalten."
+    }
+  }
+}

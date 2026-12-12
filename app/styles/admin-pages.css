@@ -1,6 +1,83 @@
 /* Admin-only refinements that reuse the public site's visual tokens. */
 
 @layer components {
+.site-shell .site-admin-home {
+  width: min(100% - 32px, 760px);
+  margin: 0 auto;
+  padding: clamp(40px, 8vh, 80px) 0 64px;
+}
+
+.site-shell .site-admin-home-header {
+  margin-bottom: 32px;
+}
+
+.site-shell .site-admin-home-header > p {
+  margin: 8px 0 0;
+  color: var(--site-color-muted);
+}
+
+.site-shell .site-admin-home-nav {
+  display: grid;
+  border-top: 1px solid var(--site-color-border);
+}
+
+.site-shell .site-admin-home-link {
+  display: flex;
+  min-width: 0;
+  min-height: 88px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--site-color-border);
+  color: var(--site-color-text);
+  text-decoration: none;
+  transition: background-color var(--site-motion-fast) ease, color var(--site-motion-fast) ease;
+}
+
+.site-shell .site-admin-home-link:hover {
+  background: var(--site-color-hover-background);
+  color: var(--site-color-heading);
+}
+
+.site-shell .site-admin-home-link:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--site-color-focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--site-radius-control);
+}
+
+.site-shell .site-admin-home-icon {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  color: var(--site-color-accent);
+}
+
+.site-shell .site-admin-home-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.site-shell .site-admin-home-title {
+  color: var(--site-color-heading);
+  font-weight: 600;
+}
+
+.site-shell .site-admin-home-description {
+  color: var(--site-color-muted);
+  font-size: 14px;
+}
+
+.site-shell .site-admin-home-arrow {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--site-color-muted);
+}
+
 .site-shell .site-post-index .site-admin-list-header {
   margin-bottom: 28px;
 }
