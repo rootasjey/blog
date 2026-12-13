@@ -201,7 +201,7 @@ describe('verification email delivery', () => {
   it('sends through the Cloudflare Email binding and resend invalidates the earlier link', async () => {
     vi.stubEnv('EMAIL_FROM', 'verified@example.test')
     const send = vi.fn().mockResolvedValue({ messageId: 'email-1' })
-    vi.stubGlobal('__env__', { EMAIL: { send } })
+    vi.stubGlobal('__env__', { EMAIL: { send }, EMAIL_FROM: 'dashboard@example.test' })
     const { sendEmailVerification, consumeEmailVerificationToken } = await import('../../../server/utils/emailVerification')
     const event = createHandlerEvent({ method: 'POST' })
 
@@ -209,7 +209,7 @@ describe('verification email delivery', () => {
     const firstMessage = send.mock.calls[0][0]
     const firstToken = firstMessage.html.match(/token=([a-f0-9]{64})/)?.[1]
     expect(firstMessage).toMatchObject({
-      from: 'verified@example.test',
+      from: 'dashboard@example.test',
       to: 'writer@test.com',
       subject: 'Confirmez votre adresse email',
     })
@@ -224,6 +224,21 @@ describe('verification email delivery', () => {
     expect(secondToken).not.toBe(firstToken)
     expect(await consumeEmailVerificationToken(firstToken!)).toBe('invalid')
     expect(await consumeEmailVerificationToken(secondToken!)).toBe('verified')
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+  ])('falls back to local EMAIL_FROM when the Worker value is %s', async (_case, workerFrom) => {
+    vi.stubEnv('EMAIL_FROM', 'verified@example.test')
+    const send = vi.fn().mockResolvedValue({ messageId: 'email-1' })
+    vi.stubGlobal('__env__', { EMAIL: { send }, EMAIL_FROM: workerFrom })
+    const { sendEmailVerification } = await import('../../../server/utils/emailVerification')
+    const event = createHandlerEvent({ method: 'POST' })
+
+    await sendEmailVerification(event, { id: 2, email: 'writer@test.com', name: 'Writer' })
+
+    expect(send.mock.calls[0][0].from).toBe('verified@example.test')
   })
 })
 
