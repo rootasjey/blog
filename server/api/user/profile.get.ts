@@ -13,6 +13,7 @@ export default eventHandler(async (event) => {
         name: true,
         slug: true,
         email: true,
+        email_verified: true,
         avatar: true,
         biography: true,
         job: true,

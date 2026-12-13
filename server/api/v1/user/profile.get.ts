@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
 
     const profile = await db.query.users.findFirst({
       columns: {
-        id: true, name: true, slug: true, email: true, avatar: true,
+        id: true, name: true, slug: true, email: true, email_verified: true, avatar: true,
         biography: true, job: true, location: true, language: true,
         socials: true, created_at: true, updated_at: true,
       },

@@ -54,7 +54,14 @@
       "avatarUploadTimedOut": "L'import de l'avatar a expir\u00e9",
       "avatarRemoveFailed": "Impossible de supprimer l'avatar",
       "socialsUpdated": "R\u00e9seaux sociaux mis \u00e0 jour",
-      "socialsUpdateFailed": "Impossible de mettre \u00e0 jour les r\u00e9seaux sociaux"
+      "socialsUpdateFailed": "Impossible de mettre \u00e0 jour les r\u00e9seaux sociaux",
+      "emailVerified": "Adresse email confirm\u00e9e",
+      "emailUnverified": "Adresse email non confirm\u00e9e",
+      "sendVerification": "Envoyer l'email de confirmation",
+      "resendVerification": "Renvoyer l'email de confirmation",
+      "verificationSent": "Email de confirmation envoy\u00e9. Consultez votre bo\u00eete de r\u00e9ception.",
+      "verificationUnavailable": "L'envoi d'email n'est pas configur\u00e9. Contactez l'administrateur du site.",
+      "verificationSendFailed": "Impossible d'envoyer l'email de confirmation. R\u00e9essayez plus tard."
     }
   }
 }

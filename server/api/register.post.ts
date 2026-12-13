@@ -1,6 +1,7 @@
 import { db, schema } from 'hub:db'
 import { eq, or } from 'drizzle-orm'
 import { z } from 'zod'
+import { sendEmailVerification } from '~~/server/utils/emailVerification'
 
 const bodySchema = z.object({
   name: z.string().min(2).max(50),
@@ -111,6 +112,12 @@ export default defineEventHandler(async (event) => {
     }
 
     await setUserSession(event, { user: sessionUser })
+
+    try {
+      await sendEmailVerification(event, { id: newUser.id, email: newUser.email, name: newUser.name }, newUser.language)
+    } catch (error) {
+      console.error('Initial email verification could not be sent:', error)
+    }
 
     return {
       message: 'Account created successfully',
