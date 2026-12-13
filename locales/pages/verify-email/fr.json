@@ -1,0 +1,18 @@
+{
+  "pages": {
+    "verifyEmail": {
+      "title": "Confirmation de l’adresse email",
+      "loadingTitle": "Confirmation en cours",
+      "loadingMessage": "Veuillez patienter pendant la confirmation de votre adresse.",
+      "successTitle": "Adresse email confirmée",
+      "successMessage": "Votre adresse email est confirmée. Des droits éditoriaux pourront maintenant vous être accordés.",
+      "invalidTitle": "Lien indisponible",
+      "invalidMessage": "Ce lien est invalide ou ne correspond plus à votre adresse. Demandez un nouveau lien depuis votre profil.",
+      "expiredTitle": "Lien expiré",
+      "expiredMessage": "Ce lien a expiré. Demandez un nouvel email de confirmation depuis votre profil.",
+      "usedTitle": "Lien déjà utilisé",
+      "usedMessage": "Cette adresse email a déjà été confirmée avec ce lien.",
+      "backToProfile": "Retour au profil"
+    }
+  }
+}
