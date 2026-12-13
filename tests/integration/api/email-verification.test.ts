@@ -232,7 +232,10 @@ describe('verification email delivery', () => {
   ])('falls back to local EMAIL_FROM when the Worker value is %s', async (_case, workerFrom) => {
     vi.stubEnv('EMAIL_FROM', 'verified@example.test')
     const send = vi.fn().mockResolvedValue({ messageId: 'email-1' })
-    vi.stubGlobal('__env__', { EMAIL: { send }, EMAIL_FROM: workerFrom })
+    vi.stubGlobal('__env__', {
+      EMAIL: { send },
+      ...(workerFrom === undefined ? {} : { EMAIL_FROM: workerFrom }),
+    })
     const { sendEmailVerification } = await import('../../../server/utils/emailVerification')
     const event = createHandlerEvent({ method: 'POST' })
 
