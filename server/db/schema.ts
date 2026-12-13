@@ -21,6 +21,16 @@ export const users = sqliteTable('users', {
   updated_at: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 })
 
+export const email_verification_tokens = sqliteTable('email_verification_tokens', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  user_id: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  token_hash: text('token_hash').notNull().unique(),
+  expires_at: text('expires_at').notNull(),
+  used_at: text('used_at'),
+  created_at: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+})
+
 export const posts = sqliteTable('posts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   blob_path: text('blob_path'),

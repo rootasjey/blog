@@ -1,5 +1,5 @@
 import { db, schema } from 'hub:db'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -14,6 +14,17 @@ export default defineEventHandler(async (event) => {
 
     for (const key of allowed) {
       if (body[key] !== undefined) updateData[key] = body[key]
+    }
+
+    if (updateData.email !== undefined) {
+      if (typeof updateData.email !== 'string' || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(updateData.email.trim())) {
+        return apiError(event, 400, 'VALIDATION_ERROR', 'A valid email address is required')
+      }
+      updateData.email = updateData.email.trim().toLowerCase()
+    }
+
+    if (updateData.email !== undefined) {
+      updateData.email_verified = sql`CASE WHEN ${schema.users.email} = ${updateData.email} THEN ${schema.users.email_verified} ELSE 0 END`
     }
 
     if (updateData.socials) {
@@ -37,7 +48,7 @@ export default defineEventHandler(async (event) => {
 
     const updated = await db.query.users.findFirst({
       columns: {
-        id: true, name: true, slug: true, email: true, avatar: true,
+        id: true, name: true, slug: true, email: true, email_verified: true, avatar: true,
         biography: true, job: true, location: true, language: true,
         socials: true, created_at: true, updated_at: true,
       },
