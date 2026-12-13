@@ -5,6 +5,7 @@ import { eq, sql } from 'drizzle-orm'
 import type { ApiPost, PostAuthor } from '~~/shared/types/post'
 import { convertApiToPost } from '~~/server/utils/post'
 import { hasPostPermission } from '~~/server/utils/postPermissions'
+import { canSubmitHumanProposal } from '~~/server/utils/postProposals'
 export default defineEventHandler(async (event) => {
   const identifier = decodeURIComponent(getRouterParam(event, 'identifier') ?? '')
   const blobStorage = blob
@@ -86,6 +87,16 @@ export default defineEventHandler(async (event) => {
     userName: (apiPost as any).user_name,
   })
   post.canEdit = actor ? await hasPostPermission(actor, apiPost, 'edit') : false
+  post.canPropose = actor
+    ? await canSubmitHumanProposal(actor.id, actor.role, apiPost)
+    : false
+  if (actor) {
+    const account = await db.query.users.findFirst({ where: eq(schema.users.id, actor.id), columns: { email_verified: true } })
+    post.canDecideProposals = account?.email_verified === true
+      && (actor.role === 'admin' || actor.id === apiPost.user_id)
+  } else {
+    post.canDecideProposals = false
+  }
 
   try {
     await db

@@ -79,9 +79,10 @@ export async function savePostRevision(input: {
   actorId: number
   article: Record<string, unknown>
   expectedRevision: number
-  source: 'editor' | 'ai' | 'restore' | 'api'
+  source: 'editor' | 'ai' | 'restore' | 'api' | 'proposal'
+  proposalId?: number
 }) {
-  const { post, actorId, article, expectedRevision, source } = input
+  const { post, actorId, article, expectedRevision, source, proposalId } = input
   if (expectedRevision !== post.content_revision) {
     throw createError({
       statusCode: 409,
@@ -122,6 +123,12 @@ export async function savePostRevision(input: {
       eq(schema.posts.id, post.id),
       eq(schema.posts.content_revision, expectedRevision),
       mediaAvailable,
+      ...(proposalId === undefined ? [] : [sql`EXISTS (
+        SELECT 1 FROM ${schema.post_proposals}
+        WHERE ${schema.post_proposals.id} = ${proposalId}
+          AND ${schema.post_proposals.post_id} = ${post.id}
+          AND ${schema.post_proposals.status} = 'applying'
+      )`]),
     ))
 
   const savedPostCondition = and(
@@ -157,9 +164,21 @@ export async function savePostRevision(input: {
       created_at: sql<string>`${updatedAt}`.as('created_at'),
     }).from(schema.posts).where(savedPostCondition))
 
+  const finalizeProposal = proposalId === undefined ? null : db.update(schema.post_proposals)
+    .set({ status: 'approved', decided_by: actorId, decided_at: updatedAt })
+    .where(and(
+      eq(schema.post_proposals.id, proposalId),
+      eq(schema.post_proposals.post_id, post.id),
+      eq(schema.post_proposals.base_revision, expectedRevision),
+      eq(schema.post_proposals.status, 'applying'),
+    ))
+
+  const revisionBatch: [any, ...any[]] = [updatePost, insertBaseline, insertCurrent]
+  if (finalizeProposal) revisionBatch.push(finalizeProposal)
+
   let results
   try {
-    results = await db.batch([updatePost, insertBaseline, insertCurrent])
+    results = await db.batch(revisionBatch)
   } catch (error) {
     await cleanupUnreferencedRevisionBlob(post.id, nextPath)
     throw error

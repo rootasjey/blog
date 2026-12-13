@@ -5,6 +5,7 @@
     </div>
     <!-- Floating action bar -->
     <PostEditorToolbar
+      v-if="canEdit"
       :disabled="isRestoringRevision"
       :status="status"
       :language-options="languageOptions"
@@ -42,6 +43,7 @@
 
     <!-- Hero / Title / Meta extracted to component -->
     <PostMetadataEditor
+      v-if="canEdit"
       :name="name"
       :description="description"
       :post-id="post?.id || null"
@@ -52,7 +54,7 @@
     />
 
     <EditorPostCoverEditor
-      v-if="post"
+      v-if="post && canEdit"
       ref="coverEditor"
       :post="post"
       :identifier="identifier"
@@ -61,7 +63,7 @@
       @uploading="coverUploading = $event"
     />
     <EditorPostCoverUrlDialog
-      v-if="post"
+      v-if="post && canEdit"
       ref="coverUrlDialog"
       :post="post"
       :identifier="identifier"
@@ -73,6 +75,7 @@
       <div class="container">
         <div class="site-post-reading-column site-editor-canvas">
           <PostContent
+            v-if="canEdit"
             :content="articleContent"
             :editable="!isRestoringRevision"
             keep-editor-mounted
@@ -83,7 +86,7 @@
             @update:content="onEditorUpdate"
             @editor-ready="onEditorReady"
           />
-          <div class="site-editor-save-status">
+          <div v-if="canEdit" class="site-editor-save-status">
             <span v-if="savingArticle || savingMetadata" class="i-lucide-loader animate-spin text-sm" aria-hidden />
             <span v-if="savingArticle || savingMetadata">{{ $ts('pages.postEditor.autosaving') }}</span>
             <template v-else-if="autosaveFailed">
@@ -93,11 +96,19 @@
             <span v-else-if="lastArticleSavedAt">{{ $ts('pages.postEditor.saved', { timeAgo }) }}</span>
           </div>
           <EditorPostRevisionHistory
+            v-if="canEdit"
             :identifier="identifier"
             :content-revision="post.contentRevision ?? 0"
             :before-restore="prepareRevisionRestore"
             :after-restore="onRevisionRestored"
             @restore-state="onRevisionRestoreStateChange"
+          />
+          <PostProposalsPanel
+            v-if="post.canPropose || post.canDecideProposals"
+            :identifier="identifier"
+            :current-article="articleContent"
+            :can-submit="Boolean(post.canPropose)"
+            :can-decide="Boolean(post.canDecideProposals)"
           />
         </div>
       </div>
@@ -122,7 +133,7 @@
     </section>
 
     <transition name="fade">
-      <div v-if="aiSession" class="site-editor-ai-session">
+      <div v-if="canEdit && aiSession" class="site-editor-ai-session">
         <div class="flex items-center justify-between px-4 pt-3">
           <div class="flex items-center gap-2 font-semibold text-sm">
             <span class="i-lucide-sparkles text-[var(--site-color-accent)]" />
@@ -144,7 +155,7 @@
     />
 
     <PostEditorDialogs
-      v-if="post"
+      v-if="post && canEdit"
       v-model:translations-open="translationsDialogOpen"
       v-model:translate-open="translateDialogOpen"
       v-model:translate-target-language="translateTargetLanguage"
@@ -188,6 +199,7 @@ import { useAIWriter } from '~/composables/useAIWriter'
 import AiProviderDialog from '~/components/editor/AiProviderDialog.vue'
 import PostEditorDialogs from '~/components/editor/PostEditorDialogs.vue'
 import PostEditorToolbar from '~/components/editor/PostEditorToolbar.vue'
+import PostProposalsPanel from '~/components/editor/PostProposalsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -200,6 +212,7 @@ const { fetchPost: fetchPostApi, updatePost, updateArticle, deletePost: deletePo
 const { streamSuggestion, cancel } = useAIWriter()
 
 const post = ref<Post | null>(null)
+const canEdit = computed(() => Boolean(post.value?.canEdit))
 const postTags = ref<ApiTag[]>([])
 const loading = ref(true)
 const saving = ref(false)
@@ -519,7 +532,7 @@ const fetchPost = async () => {
     const data = await fetchPostApi(identifier.value)
     post.value = data
 
-    if (!data.canEdit) {
+    if (!data.canEdit && !data.canPropose) {
       error.value = 'You are not authorized to edit this post'
       router.push(localizedPath('/posts', $getLocale()))
       return false
