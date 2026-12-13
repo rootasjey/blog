@@ -5,7 +5,7 @@
         <h2 id="post-proposals-heading">{{ $ts('pages.postEditor.proposalsTitle') }}</h2>
         <p>{{ $ts('pages.postEditor.proposalsDescription') }}</p>
       </div>
-      <button type="button" class="post-proposals-refresh" :disabled="loading" @click="loadProposals">
+      <button type="button" class="post-proposals-refresh" :disabled="loading" @click="loadProposals()">
         {{ loading ? $ts('pages.postEditor.proposalsLoading') : $ts('pages.postEditor.proposalsRefresh') }}
       </button>
     </div>
@@ -77,6 +77,7 @@ type Proposal = {
 const props = defineProps<{
   identifier: string
   currentArticle: Record<string, unknown>
+  baseRevision: number
   canSubmit: boolean
   canDecide: boolean
 }>()
@@ -90,7 +91,7 @@ const decidingId = ref<number | null>(null)
 const error = ref('')
 const success = ref('')
 
-watch(() => props.currentArticle, (article) => { draftArticle.value = cloneArticle(article) }, { deep: true })
+watch(() => [props.currentArticle, props.baseRevision] as const, ([article]) => { draftArticle.value = cloneArticle(article) }, { deep: true })
 
 function cloneArticle(article: Record<string, unknown>) {
   return JSON.parse(JSON.stringify(article)) as Record<string, unknown>
@@ -101,9 +102,9 @@ function parseArticle(value: string) {
   catch { return { type: 'doc', content: [] } }
 }
 
-async function loadProposals() {
+async function loadProposals(preserveError = false) {
   loading.value = true
-  error.value = ''
+  if (!preserveError) error.value = ''
   try {
     const result = await $fetch<{ items: Proposal[] }>(`/api/posts/${encodeURIComponent(props.identifier)}/proposals`)
     items.value = result.items
@@ -121,7 +122,7 @@ async function submitProposal() {
   try {
     await $fetch(`/api/posts/${encodeURIComponent(props.identifier)}/proposals`, {
       method: 'POST',
-      body: { article: draftArticle.value, summary: summary.value },
+      body: { article: draftArticle.value, baseRevision: props.baseRevision, summary: summary.value },
     })
     success.value = $ts('pages.postEditor.proposalSubmitted')
     summary.value = ''
@@ -145,7 +146,7 @@ async function decide(proposal: Proposal, action: 'approve' | 'reject') {
     if (action === 'approve') window.location.reload()
   } catch (cause: any) {
     error.value = cause?.data?.statusMessage || cause?.data?.message || $ts('pages.postEditor.proposalDecisionFailed')
-    await loadProposals()
+    await loadProposals(true)
   } finally {
     decidingId.value = null
   }

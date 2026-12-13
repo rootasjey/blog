@@ -171,6 +171,12 @@ export async function savePostRevision(input: {
       eq(schema.post_proposals.post_id, post.id),
       eq(schema.post_proposals.base_revision, expectedRevision),
       eq(schema.post_proposals.status, 'applying'),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.posts}
+        WHERE ${schema.posts.id} = ${post.id}
+          AND ${schema.posts.content_revision} = ${nextRevision}
+          AND ${schema.posts.blob_path} = ${nextPath}
+      )`,
     ))
 
   const revisionBatch: [any, ...any[]] = [updatePost, insertBaseline, insertCurrent]

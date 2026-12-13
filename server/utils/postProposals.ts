@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 import type { AuthenticatedUser } from '~~/server/utils/api'
@@ -33,9 +33,13 @@ export async function submitPostProposal(input: {
   actor: AuthenticatedUser
   post: { id: number; content_revision: number; blob_path: string | null }
   article: Record<string, unknown>
+  baseRevision: number
   summary: string
 }) {
-  const { actor, post, article, summary } = input
+  const { actor, post, article, baseRevision, summary } = input
+  if (baseRevision !== post.content_revision) {
+    throw createError({ statusCode: 409, statusMessage: 'The article changed after this proposal was prepared. Reload the article and prepare a new proposal.' })
+  }
   let baseArticle: Record<string, unknown> = { type: 'doc', content: [] }
   if (post.blob_path) {
     const object = await blob.get(post.blob_path)
@@ -45,17 +49,28 @@ export async function submitPostProposal(input: {
   if (JSON.stringify(baseArticle) === JSON.stringify(article)) {
     throw createError({ statusCode: 400, statusMessage: 'The proposed article has no changes' })
   }
-  const result = await db.insert(schema.post_proposals).values({
-    post_id: post.id,
-    base_revision: post.content_revision,
-    article: JSON.stringify(article),
-    summary,
-    submitter_user_id: actor.id,
-    submitter_name: actor.name,
-    api_key_id: actor.authMethod === 'api_key' ? actor.apiKeyId ?? null : null,
-    api_key_name: actor.authMethod === 'api_key' ? actor.apiKeyName ?? null : null,
-  }).returning({ id: schema.post_proposals.id })
-  return { id: result[0]?.id, baseRevision: post.content_revision }
+  const result = await db.insert(schema.post_proposals).select(db.select({
+    id: sql<number | null>`NULL`.as('id'),
+    post_id: sql<number>`${post.id}`.as('post_id'),
+    base_revision: sql<number>`${baseRevision}`.as('base_revision'),
+    article: sql<string>`${JSON.stringify(article)}`.as('article'),
+    summary: sql<string>`${summary}`.as('summary'),
+    status: sql<string>`'pending'`.as('status'),
+    submitter_user_id: sql<number>`${actor.id}`.as('submitter_user_id'),
+    submitter_name: sql<string>`${actor.name}`.as('submitter_name'),
+    api_key_id: sql<number | null>`${actor.authMethod === 'api_key' ? actor.apiKeyId ?? null : null}`.as('api_key_id'),
+    api_key_name: sql<string | null>`${actor.authMethod === 'api_key' ? actor.apiKeyName ?? null : null}`.as('api_key_name'),
+    decided_by: sql<number | null>`NULL`.as('decided_by'),
+    decided_at: sql<string | null>`NULL`.as('decided_at'),
+    created_at: sql<string>`CURRENT_TIMESTAMP`.as('created_at'),
+  }).from(schema.posts).where(and(
+    eq(schema.posts.id, post.id),
+    eq(schema.posts.content_revision, baseRevision),
+  ))).returning({ id: schema.post_proposals.id })
+  if (!result[0]) {
+    throw createError({ statusCode: 409, statusMessage: 'The article changed while this proposal was submitted. Reload the article and prepare a new proposal.' })
+  }
+  return { id: result[0].id, baseRevision }
 }
 
 export async function listPostProposals(postId: number) {

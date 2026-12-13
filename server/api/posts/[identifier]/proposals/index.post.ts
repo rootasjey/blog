@@ -5,6 +5,7 @@ import { canSubmitHumanProposal, submitPostProposal } from '~~/server/utils/post
 
 const bodySchema = z.object({
   article: z.object({ type: z.literal('doc') }).passthrough(),
+  baseRevision: z.number().int().nonnegative(),
   summary: z.string().trim().max(500).default(''),
 }).strict()
 
@@ -25,6 +26,7 @@ export default defineEventHandler(async (event) => {
     actor: { id: session.user.id, name: session.user.name, email: session.user.email, role: session.user.role, authMethod: 'session' },
     post,
     article: body.article,
+    baseRevision: body.baseRevision,
     summary: body.summary,
   })
 })
