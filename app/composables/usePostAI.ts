@@ -186,7 +186,8 @@ export function usePostAI(options: UsePostAIOptions) {
     const to = session.insertionFrom + session.currentText.length
     session.currentText = text
 
-    ed.chain().focus().insertContentAt({ from, to }, text).setTextSelection(from + text.length).run()
+    // Keep the document selection current without stealing DOM focus from suggestion actions.
+    ed.chain().insertContentAt({ from, to }, text).setTextSelection(from + text.length).run()
     session.to = from + text.length
   }
 
