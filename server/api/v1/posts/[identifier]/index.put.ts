@@ -3,6 +3,16 @@ import { db, schema } from 'hub:db'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { upsertPostTags } from '~~/server/utils/tags'
 import { assertPostPermission } from '~~/server/utils/postPermissions'
+import { z } from 'zod'
+
+const updatePostSchema = z.object({
+  name: z.string().optional(),
+  description: z.string().optional(),
+  language: z.string().optional(),
+  slug: z.string().optional(),
+  status: z.enum(['draft', 'published', 'archived']).optional(),
+  tags: z.array(z.any()).optional(),
+}).passthrough()
 
 export default defineEventHandler(async (event) => {
   try {
@@ -10,11 +20,21 @@ export default defineEventHandler(async (event) => {
     const identifier = decodeURIComponent(getRouterParam(event, 'identifier') ?? '')
     if (!identifier) return apiError(event, 400, 'BAD_REQUEST', 'Post identifier is required')
 
-    const body = await readBody(event)
+    const parsedBody = updatePostSchema.safeParse(await readBody(event))
+    if (!parsedBody.success) return apiError(event, 400, 'VALIDATION_ERROR', 'Invalid post update payload')
+    const body = parsedBody.data
     const apiPost: any = await getPostByIdentifier(db, identifier)
     if (!apiPost) return apiError(event, 404, 'NOT_FOUND', 'Post not found')
     await assertPostPermission(user, apiPost, 'edit')
-    if (body.status === 'published') await assertPostPermission(user, apiPost, 'publish')
+    const isStatusChange = body.status !== undefined && body.status !== apiPost.status
+    const requiresPublishPermission = isStatusChange && (
+      user.authMethod === 'api_key'
+      || body.status === 'published'
+      || apiPost.status === 'published'
+    )
+    if (requiresPublishPermission) {
+      await assertPostPermission(user, apiPost, 'publish')
+    }
 
     if (body.slug && body.slug !== apiPost.slug) {
       const slugExists = await db.query.posts.findFirst({
@@ -41,7 +61,16 @@ export default defineEventHandler(async (event) => {
     if (!Object.keys(updateData).length) return apiSuccess(event, { message: 'No changes to update' })
 
     updateData.updated_at = new Date().toISOString()
-    await db.update(schema.posts).set(updateData).where(eq(schema.posts.id, apiPost.id)).run()
+    const updateResult = await db.update(schema.posts).set(updateData).where(and(
+      eq(schema.posts.id, apiPost.id),
+      ...(body.status === undefined ? [] : [eq(schema.posts.status, apiPost.status)]),
+    )).run()
+    const updatedRows = Number((updateResult as any)?.rowsAffected ?? (updateResult as any)?.meta?.changes ?? (updateResult as any)?.meta?.rows_written ?? 0)
+    if (!updatedRows) {
+      return apiError(event, body.status === undefined ? 500 : 409,
+        body.status === undefined ? 'INTERNAL_ERROR' : 'CONFLICT',
+        body.status === undefined ? 'Failed to update post' : 'Post status changed; reload and try again')
+    }
 
     if (body.tags !== undefined) {
       await upsertPostTags(db, apiPost.id, body.tags)
