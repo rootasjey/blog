@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
     role: schema.users.access_role,
     can_edit: schema.post_collaborators.can_edit,
     can_publish: schema.post_collaborators.can_publish,
+    can_propose: schema.post_collaborators.can_propose,
   }).from(schema.post_collaborators)
     .innerJoin(schema.users, eq(schema.users.id, schema.post_collaborators.user_id))
     .where(eq(schema.post_collaborators.post_id, post.id))

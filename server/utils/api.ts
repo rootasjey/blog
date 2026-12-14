@@ -17,6 +17,8 @@ export type AuthenticatedUser = {
   authMethod?: 'session' | 'api_key'
   apiKeyScopes?: string[]
   apiKeyPostIds?: number[]
+  apiKeyId?: number
+  apiKeyName?: string
 }
 
 export function getInsertedRowId(result: unknown): number {
@@ -136,6 +138,8 @@ export async function verifyApiKey(rawKey: string): Promise<{ valid: boolean; us
       authMethod: 'api_key',
       apiKeyScopes: parseStringList(row.api_keys.scopes),
       apiKeyPostIds: parseNumberList(row.api_keys.post_ids),
+      apiKeyId: row.api_keys.id,
+      apiKeyName: row.api_keys.name,
     },
   }
 }
@@ -174,15 +178,7 @@ export async function requireWriteAccess(event: any): Promise<AuthenticatedUser>
     }
   } catch {
     const user = await requireApiKey(event)
-    const pathname = getRequestURL(event).pathname
-    const method = getMethod(event).toUpperCase()
-    let requiredScope = 'api:access'
-
-    if (pathname.includes('/posts/')) {
-      requiredScope = method === 'GET' || method === 'HEAD' ? 'posts:read' : 'posts:write'
-    } else if (pathname.includes('/ai/')) {
-      requiredScope = 'ai:run'
-    }
+    const requiredScope = getRequiredApiKeyScope(getRequestURL(event).pathname, getMethod(event))
 
     if (!user.apiKeyScopes?.includes('*') && !user.apiKeyScopes?.includes(requiredScope)) {
       throw createError({ statusCode: 403, message: 'API key does not include the required scope' })
@@ -191,6 +187,16 @@ export async function requireWriteAccess(event: any): Promise<AuthenticatedUser>
     user.role = 'agent'
     return user
   }
+}
+
+export function getRequiredApiKeyScope(pathname: string, method: string): string {
+  const normalizedMethod = method.toUpperCase()
+  if (pathname.includes('/posts/')) {
+    if (pathname.endsWith('/proposals') && normalizedMethod === 'POST') return 'proposals:submit'
+    return normalizedMethod === 'GET' || normalizedMethod === 'HEAD' ? 'posts:read' : 'posts:write'
+  }
+  if (pathname.includes('/ai/')) return 'ai:run'
+  return 'api:access'
 }
 
 export async function requireCurrentUserSession(event: any) {
