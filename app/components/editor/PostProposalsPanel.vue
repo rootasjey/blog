@@ -41,7 +41,7 @@
       </div>
     </article>
 
-    <form v-if="canSubmit" class="post-proposal-compose" :inert="Boolean(decidingId)" :aria-disabled="Boolean(decidingId)" @submit.prevent="submitProposal">
+    <form v-if="canSubmit" class="post-proposal-compose" :inert="isCompositionLocked" :aria-disabled="isCompositionLocked" @submit.prevent="submitProposal">
       <h3>{{ $ts('pages.postEditor.proposalCompose') }}</h3>
       <p>{{ $ts('pages.postEditor.proposalComposeHelp') }}</p>
       <p v-if="draftConflict" class="post-proposals-message is-error" role="alert">
@@ -55,12 +55,12 @@
       </p>
       <label>
         <span>{{ $ts('pages.postEditor.proposalSummary') }}</span>
-        <input v-model="summary" maxlength="500" type="text" :disabled="Boolean(decidingId)" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
+        <input v-model="summary" maxlength="500" type="text" :disabled="isCompositionLocked" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
       </label>
       <div class="post-proposal-draft-editor">
-        <PostContent :content="draftArticle" :editable="!decidingId" keep-editor-mounted @update:content="draftArticle = $event as Record<string, unknown>" />
+        <PostContent :content="draftArticle" :editable="!isCompositionLocked" keep-editor-mounted @update:content="draftArticle = $event as Record<string, unknown>" />
       </div>
-      <button type="submit" class="post-proposal-approve" :disabled="submitting || Boolean(decidingId) || draftConflict">
+      <button type="submit" class="post-proposal-approve" :disabled="isCompositionLocked || draftConflict">
         {{ submitting ? $ts('pages.postEditor.proposalSubmitting') : $ts('pages.postEditor.proposalSubmit') }}
       </button>
     </form>
@@ -104,6 +104,7 @@ const summary = ref('')
 const loading = ref(false)
 const submitting = ref(false)
 const decidingId = ref<number | null>(null)
+const isCompositionLocked = computed(() => submitting.value || decidingId.value !== null)
 const error = ref('')
 const success = ref('')
 const hasDraftChanges = computed(() => summary.value.trim().length > 0
@@ -155,6 +156,8 @@ async function loadProposals(preserveError = false) {
 }
 
 async function submitProposal() {
+  if (isCompositionLocked.value || draftConflict.value) return
+
   submitting.value = true
   error.value = ''
   success.value = ''
