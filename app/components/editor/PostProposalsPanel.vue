@@ -41,7 +41,7 @@
       </div>
     </article>
 
-    <form v-if="canSubmit" class="post-proposal-compose" @submit.prevent="submitProposal">
+    <form v-if="canSubmit" class="post-proposal-compose" :inert="Boolean(decidingId)" :aria-disabled="Boolean(decidingId)" @submit.prevent="submitProposal">
       <h3>{{ $ts('pages.postEditor.proposalCompose') }}</h3>
       <p>{{ $ts('pages.postEditor.proposalComposeHelp') }}</p>
       <p v-if="draftConflict" class="post-proposals-message is-error" role="alert">
@@ -55,12 +55,12 @@
       </p>
       <label>
         <span>{{ $ts('pages.postEditor.proposalSummary') }}</span>
-        <input v-model="summary" maxlength="500" type="text" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
+        <input v-model="summary" maxlength="500" type="text" :disabled="Boolean(decidingId)" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
       </label>
       <div class="post-proposal-draft-editor">
-        <PostContent :content="draftArticle" editable @update:content="draftArticle = $event as Record<string, unknown>" />
+        <PostContent :content="draftArticle" :editable="!decidingId" keep-editor-mounted @update:content="draftArticle = $event as Record<string, unknown>" />
       </div>
-      <button type="submit" class="post-proposal-approve" :disabled="submitting || draftConflict">
+      <button type="submit" class="post-proposal-approve" :disabled="submitting || Boolean(decidingId) || draftConflict">
         {{ submitting ? $ts('pages.postEditor.proposalSubmitting') : $ts('pages.postEditor.proposalSubmit') }}
       </button>
     </form>
