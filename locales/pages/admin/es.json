@@ -1,0 +1,12 @@
+{
+  "pages": {
+    "admin": {
+      "heading": "Administración",
+      "description": "Gestiona el contenido editorial existente.",
+      "posts": "Artículos",
+      "postsDescription": "Explora y gestiona los artículos.",
+      "tags": "Etiquetas",
+      "tagsDescription": "Explora y gestiona las etiquetas."
+    }
+  }
+}
