@@ -1,0 +1,18 @@
+{
+  "pages": {
+    "verifyEmail": {
+      "title": "Email verification",
+      "loadingTitle": "Verifying your email",
+      "loadingMessage": "Please wait while we confirm your address.",
+      "successTitle": "Email verified",
+      "successMessage": "Your email address is confirmed. You can now receive editorial access when granted.",
+      "invalidTitle": "Link unavailable",
+      "invalidMessage": "This verification link is invalid or no longer applies to your address. Request a new link from your profile.",
+      "expiredTitle": "Link expired",
+      "expiredMessage": "This link has expired. Request a new verification email from your profile.",
+      "usedTitle": "Link already used",
+      "usedMessage": "This email address has already been verified with this link.",
+      "backToProfile": "Back to profile"
+    }
+  }
+}

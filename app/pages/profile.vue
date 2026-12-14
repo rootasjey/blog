@@ -81,6 +81,16 @@
               <div class="site-profile-field">
                 <label for="profile-email" class="site-profile-field-label">{{ $ts('pages.profile.email') }}</label>
                 <NInput id="profile-email" v-model="form.email" :placeholder="$ts('pages.profile.emailPlaceholder')" input="outline" type="email" class="w-full" size="md" />
+                <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                  <span v-if="profileEmailVerified" class="text-green-700 dark:text-green-400" role="status">{{ $ts('pages.profile.emailVerified') }}</span>
+                  <template v-else>
+                    <span class="text-amber-700 dark:text-amber-400">{{ $ts('pages.profile.emailUnverified') }}</span>
+                    <NButton btn="outline-gray" size="xs" :disabled="verificationSending || !form.email || form.email !== profileEmail" @click="requestEmailVerification">
+                      <NIcon :name="verificationSending ? 'i-lucide-loader' : 'i-lucide-mail-check'" :class="{ 'animate-spin': verificationSending }" />
+                      <span class="ml-1">{{ verificationSent ? $ts('pages.profile.resendVerification') : $ts('pages.profile.sendVerification') }}</span>
+                    </NButton>
+                  </template>
+                </div>
               </div>
               <div class="site-profile-field">
                 <label for="profile-location" class="site-profile-field-label">{{ $ts('pages.profile.location') }}</label>
@@ -144,6 +154,7 @@ type UserProfile = {
   id: number
   name: string
   email: string
+  email_verified: boolean
   avatar: string | null
   biography: string | null
   job: string | null
@@ -189,11 +200,17 @@ const errorMessage = ref('')
 const successMessage = ref('')
 // Auto-hide timeout for success messages
 const successTimeout = ref<number | null>(null)
+const verificationSending = ref(false)
+const verificationSent = ref(false)
+const profileEmail = ref('')
+const profileEmailVerified = ref(false)
 
 watch(userProfile, (val) => {
   if (!val) return
   form.name = val.name ?? ''
   form.email = val.email ?? ''
+  profileEmail.value = val.email ?? ''
+  profileEmailVerified.value = val.email_verified === true
   form.avatar = val.avatar ?? ''
   form.biography = val.biography ?? ''
   form.job = val.job ?? ''
@@ -318,7 +335,12 @@ async function onSubmit() {
   }
 
   try {
-    await $fetch('/api/user/profile', { method: 'PUT', body: payload })
+    const response: any = await $fetch('/api/user/profile', { method: 'PUT', body: payload })
+    if (payload.email && payload.email !== profileEmail.value) {
+      profileEmail.value = payload.email
+      profileEmailVerified.value = response?.data?.email_verified === true
+      verificationSent.value = false
+    }
     showSuccess($ts('pages.profile.updatedSuccess'))
     if (userProfile.value) Object.assign(userProfile.value, payload)
     // refresh session data if available
@@ -329,6 +351,23 @@ async function onSubmit() {
     errorMessage.value = $ts('pages.profile.updateFailed')
   } finally {
     isSaving.value = false
+  }
+}
+
+async function requestEmailVerification() {
+  verificationSending.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    await $fetch('/api/user/email-verification', { method: 'POST' })
+    verificationSent.value = true
+    showSuccess($ts('pages.profile.verificationSent'))
+  } catch (error: any) {
+    errorMessage.value = error?.data?.error?.code === 'EMAIL_UNAVAILABLE'
+      ? $ts('pages.profile.verificationUnavailable')
+      : $ts('pages.profile.verificationSendFailed')
+  } finally {
+    verificationSending.value = false
   }
 }
 

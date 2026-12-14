@@ -4,7 +4,7 @@ import { requireAdminSession } from '~~/server/utils/api'
 
 const bodySchema = z.object({
   name: z.string().trim().min(1).max(100),
-  scopes: z.array(z.enum(['posts:read', 'posts:write', 'ai:run', 'api:access'])).min(1).max(4).default(['posts:read', 'posts:write']),
+  scopes: z.array(z.enum(['posts:read', 'posts:write', 'posts:publish', 'ai:run', 'api:access'])).min(1).max(5).default(['posts:read', 'posts:write']),
   postIds: z.array(z.number().int().positive()).max(100).default([]),
   expiresInDays: z.number().int().min(1).max(365).default(90),
 }).strict()
