@@ -74,7 +74,7 @@
                   <div class="post-revision-history-meta">
                     <strong>v{{ revision.revision }}</strong>
                     <time :datetime="revision.created_at">{{ formatPostDate(revision.created_at) }}</time>
-                    <span>{{ revision.source }}</span>
+                    <span>{{ revision.source === 'proposal' ? $ts('pages.postEditor.proposalRevisionSource') : revision.source }}</span>
                     <code v-if="isMaximized">{{ revision.content_hash.slice(0, 8) }}</code>
                   </div>
                   <NButton btn="ghost-gray" size="xs" :disabled="historyLoading || restoringRevision" @click="previewRevision(revision.revision)">

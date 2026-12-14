@@ -5,7 +5,8 @@
     </div>
     <!-- Floating action bar -->
     <PostEditorToolbar
-      :disabled="isRestoringRevision"
+      v-if="canEdit"
+      :disabled="isRestoringRevision || proposalDecisionInProgress"
       :status="status"
       :language-options="languageOptions"
       :post-language="postLanguage"
@@ -42,6 +43,7 @@
 
     <!-- Hero / Title / Meta extracted to component -->
     <PostMetadataEditor
+      v-if="canEdit"
       :name="name"
       :description="description"
       :post-id="post?.id || null"
@@ -52,7 +54,7 @@
     />
 
     <EditorPostCoverEditor
-      v-if="post"
+      v-if="post && canEdit"
       ref="coverEditor"
       :post="post"
       :identifier="identifier"
@@ -61,7 +63,7 @@
       @uploading="coverUploading = $event"
     />
     <EditorPostCoverUrlDialog
-      v-if="post"
+      v-if="post && canEdit"
       ref="coverUrlDialog"
       :post="post"
       :identifier="identifier"
@@ -73,17 +75,18 @@
       <div class="container">
         <div class="site-post-reading-column site-editor-canvas">
           <PostContent
+            v-if="canEdit"
             :content="articleContent"
-            :editable="!isRestoringRevision"
+            :editable="!isRestoringRevision && !proposalDecisionInProgress"
             keep-editor-mounted
-            :ai-enabled="aiEnabled && !isRestoringRevision"
-            :ai-loading="aiLoading || isRestoringRevision"
+            :ai-enabled="aiEnabled && !isRestoringRevision && !proposalDecisionInProgress"
+            :ai-loading="aiLoading || isRestoringRevision || proposalDecisionInProgress"
             :on-ai-command="startAI"
             :on-configure-models="openAiProviderDialog"
             @update:content="onEditorUpdate"
             @editor-ready="onEditorReady"
           />
-          <div class="site-editor-save-status">
+          <div v-if="canEdit" class="site-editor-save-status">
             <span v-if="savingArticle || savingMetadata" class="i-lucide-loader animate-spin text-sm" aria-hidden />
             <span v-if="savingArticle || savingMetadata">{{ $ts('pages.postEditor.autosaving') }}</span>
             <template v-else-if="autosaveFailed">
@@ -93,11 +96,22 @@
             <span v-else-if="lastArticleSavedAt">{{ $ts('pages.postEditor.saved', { timeAgo }) }}</span>
           </div>
           <EditorPostRevisionHistory
+            v-if="canEdit"
             :identifier="identifier"
             :content-revision="post.contentRevision ?? 0"
             :before-restore="prepareRevisionRestore"
             :after-restore="onRevisionRestored"
             @restore-state="onRevisionRestoreStateChange"
+          />
+          <PostProposalsPanel
+            v-if="post.canPropose || post.canDecideProposals"
+            :identifier="identifier"
+            :current-article="articleContent"
+            :base-revision="post.contentRevision ?? 0"
+            :can-submit="Boolean(post.canPropose)"
+            :can-decide="Boolean(post.canDecideProposals)"
+            :before-decision="prepareProposalDecision"
+            :after-decision="finishProposalDecision"
           />
         </div>
       </div>
@@ -174,7 +188,7 @@
     />
 
     <PostEditorDialogs
-      v-if="post"
+      v-if="post && canEdit"
       v-model:translations-open="translationsDialogOpen"
       v-model:translate-open="translateDialogOpen"
       v-model:translate-target-language="translateTargetLanguage"
@@ -218,6 +232,7 @@ import { useAIWriter } from '~/composables/useAIWriter'
 import AiProviderDialog from '~/components/editor/AiProviderDialog.vue'
 import PostEditorDialogs from '~/components/editor/PostEditorDialogs.vue'
 import PostEditorToolbar from '~/components/editor/PostEditorToolbar.vue'
+import PostProposalsPanel from '~/components/editor/PostProposalsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -230,6 +245,7 @@ const { fetchPost: fetchPostApi, updatePost, updateArticle, deletePost: deletePo
 const { streamSuggestion, cancel } = useAIWriter()
 
 const post = ref<Post | null>(null)
+const canEdit = computed(() => Boolean(post.value?.canEdit))
 const postTags = ref<ApiTag[]>([])
 const loading = ref(true)
 const saving = ref(false)
@@ -239,6 +255,7 @@ const savingMetadata = ref(false)
 const metadataReady = ref(false)
 const metadataDirty = ref(false)
 const articleDirty = ref(false)
+const proposalDecisionInProgress = ref(false)
 const metadataSaveFailed = ref(false)
 const articleSaveFailed = ref(false)
 const autosaveFailed = computed(() => metadataSaveFailed.value || articleSaveFailed.value)
@@ -337,6 +354,15 @@ async function flushArticleSave() {
   return saveArticle(articleContent.value)
 }
 
+async function prepareProposalDecision() {
+  proposalDecisionInProgress.value = true
+  return flushArticleSave()
+}
+
+function finishProposalDecision() {
+  proposalDecisionInProgress.value = false
+}
+
 async function onRevisionRestored() {
   if (!await fetchPost()) return false
   return true
@@ -344,6 +370,7 @@ async function onRevisionRestored() {
 
 async function prepareRevisionRestore() {
   if (!post.value) return null
+  if (proposalDecisionInProgress.value) return null
   if (aiSession.value || aiLoading.value) await cancelAI()
   if (articleDirty.value && !(await flushArticleSave())) return null
   return post.value.contentRevision ?? 0
@@ -668,7 +695,7 @@ const fetchPost = async () => {
     const data = await fetchPostApi(identifier.value)
     post.value = data
 
-    if (!data.canEdit) {
+    if (!data.canEdit && !data.canPropose) {
       error.value = 'You are not authorized to edit this post'
       router.push(localizedPath('/posts', $getLocale()))
       return false
@@ -923,7 +950,7 @@ watch(name, (newName) => {
 })
 
 const onEditorUpdate = (json: object) => {
-  if (isRestoringRevision.value) return
+  if (isRestoringRevision.value || proposalDecisionInProgress.value) return
   articleContent.value = json
   if (aiStatus.value === 'streaming') return
   articleDirty.value = true

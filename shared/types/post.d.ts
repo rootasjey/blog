@@ -17,6 +17,8 @@ export type Post = {
   blobPath?: string
   /** True if the user is the author of the post. */
   canEdit?: boolean
+  canPropose?: boolean
+  canDecideProposals?: boolean
   /** Monotonic article content revision used for optimistic concurrency. */
   contentRevision?: number
   createdAt: string
