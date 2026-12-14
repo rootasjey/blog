@@ -9,8 +9,8 @@
 
       <div class="site-footer-copyright">
         © {{ currentYear }}
-        <NuxtLink class="site-footer-author-link" to="https://github.com/rootasjey" external target="_blank">Jérémie CORPINOT</NuxtLink> •
-        {{ $ts('nav.tagline') }}
+        <NuxtLink v-if="profile.id === 'corpinot'" class="site-footer-author-link" to="https://github.com/rootasjey" external target="_blank">Jérémie CORPINOT</NuxtLink><span v-else>{{ profile.siteName }}</span> •
+        {{ profile.id === 'journal' ? 'Enéid' : $ts('nav.tagline') }}
         <span class="site-footer-version">{{ $ts('footer.version') }} v{{ appVersion }}</span>
       </div>
     </div>
@@ -18,11 +18,13 @@
 </template>
 
 <script setup lang="ts">
+import { resolveSiteProfile } from '~~/shared/site-profiles'
 import { localizedPath } from '~/utils/presentationPosts'
 
 const currentYear = new Date().getFullYear()
 const { $getLocale, $ts } = useI18n()
 const config = useRuntimeConfig()
+const profile = resolveSiteProfile(config.public.siteProfile)
 const appVersion = config.public.appVersion || '0.0.0'
 </script>
 

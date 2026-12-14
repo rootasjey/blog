@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen flex flex-col font-text site-shell" :class="{ 'site-edit-mode-active': isContentEditMode }">
+  <div class="min-h-screen flex flex-col font-text site-shell" :data-site-profile="siteProfile" :class="{ 'site-edit-mode-active': isContentEditMode }">
     <header
       class="site-banner relative z-10"
       :class="{ 'site-banner--hidden': isScrolled && isScrollingDown }"
@@ -22,6 +22,7 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getPublicPostEditIdentifier, PUBLIC_PAGE_EDIT_REQUEST_EVENT, type PublicPageEditTarget } from '~/utils/publicPageEditRequests'
 
+const siteProfile = useRuntimeConfig().public.siteProfile
 const { user, loggedIn } = useUserSession()
 const siteEditMode = usePublicPageEditMode()
 const isAdmin = computed(() => !!(loggedIn.value && user.value?.role === 'admin'))
@@ -47,6 +48,15 @@ onBeforeUnmount(() => window.removeEventListener(PUBLIC_PAGE_EDIT_REQUEST_EVENT,
 
 <style>
 @layer components {
+
+.site-shell[data-site-profile='journal'] {
+  --site-color-accent: #8a4c34;
+}
+
+.dark .site-shell[data-site-profile='journal'] {
+  --site-color-accent: #f0ae8c;
+}
+
 
 /* Component and page styles moved from the global stylesheets. */
 .site-shell > main:has(> .site-auth-page),

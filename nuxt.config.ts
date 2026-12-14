@@ -5,6 +5,11 @@ import { fileURLToPath } from 'node:url'
 import { TAG_ICON_OPTIONS } from './shared/constants/tag-icons'
 import { isLayeredNuxtStylesheet } from './scripts/nuxt-style-injection'
 
+import { resolveSiteProfile } from './shared/site-profiles'
+
+// This profile is selected per build. The existing blog stays the default.
+const siteProfile = resolveSiteProfile(process.env.ENEID_SITE_PROFILE)
+const isJournal = siteProfile.id === 'journal'
 const nitroPreset = process.env.NITRO_PRESET
   || (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' ? 'node-server' : 'cloudflare_module')
 const usesCloudflarePreset = nitroPreset === 'cloudflare_module'
@@ -12,20 +17,23 @@ const usesCloudflarePreset = nitroPreset === 'cloudflare_module'
 export default defineNuxtConfig({
   app: {
     head: {
-      title: 'Corpinot - Personal Toughts, Shared Openly',
+      title: siteProfile.title,
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Personal thoughts shared openly on Corpinot' },
+        { name: 'description', content: siteProfile.description },
         
         // Additional meta tags
-        { name: 'theme-color', content: '#0BA6DF' }
+        { name: 'theme-color', content: siteProfile.themeColor },
+        ...(isJournal ? [{ name: 'robots', content: 'noindex, nofollow' }] : [])
       ],
       link: [
+        ...(siteProfile.id === 'journal' ? [{ rel: 'icon', type: 'image/svg+xml', href: siteProfile.icon }] : [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
         { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon-192.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+        ]),
         { rel: 'preconnect', href: 'https://images.pexels.com' },
         { rel: 'dns-prefetch', href: 'https://images.pexels.com' },
       ]
@@ -120,6 +128,7 @@ export default defineNuxtConfig({
 
     // Public keys (exposed to client-side)
     public: {
+      siteProfile: siteProfile.id,
       authUrl: process.env.NUXT_AUTH_ORIGIN || 'http://localhost:3000',
       // Injected at build time; used in UI (About, header, footer)
       appVersion: computeVersion(),

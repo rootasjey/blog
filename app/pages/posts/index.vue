@@ -116,7 +116,7 @@
       </div>
 
       <PresentationPostGrid
-        v-else-if="activeTab === 'published' && !isAdmin && !isLoadingVisible"
+        v-else-if="canShowSampleContent && activeTab === 'published' && !isAdmin && !isLoadingVisible"
       />
 
       <!-- Loading state -->
@@ -210,6 +210,7 @@ import EditPostDialog from '~/components/EditPostDialog.vue'
 import PresentationPostGrid from '~/components/PresentationPostGrid.vue'
 import { localizedPath } from '~/utils/presentationPosts'
 
+const canShowSampleContent = useRuntimeConfig().public.siteProfile !== 'journal'
 const router = useRouter()
 const route = useRoute()
 const publicTagFilter = computed(() => {

@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import type { HomeIdentity } from '~~/shared/types/home-identity'
 import type { HomePostSectionsContent } from '~~/shared/types/home-post-sections'
 import type { AboutPageContent, RecommendationsContent } from '~~/shared/types/public-page-content'
-import { DEFAULT_SITE_BRAND_NAME } from '~~/shared/types/site-settings'
+import { resolveSiteProfile } from '~~/shared/site-profiles'
 
 export type SocialLink = {
   platform: string
@@ -21,12 +21,14 @@ export type PublicSiteSettings = {
   aboutPageContent?: AboutPageContent
 }
 
-const defaultSiteSettings = (): PublicSiteSettings => ({
-  socials: [],
-  siteBrandName: DEFAULT_SITE_BRAND_NAME,
-})
-
 export default async function useSiteSettings() {
+  const profile = resolveSiteProfile(useRuntimeConfig().public.siteProfile)
+  const defaultSiteSettings = (): PublicSiteSettings => ({
+    socials: [],
+    siteBrandName: profile.brandName,
+    homeIdentity: profile.homeIdentity,
+    ...(profile.id === 'journal' ? { aboutPageContent: profile.about, recommendationsContent: profile.recommendations } : {}),
+  })
   const { data: settings, refresh, error: requestError } = await useFetch<PublicSiteSettings>('/api/site-settings', {
     key: 'public-site-settings',
     default: defaultSiteSettings,

@@ -1,5 +1,5 @@
 <template>
-  <section ref="section" class="home-featured-posts animate-entrance" :aria-label="sectionConfig.title[$getLocale() === 'en' ? 'en' : 'fr']">
+  <section v-if="canShowSampleContent || posts.length || (props.isAdmin && props.isEditMode)" ref="section" class="home-featured-posts animate-entrance" :aria-label="sectionConfig.title[$getLocale() === 'en' ? 'en' : 'fr']">
     <div class="home-featured-heading">
       <HomeSectionHeading
         :to="localizedPath('/posts', $getLocale())"
@@ -51,6 +51,8 @@ import { DEFAULT_HOME_POST_SECTIONS, type HomePostSectionsContent } from '~~/sha
 import { filterHomePosts } from '~/utils/homePostSectionFilters'
 import useSiteSettings from '~/composables/useSiteSettings'
 
+const canShowSampleContent = useRuntimeConfig().public.siteProfile !== 'journal'
+
 const props = withDefaults(defineProps<{ isAdmin?: boolean; isEditMode?: boolean }>(), { isAdmin: false, isEditMode: false })
 
 const { $ts, $getLocale } = useI18n()
@@ -84,6 +86,7 @@ const posts = computed(() => {
     }))
   }
 
+  if (!canShowSampleContent) return []
   const locale = $getLocale() === 'fr' ? 'fr' : 'en'
   return PRESENTATION_POSTS.filter(post => !post.isProject).slice(0, 3).map(post => ({
     slug: post.slug,

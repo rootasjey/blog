@@ -51,6 +51,7 @@
             {{ $ts('nav.recommendations') }}
           </NuxtLink>
           <NuxtLink
+            v-if="showCorpinotSections"
             :to="localizedPath('/donate', $getLocale())"
             class="block py-3 px-4 text-base hover:bg-gray-50 dark:hover:bg-gray-800 rounded transition-colors"
             @click="closeMobileMenu"
@@ -77,6 +78,7 @@
             {{ $ts('common.signup') }}
           </NuxtLink>
           <NuxtLink
+            v-if="showCorpinotSections"
             :to="localizedPath('/subscribe', $getLocale())"
             class="block py-3 px-4 text-base hover:bg-gray-50 dark:hover:bg-gray-800 rounded transition-colors"
             @click="closeMobileMenu"
@@ -84,6 +86,7 @@
             {{ $ts('common.subscribe') }}
           </NuxtLink>
           <NuxtLink
+            v-if="showCorpinotSections"
             :to="localizedPath('/membership', $getLocale())"
             class="block py-3 px-4 text-base hover:bg-gray-50 dark:hover:bg-gray-800 rounded transition-colors"
             @click="closeMobileMenu"
@@ -239,7 +242,7 @@
             <NuxtLink :to="localizedPath('/posts', $getLocale())" class="site-interactive-hover font-600">
               {{ $ts('nav.posts') }}
             </NuxtLink>
-            <NuxtLink :to="localizedPath('/projects', $getLocale())" class="site-interactive-hover font-600">
+            <NuxtLink v-if="showCorpinotSections" :to="localizedPath('/projects', $getLocale())" class="site-interactive-hover font-600">
               {{ $ts('nav.projects') }}
             </NuxtLink>
             <div
@@ -264,7 +267,7 @@
                 <NuxtLink :to="localizedPath('/about', $getLocale())">{{ $ts('nav.about') }}</NuxtLink>
                 <NuxtLink :to="localizedPath('/tags', $getLocale())">{{ $ts('nav.tags') }}</NuxtLink>
                 <NuxtLink :to="localizedPath('/recommendations', $getLocale())">{{ $ts('nav.recommendations') }}</NuxtLink>
-                <NuxtLink :to="localizedPath('/donate', $getLocale())">{{ $ts('nav.donate') }}</NuxtLink>
+                <NuxtLink v-if="showCorpinotSections" :to="localizedPath('/donate', $getLocale())">{{ $ts('nav.donate') }}</NuxtLink>
                 <NuxtLink :to="localizedPath('/authors', $getLocale())">{{ $ts('nav.authors') }}</NuxtLink>
                 <NuxtLink :to="localizedPath('/credits', $getLocale())">{{ $ts('footer.credits') }}</NuxtLink>
               </nav>
@@ -384,6 +387,7 @@ type ThemePreference = 'light' | 'dark' | 'system'
 type ThemeMenuScope = 'desktop' | 'mobile'
 
 const { user, loggedIn, fetch: refreshSession, clear: clearSession } = useUserSession()
+const showCorpinotSections = useRuntimeConfig().public.siteProfile !== 'journal'
 const router = useRouter()
 const { settings: publicSiteSettings, socials: siteSocials, updateSiteBrandName } = await useSiteSettings()
 const siteBrandName = computed(() => publicSiteSettings.value.siteBrandName || DEFAULT_SITE_BRAND_NAME)

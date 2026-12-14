@@ -1,16 +1,18 @@
+import { resolveSiteProfile } from '~~/shared/site-profiles'
 import type { Post } from '~~/shared/types/post'
 
 export function useJsonld() {
   const config = useRuntimeConfig()
   const siteUrl = config.public.siteUrl
+  const profile = resolveSiteProfile(config.public.siteProfile)
 
   function website() {
     return {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Corpinot',
+      name: profile.siteName,
       url: siteUrl,
-      description: 'Personal thoughts shared openly on Corpinot',
+      description: profile.description,
     }
   }
 
@@ -20,7 +22,7 @@ export function useJsonld() {
       ? `${siteUrl}${rawSrc.startsWith('/') ? '' : '/'}${rawSrc}`
       : `${siteUrl}/og/post/${post.slug}.png`
 
-    const authorName = (post.user as { name?: string } | undefined)?.name || 'Corpinot'
+    const authorName = (post.user as { name?: string } | undefined)?.name || profile.siteName
 
     return {
       '@context': 'https://schema.org',

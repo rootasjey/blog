@@ -65,7 +65,7 @@
       </section>
     </div>
 
-    <NewsletterSubscription />
+    <NewsletterSubscription v-if="config.public.siteProfile !== 'journal'" />
   </main>
 </template>
 

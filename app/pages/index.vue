@@ -6,6 +6,7 @@
         v-if="mobileIndex && isMobile"
         :is="mobileIndex"
         :identity="homeIdentity"
+        :show-corpinot-sections="profile.id === 'corpinot'"
         :is-admin="isAdmin"
         :is-edit-mode="isContentEditMode"
         @saved="saveIdentity"
@@ -24,38 +25,40 @@
         <img class="site-intro-mark" :src="homeIdentity.avatar" :alt="localizedIdentity.name" width="100" height="100">
         <h1>{{ localizedIdentity.name }}</h1>
         <StaticRichText class="site-intro-copy" :content="localizedIdentity.description" />
-        <a class="site-interactive-hover site-outline-action site-intro-subscribe" href="#newsletter">{{ $ts('common.subscribe') }}</a>
+        <a v-if="profile.id === 'corpinot'" class="site-interactive-hover site-outline-action site-intro-subscribe" href="#newsletter">{{ $ts('common.subscribe') }}</a>
       </section>
       <div class="animate-entrance"><FeaturedPostsGrid :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
       <div class="animate-entrance"><TrendingTagsCarousel :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
       <div class="animate-entrance"><RecentPostsGrid :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
-      <div class="animate-entrance"><NewsletterSubscription /></div>
-      <div class="animate-entrance"><ProjectsCarousel /></div>
-      <div class="animate-entrance"><HomeRecommendations editable :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
+      <div v-if="profile.id === 'corpinot'" class="animate-entrance"><NewsletterSubscription /></div>
+      <div v-if="profile.id === 'corpinot'" class="animate-entrance"><ProjectsCarousel /></div>
+      <div v-if="profile.id === 'corpinot' || settingsData.recommendationsContent?.items.length || isContentEditMode" class="animate-entrance"><HomeRecommendations editable :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
-import { DEFAULT_HOME_IDENTITY, type HomeIdentity } from '~~/shared/types/home-identity'
+import type { HomeIdentity } from '~~/shared/types/home-identity'
+import { resolveSiteProfile } from '~~/shared/site-profiles'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getPublicTagEditId, PUBLIC_PAGE_EDIT_REQUEST_EVENT, type PublicPageEditTarget } from '~/utils/publicPageEditRequests'
 import useSiteSettings from '~/composables/useSiteSettings'
 
 const isMobile = useIsMobile()
 const config = useRuntimeConfig()
+const profile = resolveSiteProfile(config.public.siteProfile)
 
 const mobileIndex = computed(() => {
   if (!import.meta.client) return null
   return defineAsyncComponent(() => import('~~/app/components/MobileIndex.vue'))
 })
 
-const ogImageUrl = `${config.public.siteUrl}/og/home/default.png`
+const ogImageUrl = profile.id === 'journal' ? undefined : `${config.public.siteUrl}/og/home/default.png`
 
 const { $ts, $getLocale } = useI18n()
 const { settings: settingsData, updateSettings } = await useSiteSettings()
-const homeIdentity = computed(() => settingsData.value?.homeIdentity || DEFAULT_HOME_IDENTITY)
+const homeIdentity = computed(() => settingsData.value?.homeIdentity || profile.homeIdentity)
 const localizedIdentity = computed(() => homeIdentity.value[$getLocale() === 'en' ? 'en' : 'fr'])
 const { user, loggedIn } = useUserSession()
 const isAdmin = computed(() => !!(loggedIn.value && user.value?.role === 'admin'))
@@ -86,10 +89,10 @@ function saveIdentity(identity: HomeIdentity) {
 const { website } = useJsonld()
 
 useSeoMeta({
-  title: $ts('pages.home.title'),
-  description: $ts('pages.home.description'),
-  ogTitle: $ts('pages.home.ogTitle'),
-  ogDescription: $ts('pages.home.ogDescription'),
+  title: profile.id === 'journal' ? profile.title : $ts('pages.home.title'),
+  description: profile.id === 'journal' ? profile.description : $ts('pages.home.description'),
+  ogTitle: profile.id === 'journal' ? profile.title : $ts('pages.home.ogTitle'),
+  ogDescription: profile.id === 'journal' ? profile.description : $ts('pages.home.ogDescription'),
   ogImage: ogImageUrl,
   ogUrl: config.public.siteUrl,
   twitterCard: 'summary_large_image',
