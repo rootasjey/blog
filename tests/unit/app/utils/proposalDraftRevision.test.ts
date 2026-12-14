@@ -28,14 +28,30 @@ describe('runProposalDecisionAfterSave', () => {
   it('waits for the pending article save before submitting a decision', async () => {
     let finishSave!: (saved: boolean) => void
     const save = new Promise<boolean>((resolve) => { finishSave = resolve })
+    let finishDecision!: () => void
+    const pendingDecision = new Promise<void>((resolve) => { finishDecision = resolve })
+    let markDecisionStarted!: () => void
+    const decisionStarted = new Promise<void>((resolve) => { markDecisionStarted = resolve })
+    let editorLocked = false
     let decisionSubmitted = false
-    const decision = async () => { decisionSubmitted = true }
+    const decision = async () => { decisionSubmitted = true; markDecisionStarted(); await pendingDecision }
 
-    const result = runProposalDecisionAfterSave(() => save, decision)
+    const result = runProposalDecisionAfterSave(
+      async () => { editorLocked = true; return save },
+      decision,
+      () => true,
+      () => { editorLocked = false },
+    )
     expect(decisionSubmitted).toBe(false)
+    expect(editorLocked).toBe(true)
     finishSave(true)
-    await expect(result).resolves.toBe(true)
+    await decisionStarted
     expect(decisionSubmitted).toBe(true)
+    expect(editorLocked).toBe(true)
+    finishDecision()
+    await expect(result).resolves.toBe('submitted')
+    expect(decisionSubmitted).toBe(true)
+    expect(editorLocked).toBe(false)
   })
 
   it('does not submit a decision if saving the article fails', async () => {
@@ -45,7 +61,21 @@ describe('runProposalDecisionAfterSave', () => {
       async () => { decisionSubmitted = true },
     )
 
-    expect(result).toBe(false)
+    expect(result).toBe('save-failed')
+    expect(decisionSubmitted).toBe(false)
+  })
+
+  it('keeps an unfinished proposal draft by blocking an approval', async () => {
+    let saveCalled = false
+    let decisionSubmitted = false
+    const result = await runProposalDecisionAfterSave(
+      async () => { saveCalled = true; return true },
+      async () => { decisionSubmitted = true },
+      () => false,
+    )
+
+    expect(result).toBe('blocked')
+    expect(saveCalled).toBe(false)
     expect(decisionSubmitted).toBe(false)
   })
 })

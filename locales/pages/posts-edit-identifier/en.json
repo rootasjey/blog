@@ -65,6 +65,8 @@
       "proposalKeepDraft": "Keep draft and use current revision",
       "proposalResetDraft": "Start from current article",
       "proposalSaveBeforeDecisionFailed": "The article could not be saved. The decision was not submitted.",
+      "proposalDraftMustBeResolved": "Submit or discard this draft before approving another proposal.",
+      "proposalDiscardDraft": "Discard draft",
       "proposalSummary": "Summary",
       "proposalSummaryPlaceholder": "What should change?",
       "proposalSubmit": "Submit proposal",

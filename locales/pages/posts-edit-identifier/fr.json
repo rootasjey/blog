@@ -65,6 +65,8 @@
       "proposalKeepDraft": "Conserver le brouillon et utiliser la révision actuelle",
       "proposalResetDraft": "Repartir de l’article actuel",
       "proposalSaveBeforeDecisionFailed": "La sauvegarde de l’article a échoué. La décision n’a pas été envoyée.",
+      "proposalDraftMustBeResolved": "Envoyez ou abandonnez ce brouillon avant d’approuver une autre proposition.",
+      "proposalDiscardDraft": "Abandonner le brouillon",
       "proposalSummary": "Résumé",
       "proposalSummaryPlaceholder": "Que faut-il modifier ?",
       "proposalSubmit": "Envoyer la proposition",

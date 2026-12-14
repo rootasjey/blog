@@ -1,8 +1,15 @@
 export async function runProposalDecisionAfterSave(
-  saveArticle: () => Promise<boolean>,
+  prepareDecision: () => Promise<boolean>,
   submitDecision: () => Promise<void>,
-) {
-  if (!await saveArticle()) return false
-  await submitDecision()
-  return true
+  canSubmit: () => boolean = () => true,
+  finishDecision: () => void = () => {},
+): Promise<'blocked' | 'save-failed' | 'submitted'> {
+  if (!canSubmit()) return 'blocked'
+  try {
+    if (!await prepareDecision()) return 'save-failed'
+    await submitDecision()
+    return 'submitted'
+  } finally {
+    finishDecision()
+  }
 }

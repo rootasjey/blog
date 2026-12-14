@@ -6,7 +6,7 @@
     <!-- Floating action bar -->
     <PostEditorToolbar
       v-if="canEdit"
-      :disabled="isRestoringRevision"
+      :disabled="isRestoringRevision || proposalDecisionInProgress"
       :status="status"
       :language-options="languageOptions"
       :post-language="postLanguage"
@@ -77,10 +77,10 @@
           <PostContent
             v-if="canEdit"
             :content="articleContent"
-            :editable="!isRestoringRevision"
+            :editable="!isRestoringRevision && !proposalDecisionInProgress"
             keep-editor-mounted
-            :ai-enabled="aiEnabled && !isRestoringRevision"
-            :ai-loading="aiLoading || isRestoringRevision"
+            :ai-enabled="aiEnabled && !isRestoringRevision && !proposalDecisionInProgress"
+            :ai-loading="aiLoading || isRestoringRevision || proposalDecisionInProgress"
             :on-ai-command="startAI"
             :on-configure-models="openAiProviderDialog"
             @update:content="onEditorUpdate"
@@ -110,7 +110,8 @@
             :base-revision="post.contentRevision ?? 0"
             :can-submit="Boolean(post.canPropose)"
             :can-decide="Boolean(post.canDecideProposals)"
-            :before-decision="flushArticleSave"
+            :before-decision="prepareProposalDecision"
+            :after-decision="finishProposalDecision"
           />
         </div>
       </div>
@@ -254,6 +255,7 @@ const savingMetadata = ref(false)
 const metadataReady = ref(false)
 const metadataDirty = ref(false)
 const articleDirty = ref(false)
+const proposalDecisionInProgress = ref(false)
 const metadataSaveFailed = ref(false)
 const articleSaveFailed = ref(false)
 const autosaveFailed = computed(() => metadataSaveFailed.value || articleSaveFailed.value)
@@ -352,6 +354,15 @@ async function flushArticleSave() {
   return saveArticle(articleContent.value)
 }
 
+async function prepareProposalDecision() {
+  proposalDecisionInProgress.value = true
+  return flushArticleSave()
+}
+
+function finishProposalDecision() {
+  proposalDecisionInProgress.value = false
+}
+
 async function onRevisionRestored() {
   if (!await fetchPost()) return false
   return true
@@ -359,6 +370,7 @@ async function onRevisionRestored() {
 
 async function prepareRevisionRestore() {
   if (!post.value) return null
+  if (proposalDecisionInProgress.value) return null
   if (aiSession.value || aiLoading.value) await cancelAI()
   if (articleDirty.value && !(await flushArticleSave())) return null
   return post.value.contentRevision ?? 0
@@ -938,7 +950,7 @@ watch(name, (newName) => {
 })
 
 const onEditorUpdate = (json: object) => {
-  if (isRestoringRevision.value) return
+  if (isRestoringRevision.value || proposalDecisionInProgress.value) return
   articleContent.value = json
   if (aiStatus.value === 'streaming') return
   articleDirty.value = true

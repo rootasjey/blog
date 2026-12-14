@@ -49,6 +49,10 @@
         <button type="button" class="post-proposal-rebase" @click="rebaseDraft">{{ $ts('pages.postEditor.proposalKeepDraft') }}</button>
         <button type="button" class="post-proposal-rebase" @click="resetDraft">{{ $ts('pages.postEditor.proposalResetDraft') }}</button>
       </p>
+      <p v-if="!draftConflict && hasDraftChanges" class="post-proposals-message">
+        {{ $ts('pages.postEditor.proposalDraftMustBeResolved') }}
+        <button type="button" class="post-proposal-rebase" @click="resetDraft">{{ $ts('pages.postEditor.proposalDiscardDraft') }}</button>
+      </p>
       <label>
         <span>{{ $ts('pages.postEditor.proposalSummary') }}</span>
         <input v-model="summary" maxlength="500" type="text" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
@@ -64,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PostContent from '~/components/PostContent.vue'
 import { runProposalDecisionAfterSave } from '~/utils/proposalDecision'
 import { reconcileProposalDraftRevision } from '~/utils/proposalDraftRevision'
@@ -88,10 +92,12 @@ const props = defineProps<{
   canSubmit: boolean
   canDecide: boolean
   beforeDecision?: () => Promise<boolean>
+  afterDecision?: () => void
 }>()
 
 const items = ref<Proposal[]>([])
 const draftArticle = ref<Record<string, unknown>>(cloneArticle(props.currentArticle))
+const draftBaseline = ref(cloneArticle(props.currentArticle))
 const draftBaseRevision = ref(props.baseRevision)
 const draftConflict = ref(false)
 const summary = ref('')
@@ -100,6 +106,8 @@ const submitting = ref(false)
 const decidingId = ref<number | null>(null)
 const error = ref('')
 const success = ref('')
+const hasDraftChanges = computed(() => summary.value.trim().length > 0
+  || JSON.stringify(draftArticle.value) !== JSON.stringify(draftBaseline.value))
 
 watch(() => props.baseRevision, (revision) => {
   const next = reconcileProposalDraftRevision(
@@ -119,6 +127,8 @@ function rebaseDraft() {
 
 function resetDraft() {
   draftArticle.value = cloneArticle(props.currentArticle)
+  draftBaseline.value = cloneArticle(props.currentArticle)
+  summary.value = ''
   rebaseDraft()
 }
 
@@ -171,15 +181,23 @@ async function decide(proposal: Proposal, action: 'approve' | 'reject') {
   try {
     const proceeded = await runProposalDecisionAfterSave(
       () => props.beforeDecision?.() ?? Promise.resolve(true),
-      async () => { await $fetch<any>(`/api/posts/${encodeURIComponent(props.identifier)}/proposals/${proposal.id}/${action}`, { method: 'POST' }) },
+      async () => {
+        await $fetch<any>(`/api/posts/${encodeURIComponent(props.identifier)}/proposals/${proposal.id}/${action}`, { method: 'POST' })
+        success.value = action === 'approve' ? $ts('pages.postEditor.proposalApproved') : $ts('pages.postEditor.proposalRejected')
+        await loadProposals()
+        if (action === 'approve') window.location.reload()
+      },
+      () => action !== 'approve' || !hasDraftChanges.value,
+      () => props.afterDecision?.(),
     )
-    if (!proceeded) {
+    if (proceeded === 'blocked') {
+      error.value = $ts('pages.postEditor.proposalDraftMustBeResolved')
+      return
+    }
+    if (proceeded === 'save-failed') {
       error.value = $ts('pages.postEditor.proposalSaveBeforeDecisionFailed')
       return
     }
-    success.value = action === 'approve' ? $ts('pages.postEditor.proposalApproved') : $ts('pages.postEditor.proposalRejected')
-    await loadProposals()
-    if (action === 'approve') window.location.reload()
   } catch (cause: any) {
     error.value = cause?.data?.statusMessage || cause?.data?.message || $ts('pages.postEditor.proposalDecisionFailed')
     await loadProposals(true)
