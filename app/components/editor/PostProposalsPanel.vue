@@ -66,6 +66,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import PostContent from '~/components/PostContent.vue'
+import { runProposalDecisionAfterSave } from '~/utils/proposalDecision'
 import { reconcileProposalDraftRevision } from '~/utils/proposalDraftRevision'
 const { $ts } = useNuxtApp()
 
@@ -168,11 +169,14 @@ async function decide(proposal: Proposal, action: 'approve' | 'reject') {
   error.value = ''
   success.value = ''
   try {
-    if (props.beforeDecision && !await props.beforeDecision()) {
+    const proceeded = await runProposalDecisionAfterSave(
+      () => props.beforeDecision?.() ?? Promise.resolve(true),
+      async () => { await $fetch<any>(`/api/posts/${encodeURIComponent(props.identifier)}/proposals/${proposal.id}/${action}`, { method: 'POST' }) },
+    )
+    if (!proceeded) {
       error.value = $ts('pages.postEditor.proposalSaveBeforeDecisionFailed')
       return
     }
-    await $fetch(`/api/posts/${encodeURIComponent(props.identifier)}/proposals/${proposal.id}/${action}`, { method: 'POST' })
     success.value = action === 'approve' ? $ts('pages.postEditor.proposalApproved') : $ts('pages.postEditor.proposalRejected')
     await loadProposals()
     if (action === 'approve') window.location.reload()
