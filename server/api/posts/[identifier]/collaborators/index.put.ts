@@ -7,6 +7,7 @@ const bodySchema = z.object({
   userId: z.number().int().positive(),
   canEdit: z.boolean(),
   canPublish: z.boolean().default(false),
+  canPropose: z.boolean().default(false),
 }).strict().refine(value => !value.canPublish || value.canEdit)
 
 export default defineEventHandler(async (event) => {
@@ -33,6 +34,7 @@ export default defineEventHandler(async (event) => {
   const grantsNewPermission = !existing
     || (!existing.can_edit && body.canEdit)
     || (!existing.can_publish && body.canPublish)
+    || (!existing.can_propose && body.canPropose)
   if (grantsNewPermission && !collaborator.email_verified) {
     throw createError({ statusCode: 409, statusMessage: 'Email address must be verified before granting collaboration access' })
   }
@@ -44,6 +46,7 @@ export default defineEventHandler(async (event) => {
       eq(schema.post_collaborators.user_id, collaborator.id),
       eq(schema.post_collaborators.can_edit, existing.can_edit),
       eq(schema.post_collaborators.can_publish, existing.can_publish),
+      eq(schema.post_collaborators.can_propose, existing.can_propose),
     ]
     if (grantsNewPermission) {
       conditions.push(sql`EXISTS (
@@ -53,7 +56,7 @@ export default defineEventHandler(async (event) => {
       )` as any)
     }
     const result = await db.update(schema.post_collaborators)
-      .set({ can_edit: body.canEdit, can_publish: body.canPublish, updated_at: updatedAt })
+      .set({ can_edit: body.canEdit, can_publish: body.canPublish, can_propose: body.canPropose, updated_at: updatedAt })
       .where(and(...conditions))
       .run()
     const changes = Number((result as any)?.meta?.changes ?? (result as any)?.rowsAffected ?? (result as any)?.changes ?? 0)
@@ -61,8 +64,8 @@ export default defineEventHandler(async (event) => {
   } else {
     const result = await db.run(sql`
       INSERT INTO ${schema.post_collaborators}
-        (post_id, user_id, invited_by, can_edit, can_publish, updated_at)
-      SELECT ${post.id}, ${collaborator.id}, ${session.user.id}, ${body.canEdit ? 1 : 0}, ${body.canPublish ? 1 : 0}, ${updatedAt}
+        (post_id, user_id, invited_by, can_edit, can_publish, can_propose, updated_at)
+      SELECT ${post.id}, ${collaborator.id}, ${session.user.id}, ${body.canEdit ? 1 : 0}, ${body.canPublish ? 1 : 0}, ${body.canPropose ? 1 : 0}, ${updatedAt}
       FROM ${schema.users}
       WHERE ${schema.users.id} = ${collaborator.id}
         AND ${schema.users.email_verified} = 1
@@ -72,5 +75,5 @@ export default defineEventHandler(async (event) => {
     if (!changes) throw createError({ statusCode: 409, statusMessage: 'Email verification is required or collaborator was assigned concurrently' })
   }
 
-  return { success: true, userId: collaborator.id, canEdit: body.canEdit, canPublish: body.canPublish }
+  return { success: true, userId: collaborator.id, canEdit: body.canEdit, canPublish: body.canPublish, canPropose: body.canPropose }
 })

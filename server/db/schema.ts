@@ -101,6 +101,7 @@ export const post_collaborators = sqliteTable('post_collaborators', {
   invited_by: integer('invited_by').notNull().references(() => users.id),
   can_edit: integer('can_edit', { mode: 'boolean' }).notNull().default(true),
   can_publish: integer('can_publish', { mode: 'boolean' }).notNull().default(false),
+  can_propose: integer('can_propose', { mode: 'boolean' }).notNull().default(false),
   created_at: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
   updated_at: text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [primaryKey({ columns: [table.post_id, table.user_id] })])
@@ -193,6 +194,22 @@ export const post_revisions = sqliteTable('post_revisions', {
   created_by: integer('created_by').notNull().references(() => users.id),
   created_at: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [index('idx_post_revisions_created_at').on(table.created_at)])
+
+export const post_proposals = sqliteTable('post_proposals', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  post_id: integer('post_id').notNull().references(() => posts.id, { onDelete: 'cascade' }),
+  base_revision: integer('base_revision').notNull(),
+  article: text('article').notNull(),
+  summary: text('summary').notNull().default(''),
+  status: text('status').notNull().default('pending'),
+  submitter_user_id: integer('submitter_user_id').notNull().references(() => users.id),
+  submitter_name: text('submitter_name').notNull(),
+  api_key_id: integer('api_key_id').references(() => api_keys.id),
+  api_key_name: text('api_key_name'),
+  decided_by: integer('decided_by').references(() => users.id),
+  decided_at: text('decided_at'),
+  created_at: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [index('idx_post_proposals_post_status').on(table.post_id, table.status, table.created_at)])
 
 export const post_media_gc = sqliteTable('post_media_gc', {
   id: integer('id').primaryKey({ autoIncrement: true }),

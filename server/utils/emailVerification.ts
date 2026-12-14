@@ -14,8 +14,10 @@ async function hashToken(token: string) {
 
 function emailFrom(event: any): string {
   const config = useRuntimeConfig(event) as any
-  const binding = (globalThis as any).__env__?.EMAIL_FROM ?? (globalThis as any).EMAIL_FROM
-  return String(config.emailFrom || binding || process.env?.EMAIL_FROM || '').trim()
+  const workerValue = (globalThis as any).__env__?.EMAIL_FROM ?? (globalThis as any).EMAIL_FROM
+  return [workerValue, process.env?.EMAIL_FROM, config.emailFrom]
+    .map(value => String(value ?? '').trim())
+    .find(Boolean) ?? ''
 }
 
 function escapeHtml(value: string) {

@@ -1,0 +1,12 @@
+{
+  "pages": {
+    "admin": {
+      "heading": "Admin",
+      "description": "Manage existing editorial content.",
+      "posts": "Posts",
+      "postsDescription": "Browse and manage posts.",
+      "tags": "Tags",
+      "tagsDescription": "Browse and manage tags."
+    }
+  }
+}
