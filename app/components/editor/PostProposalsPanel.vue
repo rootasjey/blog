@@ -44,6 +44,11 @@
     <form v-if="canSubmit" class="post-proposal-compose" @submit.prevent="submitProposal">
       <h3>{{ $ts('pages.postEditor.proposalCompose') }}</h3>
       <p>{{ $ts('pages.postEditor.proposalComposeHelp') }}</p>
+      <p v-if="draftConflict" class="post-proposals-message is-error" role="alert">
+        {{ $ts('pages.postEditor.proposalDraftConflict', { revision: draftBaseRevision, currentRevision: baseRevision }) }}
+        <button type="button" class="post-proposal-rebase" @click="rebaseDraft">{{ $ts('pages.postEditor.proposalKeepDraft') }}</button>
+        <button type="button" class="post-proposal-rebase" @click="resetDraft">{{ $ts('pages.postEditor.proposalResetDraft') }}</button>
+      </p>
       <label>
         <span>{{ $ts('pages.postEditor.proposalSummary') }}</span>
         <input v-model="summary" maxlength="500" type="text" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
@@ -51,7 +56,7 @@
       <div class="post-proposal-draft-editor">
         <PostContent :content="draftArticle" editable @update:content="draftArticle = $event as Record<string, unknown>" />
       </div>
-      <button type="submit" class="post-proposal-approve" :disabled="submitting">
+      <button type="submit" class="post-proposal-approve" :disabled="submitting || draftConflict">
         {{ submitting ? $ts('pages.postEditor.proposalSubmitting') : $ts('pages.postEditor.proposalSubmit') }}
       </button>
     </form>
@@ -61,6 +66,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import PostContent from '~/components/PostContent.vue'
+import { reconcileProposalDraftRevision } from '~/utils/proposalDraftRevision'
 const { $ts } = useNuxtApp()
 
 type Proposal = {
@@ -80,10 +86,13 @@ const props = defineProps<{
   baseRevision: number
   canSubmit: boolean
   canDecide: boolean
+  beforeDecision?: () => Promise<boolean>
 }>()
 
 const items = ref<Proposal[]>([])
 const draftArticle = ref<Record<string, unknown>>(cloneArticle(props.currentArticle))
+const draftBaseRevision = ref(props.baseRevision)
+const draftConflict = ref(false)
 const summary = ref('')
 const loading = ref(false)
 const submitting = ref(false)
@@ -91,7 +100,26 @@ const decidingId = ref<number | null>(null)
 const error = ref('')
 const success = ref('')
 
-watch(() => [props.currentArticle, props.baseRevision] as const, ([article]) => { draftArticle.value = cloneArticle(article) }, { deep: true })
+watch(() => props.baseRevision, (revision) => {
+  const next = reconcileProposalDraftRevision(
+    draftArticle.value,
+    props.currentArticle,
+    draftBaseRevision.value,
+    revision,
+  )
+  draftBaseRevision.value = next.baseRevision
+  draftConflict.value = next.conflict
+})
+
+function rebaseDraft() {
+  draftBaseRevision.value = props.baseRevision
+  draftConflict.value = false
+}
+
+function resetDraft() {
+  draftArticle.value = cloneArticle(props.currentArticle)
+  rebaseDraft()
+}
 
 function cloneArticle(article: Record<string, unknown>) {
   return JSON.parse(JSON.stringify(article)) as Record<string, unknown>
@@ -122,11 +150,11 @@ async function submitProposal() {
   try {
     await $fetch(`/api/posts/${encodeURIComponent(props.identifier)}/proposals`, {
       method: 'POST',
-      body: { article: draftArticle.value, baseRevision: props.baseRevision, summary: summary.value },
+      body: { article: draftArticle.value, baseRevision: draftBaseRevision.value, summary: summary.value },
     })
     success.value = $ts('pages.postEditor.proposalSubmitted')
     summary.value = ''
-    draftArticle.value = cloneArticle(props.currentArticle)
+    resetDraft()
     await loadProposals()
   } catch (cause: any) {
     error.value = cause?.data?.statusMessage || cause?.data?.message || $ts('pages.postEditor.proposalSubmitFailed')
@@ -140,6 +168,10 @@ async function decide(proposal: Proposal, action: 'approve' | 'reject') {
   error.value = ''
   success.value = ''
   try {
+    if (props.beforeDecision && !await props.beforeDecision()) {
+      error.value = $ts('pages.postEditor.proposalSaveBeforeDecisionFailed')
+      return
+    }
     await $fetch(`/api/posts/${encodeURIComponent(props.identifier)}/proposals/${proposal.id}/${action}`, { method: 'POST' })
     success.value = action === 'approve' ? $ts('pages.postEditor.proposalApproved') : $ts('pages.postEditor.proposalRejected')
     await loadProposals()
@@ -161,7 +193,7 @@ onMounted(loadProposals)
 .post-proposals-heading-row h2 { margin: 0; color: var(--site-color-heading); font-size: 1.25rem; font-weight: 600; }
 .post-proposals-heading-row p, .post-proposal-header p, .post-proposal-compose p { margin: 6px 0 0; color: var(--site-color-muted); font-size: .9rem; }
 .post-proposals-refresh, .post-proposal-actions button, .post-proposal-compose button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--site-color-border); border-radius: var(--site-radius-control); background: var(--site-color-background); color: var(--site-color-text); font: inherit; cursor: pointer; }
-.post-proposals-refresh:focus-visible, .post-proposal-actions button:focus-visible, .post-proposal-compose button:focus-visible, .post-proposal-compose input:focus-visible { outline: 2px solid var(--site-color-accent); outline-offset: 2px; }
+.post-proposals-refresh:focus-visible, .post-proposal-actions button:focus-visible, .post-proposal-compose button:focus-visible, .post-proposal-compose input:focus-visible, .post-proposal-rebase:focus-visible { outline: 2px solid var(--site-color-accent); outline-offset: 2px; }
 .post-proposal { padding-block: 22px; border-bottom: 1px solid var(--site-color-border); }
 .post-proposal-header strong { color: var(--site-color-heading); }
 .post-proposal-status { flex: 0 0 auto; padding: 4px 9px; border-radius: var(--site-radius-pill); background: var(--site-color-hover-background); font-size: .8rem; }
@@ -177,6 +209,7 @@ onMounted(loadProposals)
 .post-proposal-compose input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--site-color-border); border-radius: var(--site-radius-control); background: var(--site-color-background); color: var(--site-color-text); font: inherit; }
 .post-proposal-draft-editor { min-height: 220px; margin-block: 12px 16px; padding: 16px; border: 1px solid var(--site-color-border); border-radius: var(--site-radius-card); }
 .post-proposals-empty, .post-proposals-message { padding-block: 14px; }
+.post-proposal-rebase { margin-inline-start: 10px; border: 0; background: none; color: var(--site-color-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .6; }
 @media (max-width: 700px) { .post-proposal-comparison { grid-template-columns: 1fr; gap: 12px; } .post-proposals-heading-row { align-items: flex-start; } }
 </style>

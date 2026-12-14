@@ -110,6 +110,7 @@
             :base-revision="post.contentRevision ?? 0"
             :can-submit="Boolean(post.canPropose)"
             :can-decide="Boolean(post.canDecideProposals)"
+            :before-decision="flushArticleSave"
           />
         </div>
       </div>
