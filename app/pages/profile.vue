@@ -2,7 +2,7 @@
   <section class="site-page site-profile min-h-screen">
     <div class="container mx-auto px-4 sm:px-6 max-w-7xl py-8 sm:py-10 md:py-14">
       <header class="site-profile-page-header animate-entrance">
-        <NuxtLink :to="localizedPath('/', $getLocale())" class="site-profile-back">
+        <NuxtLink :to="localizedPath('/settings', $getLocale())" class="site-profile-back">
           <NIcon name="i-lucide-arrow-left" aria-hidden="true" />
           <span>{{ $ts('common.back') }}</span>
         </NuxtLink>
