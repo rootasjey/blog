@@ -29,12 +29,13 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import type { ApiTag } from '~~/shared/types/tags'
 import { EXCLUDED_TAGS } from '~/utils/tagConstants'
 import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
 import { localizedTagTitle } from '~~/shared/utils/tag-localization'
 
-const canShowSampleContent = useRuntimeConfig().public.siteProfile !== 'journal'
+const canShowSampleContent = profile.features.sampleContent
 
 type TrendingTag = {
   id?: number

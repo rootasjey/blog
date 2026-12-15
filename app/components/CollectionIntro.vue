@@ -1,6 +1,6 @@
 <template>
   <section class="site-collection-intro">
-    <img class="site-collection-avatar" src="/images/presentation/jc-pp.jpg" alt="Jérémie Corpinot" width="100" height="100">
+    <img class="site-collection-avatar" :src="profile.homeIdentity.avatar" :alt="profile.homeIdentity[locale].name" width="100" height="100">
     <SlidingCopy v-if="animateCopy" :title="title" :description="plainDescription" />
     <template v-else>
       <h1>{{ title }}</h1>
@@ -10,9 +10,12 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import type { StaticRichTextValue } from '~~/shared/types/static-rich-text'
 import { staticRichTextToPlainText } from '~~/shared/types/static-rich-text'
 
+const { $getLocale } = useI18n()
+const locale = computed(() => $getLocale() === 'fr' ? 'fr' : 'en')
 const props = withDefaults(defineProps<{ title: string; description: StaticRichTextValue; animateCopy?: boolean }>(), { animateCopy: false })
 const plainDescription = computed(() => staticRichTextToPlainText(props.description))
 </script>

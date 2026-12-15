@@ -4,13 +4,14 @@
       <nav :aria-label="$ts('footer.about')">
         <NuxtLink class="site-footer-nav-link" :to="localizedPath('/about', $getLocale())">{{ $ts('footer.about') }}</NuxtLink>
         <NuxtLink class="site-footer-nav-link" :to="localizedPath('/credits', $getLocale())">{{ $ts('footer.credits') }}</NuxtLink>
-        <NuxtLink class="site-footer-nav-link" to="https://github.com/rootasjey/corpinot" external target="_blank">{{ $ts('footer.gitHubRepository') }}</NuxtLink>
+        <NuxtLink v-if="profile.footer.repository" class="site-footer-nav-link" :to="profile.footer.repository" external target="_blank">{{ $ts('footer.gitHubRepository') }}</NuxtLink>
       </nav>
 
       <div class="site-footer-copyright">
         © {{ currentYear }}
-        <NuxtLink v-if="profile.id === 'corpinot'" class="site-footer-author-link" to="https://github.com/rootasjey" external target="_blank">Jérémie CORPINOT</NuxtLink><span v-else>{{ profile.siteName }}</span> •
-        {{ profile.id === 'journal' ? 'Enéid' : $ts('nav.tagline') }}
+        <NuxtLink v-if="profile.footer.url" class="site-footer-author-link" :to="profile.footer.url" external target="_blank">{{ profile.footer.name }}</NuxtLink>
+        <span v-else>{{ profile.footer.name }}</span> •
+        {{ profile.footer.tagline ?? $ts('nav.tagline') }}
         <span class="site-footer-version">{{ $ts('footer.version') }} v{{ appVersion }}</span>
       </div>
     </div>
@@ -18,13 +19,12 @@
 </template>
 
 <script setup lang="ts">
-import { resolveSiteProfile } from '~~/shared/site-profiles'
+import profile from '#site-profile'
 import { localizedPath } from '~/utils/presentationPosts'
 
 const currentYear = new Date().getFullYear()
 const { $getLocale, $ts } = useI18n()
 const config = useRuntimeConfig()
-const profile = resolveSiteProfile(config.public.siteProfile)
 const appVersion = config.public.appVersion || '0.0.0'
 </script>
 

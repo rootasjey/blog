@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen flex flex-col font-text site-shell" :data-site-profile="siteProfile" :class="{ 'site-edit-mode-active': isContentEditMode }">
+  <div class="min-h-screen flex flex-col font-text site-shell" :data-site-profile="profile.id" :class="{ 'site-edit-mode-active': isContentEditMode }">
     <header
       class="site-banner relative z-10"
       :class="{ 'site-banner--hidden': isScrolled && isScrollingDown }"
@@ -21,8 +21,8 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getPublicPostEditIdentifier, PUBLIC_PAGE_EDIT_REQUEST_EVENT, type PublicPageEditTarget } from '~/utils/publicPageEditRequests'
+import profile from '#site-profile'
 
-const siteProfile = useRuntimeConfig().public.siteProfile
 const { user, loggedIn } = useUserSession()
 const siteEditMode = usePublicPageEditMode()
 const isAdmin = computed(() => !!(loggedIn.value && user.value?.role === 'admin'))

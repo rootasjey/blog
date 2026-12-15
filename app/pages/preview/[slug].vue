@@ -66,8 +66,11 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { createError } from 'h3'
 import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
+
+definePageMeta({ validate: () => profile.features.sampleContent })
 
 const route = useRoute()
 const { $getLocale, $ts } = useI18n()

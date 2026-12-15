@@ -6,9 +6,9 @@
       <p>{{ displayedContent.mainTitle }}</p>
     </header>
 
-    <figure class="site-about-cover">
+    <figure v-if="profile.aboutCover" class="site-about-cover">
       <img
-        src="/images/corpinot-cover.jpeg"
+        :src="profile.aboutCover"
         :alt="$ts('pages.about.coverAlt')"
       />
     </figure>
@@ -21,10 +21,11 @@
           <NuxtLink class="site-editorial-link" :to="localizedPath('/posts', $getLocale())">
             {{ $ts('pages.about.browsePosts') }}
           </NuxtLink>
-          <span aria-hidden="true">·</span>
+          <span v-if="profile.footer.repository" aria-hidden="true">·</span>
           <a
             class="site-editorial-link"
-            href="https://github.com/rootasjey/corpinot"
+            v-if="profile.footer.repository"
+            :href="profile.footer.repository"
             target="_blank"
             rel="noopener"
           >
@@ -38,7 +39,7 @@
         <StaticRichText :content="displayedContent.openSourceText" />
       </section>
 
-      <section class="site-about-section site-about-faq">
+      <section v-if="displayedContent.faq.length" class="site-about-section site-about-faq">
         <h2>{{ displayedContent.faqHeading }}</h2>
 
         <NAccordion
@@ -59,19 +60,20 @@
         </NAccordion>
       </section>
 
-      <section class="site-about-section site-about-contact">
+      <section v-if="displayedContent.contactText" class="site-about-section site-about-contact">
         <h2>{{ displayedContent.contactHeading }}</h2>
         <StaticRichText :content="displayedContent.contactText" />
       </section>
     </div>
 
-    <NewsletterSubscription v-if="config.public.siteProfile !== 'journal'" />
+    <NewsletterSubscription />
   </main>
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { localizedPath } from '~/utils/presentationPosts'
-import { DEFAULT_ABOUT_PAGE_CONTENT, type AboutPageContent, type SupportedContentLocale } from '~~/shared/types/public-page-content'
+import type { AboutPageContent, SupportedContentLocale } from '~~/shared/types/public-page-content'
 import useSiteSettings from '~/composables/useSiteSettings'
 
 const { $ts, $getLocale } = useI18n()
@@ -79,7 +81,7 @@ const config = useRuntimeConfig()
 const { settings: settingsData, updateSettings } = await useSiteSettings()
 const locale = computed(() => $getLocale())
 const activeContentLocale = computed<SupportedContentLocale>(() => locale.value === 'fr' ? 'fr' : 'en')
-const aboutPageContent = computed(() => settingsData.value?.aboutPageContent || DEFAULT_ABOUT_PAGE_CONTENT)
+const aboutPageContent = computed(() => settingsData.value?.aboutPageContent || profile.about)
 const { user, loggedIn } = useUserSession()
 const isAdmin = computed(() => !!(loggedIn.value && user.value?.role === 'admin'))
 const siteEditMode = usePublicPageEditMode()
@@ -92,7 +94,7 @@ const legacyFaqKeys = [
   ['faqNewsletterLabel', 'faqNewsletterContent'],
 ] as const
 const displayedContent = computed(() => {
-  if (locale.value === 'fr' || locale.value === 'en') {
+  if (!profile.useDefaultSeo || locale.value === 'fr' || locale.value === 'en') {
     const content = aboutPageContent.value[activeContentLocale.value]
     return {
       ...content,
@@ -138,11 +140,14 @@ const accordionTriggerUna = {
   class: 'text-left text-[var(--site-color-text)] hover:bg-[var(--site-color-hover-background)] hover:text-[var(--site-color-heading)] focus-visible:outline-2 focus-visible:outline-[var(--site-color-focus-ring)] focus-visible:outline-offset-2',
 }
 
+const metaTitle = profile.useDefaultSeo ? $ts('pages.about.metaTitle') : `${displayedContent.value.heading} — ${profile.siteName}`
+const metaDescription = profile.useDefaultSeo ? $ts('pages.about.metaDescription') : profile.description
+
 useSeoMeta({
-  title: $ts('pages.about.metaTitle'),
-  ogTitle: $ts('pages.about.metaTitle'),
-  description: $ts('pages.about.metaDescription'),
-  ogDescription: $ts('pages.about.metaDescription'),
+  title: metaTitle,
+  ogTitle: metaTitle,
+  description: metaDescription,
+  ogDescription: metaDescription,
   ogUrl: `${config.public.siteUrl}/about`,
   twitterCard: 'summary_large_image',
 })

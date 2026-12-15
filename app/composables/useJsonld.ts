@@ -1,10 +1,9 @@
-import { resolveSiteProfile } from '~~/shared/site-profiles'
+import profile from '#site-profile'
 import type { Post } from '~~/shared/types/post'
 
 export function useJsonld() {
   const config = useRuntimeConfig()
   const siteUrl = config.public.siteUrl
-  const profile = resolveSiteProfile(config.public.siteProfile)
 
   function website() {
     return {

@@ -114,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import type { ApiTag } from '~~/shared/types/tags'
 import { localizedTagTitle } from '~~/shared/utils/tag-localization'
@@ -132,14 +133,14 @@ const tags = ref<ApiTag[]>(tagsData.value ?? [])
 watch(tagsData, (v) => { tags.value = v ?? [] })
 const { $ts, $getLocale } = useI18n()
 useSeoMeta({
-  title: () => `${$ts('pages.tags.heading')} - ${$ts('seo.siteName')}`,
+  title: () => `${$ts('pages.tags.heading')} - ${profile.useDefaultSeo ? $ts('seo.siteName') : profile.siteName}`,
   description: () => $ts('pages.tags.description'),
   ogTitle: () => $ts('pages.tags.heading'),
   ogDescription: () => $ts('pages.tags.description'),
-  ogImage: `${config.public.siteUrl}/og/home/default.png`,
+  ogImage: profile.useDefaultSeo ? `${config.public.siteUrl}/og/home/default.png` : undefined,
   ogUrl: () => `${config.public.siteUrl}/tags`,
   twitterCard: 'summary_large_image',
-  twitterImage: `${config.public.siteUrl}/og/home/default.png`,
+  twitterImage: profile.useDefaultSeo ? `${config.public.siteUrl}/og/home/default.png` : undefined,
 })
 
 useHead({

@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { HomeIdentity } from '~~/shared/types/home-identity'
 import { DEFAULT_HOME_POST_SECTIONS, type HomePostSectionsContent } from '~~/shared/types/home-post-sections'
-import { resolveSiteProfile } from '~~/shared/site-profiles'
+import profile from '#site-profile'
 import { isSafeStaticRichTextHref, type StaticRichTextNode } from '~~/shared/types/static-rich-text'
 import {
   type AboutPageContent,
@@ -181,7 +181,7 @@ export async function getSocials(): Promise<SocialLink[]> {
 }
 
 export async function getSiteBrandName(): Promise<string> {
-  const fallback = resolveSiteProfile(useRuntimeConfig().public.siteProfile).brandName
+  const fallback = profile.brandName
   const value = await getSettingValue<unknown>(SITE_BRAND_NAME_KEY, fallback)
   const parsed = siteBrandNameSchema.safeParse(value)
   return parsed.success ? parsed.data : fallback
@@ -197,7 +197,7 @@ export async function setSocials(socials: SocialLink[]) {
 }
 
 export async function getHomeIdentity(): Promise<HomeIdentity> {
-  const fallback = resolveSiteProfile(useRuntimeConfig().public.siteProfile).homeIdentity
+  const fallback = profile.homeIdentity
   const value = await getSettingValue<unknown>(HOME_IDENTITY_KEY, fallback)
   const parsed = homeIdentitySchema.safeParse(value)
   return parsed.success ? parsed.data : fallback
@@ -228,7 +228,7 @@ export async function setHomePostSections(content: HomePostSectionsContent) {
 }
 
 export async function getRecommendationsContent(): Promise<RecommendationsContent> {
-  const fallback = resolveSiteProfile(useRuntimeConfig().public.siteProfile).recommendations
+  const fallback = profile.recommendations
   const value = await getSettingValue<unknown>(RECOMMENDATIONS_CONTENT_KEY, fallback)
   const parsed = recommendationsContentSchema.safeParse(value)
   return parsed.success ? parsed.data as RecommendationsContent : fallback
@@ -239,7 +239,7 @@ export async function setRecommendationsContent(content: RecommendationsContent)
 }
 
 export async function getAboutPageContent(): Promise<AboutPageContent> {
-  const fallback = resolveSiteProfile(useRuntimeConfig().public.siteProfile).about
+  const fallback = profile.about
   const value = await getSettingValue<unknown>(ABOUT_PAGE_CONTENT_KEY, fallback)
   const parsed = aboutPageContentSchema.safeParse(value)
   return parsed.success ? parsed.data as AboutPageContent : fallback

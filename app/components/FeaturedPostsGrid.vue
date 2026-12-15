@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { useEventListener } from '@vueuse/core'
 import type { Post } from '~~/shared/types/post'
 import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
@@ -51,7 +52,7 @@ import { DEFAULT_HOME_POST_SECTIONS, type HomePostSectionsContent } from '~~/sha
 import { filterHomePosts } from '~/utils/homePostSectionFilters'
 import useSiteSettings from '~/composables/useSiteSettings'
 
-const canShowSampleContent = useRuntimeConfig().public.siteProfile !== 'journal'
+const canShowSampleContent = profile.features.sampleContent
 
 const props = withDefaults(defineProps<{ isAdmin?: boolean; isEditMode?: boolean }>(), { isAdmin: false, isEditMode: false })
 

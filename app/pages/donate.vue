@@ -34,8 +34,11 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { computed } from 'vue'
 import { localizedPath } from '~/utils/presentationPosts'
+
+definePageMeta({ validate: () => profile.features.donations })
 
 const { $ts, $getLocale } = useI18n()
 const locale = computed(() => $getLocale())

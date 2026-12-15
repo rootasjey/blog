@@ -1,6 +1,6 @@
 <template>
   <!-- Newsletter Subscription -->
-  <section id="newsletter" class="home-newsletter py-12 md:py-12 animate-entrance">
+  <section v-if="profile.features.newsletter" id="newsletter" class="home-newsletter py-12 md:py-12 animate-entrance">
     <div class="container mx-auto px-4 text-center">
       <h2>
         {{ $ts('components.newsletter.heading') }}
@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { computed, ref } from 'vue'
 const { $ts, $getLocale } = useI18n()
 const description = computed(() => {

@@ -4,12 +4,19 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { TAG_ICON_OPTIONS } from './shared/constants/tag-icons'
 import { isLayeredNuxtStylesheet } from './scripts/nuxt-style-injection'
-
 import { resolveSiteProfile } from './shared/site-profiles'
 
 // This profile is selected per build. The existing blog stays the default.
 const siteProfile = resolveSiteProfile(process.env.ENEID_SITE_PROFILE)
-const isJournal = siteProfile.id === 'journal'
+const siteIcons = siteProfile.icon
+  ? [{ rel: 'icon', type: 'image/svg+xml', href: siteProfile.icon }] as const
+  : [
+      { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+      { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
+      { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon-192.png' },
+      { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+    ] as const
+
 const nitroPreset = process.env.NITRO_PRESET
   || (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' ? 'node-server' : 'cloudflare_module')
 const usesCloudflarePreset = nitroPreset === 'cloudflare_module'
@@ -25,15 +32,10 @@ export default defineNuxtConfig({
         
         // Additional meta tags
         { name: 'theme-color', content: siteProfile.themeColor },
-        ...(isJournal ? [{ name: 'robots', content: 'noindex, nofollow' }] : [])
+        ...(siteProfile.noIndex ? [{ name: 'robots', content: 'noindex, nofollow' }] : [])
       ],
       link: [
-        ...(siteProfile.id === 'journal' ? [{ rel: 'icon', type: 'image/svg+xml', href: siteProfile.icon }] : [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
-        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
-        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon-192.png' },
-        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
-        ]),
+        ...siteIcons,
         { rel: 'preconnect', href: 'https://images.pexels.com' },
         { rel: 'dns-prefetch', href: 'https://images.pexels.com' },
       ]
@@ -42,6 +44,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-12-31',
   // Cloudflare's browser condition selects Jimp's empty stub; use its ESM implementation.
   alias: {
+    '#site-profile': fileURLToPath(new URL(`./sites/${siteProfile.id}.ts`, import.meta.url)),
     jimp: fileURLToPath(new URL('./node_modules/jimp/dist/esm/index.js', import.meta.url)),
   },
   devtools: { enabled: true },
@@ -128,7 +131,6 @@ export default defineNuxtConfig({
 
     // Public keys (exposed to client-side)
     public: {
-      siteProfile: siteProfile.id,
       authUrl: process.env.NUXT_AUTH_ORIGIN || 'http://localhost:3000',
       // Injected at build time; used in UI (About, header, footer)
       appVersion: computeVersion(),
