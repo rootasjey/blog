@@ -1,15 +1,13 @@
 <template>
   <main class="site-page min-h-screen px-4 py-16 sm:px-6">
     <section class="mx-auto max-w-3xl">
-      <div class="max-w-2xl">
-        <div class="flex items-start gap-3 sm:gap-4">
-          <NIcon :name="icon" class="mt-1 shrink-0 text-2xl" :class="statusTone" aria-hidden="true" />
-          <h1 class="text-2xl font-semibold sm:text-3xl">{{ title }}</h1>
-        </div>
-        <p class="mt-4 max-w-prose text-gray-600 dark:text-gray-300" role="status">{{ message }}</p>
+      <div class="mx-auto max-w-2xl text-center">
+        <NIcon :name="icon" class="mx-auto mb-4 block text-2xl" :class="statusTone" aria-hidden="true" />
+        <h1 class="text-2xl font-semibold sm:text-3xl">{{ title }}</h1>
+        <p class="mx-auto mt-4 max-w-prose text-gray-600 dark:text-gray-300" role="status">{{ message }}</p>
         <NuxtLink
           :to="localizedPath('/profile', $getLocale())"
-          class="mt-7 inline-flex rounded-lg bg-black px-5 py-3 text-sm font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black dark:bg-white dark:text-black dark:focus-visible:outline-white"
+          class="mx-auto mt-7 flex w-fit rounded-lg bg-black px-5 py-3 text-sm font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black dark:bg-white dark:text-black dark:focus-visible:outline-white"
         >
           {{ $ts('pages.verifyEmail.backToProfile') }}
         </NuxtLink>
