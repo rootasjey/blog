@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick, ref } from 'vue'
+import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+
+const mocks = vi.hoisted(() => ({
+  useUserSession: vi.fn(),
+  useFetch: vi.fn(),
+  useSelection: vi.fn(),
+  useLongPress: vi.fn(),
+  usePost: vi.fn(),
+  usePostCollectionAssets: vi.fn(),
+  useI18n: vi.fn(),
+}))
+
+mockNuxtImport('useUserSession', () => mocks.useUserSession)
+mockNuxtImport('useFetch', () => mocks.useFetch)
+mockNuxtImport('useSelection', () => mocks.useSelection)
+mockNuxtImport('useLongPress', () => mocks.useLongPress)
+mockNuxtImport('usePost', () => mocks.usePost)
+mockNuxtImport('usePostCollectionAssets', () => mocks.usePostCollectionAssets)
+mockNuxtImport('useI18n', () => mocks.useI18n)
+
+import PostsPage from '../../../../app/pages/posts/index.vue'
+
+describe('posts page access and public states', () => {
+  let loggedIn: ReturnType<typeof ref<boolean>>
+  let user: ReturnType<typeof ref<{ role: string } | null>>
+  let publicPosts: ReturnType<typeof ref<unknown[] | undefined>>
+  let publicPending: ReturnType<typeof ref<boolean>>
+  let draftPosts: ReturnType<typeof ref<unknown[] | undefined>>
+  let archivedPosts: ReturnType<typeof ref<unknown[] | undefined>>
+  let fetchDrafts: ReturnType<typeof vi.fn>
+  let fetchArchived: ReturnType<typeof vi.fn>
+  const wrappers: Array<{ unmount: () => void }> = []
+
+  beforeEach(() => {
+    localStorage.clear()
+    loggedIn = ref(false)
+    user = ref(null)
+    publicPosts = ref([])
+    publicPending = ref(false)
+    draftPosts = ref(undefined)
+    archivedPosts = ref(undefined)
+    fetchDrafts = vi.fn(async () => { draftPosts.value = [] })
+    fetchArchived = vi.fn(async () => { archivedPosts.value = [] })
+
+    mocks.useUserSession.mockReturnValue({ loggedIn, user })
+    mocks.useFetch.mockImplementation((url: string) => {
+      if (url === '/api/posts') return { data: publicPosts, pending: publicPending, error: ref(null) }
+      if (url === '/api/posts/drafts') return { data: draftPosts, pending: ref(false), execute: fetchDrafts }
+      if (url === '/api/posts/archived') return { data: archivedPosts, pending: ref(false), execute: fetchArchived }
+      throw new Error(`Unexpected fetch ${url}`)
+    })
+    mocks.useSelection.mockReturnValue({
+      selectionMode: ref(false),
+      selected: ref(new Set()),
+      selectedCount: ref(0),
+      hasSelection: ref(false),
+      allVisibleSelected: vi.fn(() => false),
+      clearSelection: vi.fn(),
+      toggleSelectAllVisible: vi.fn(),
+      toggleSelected: vi.fn(),
+      setSelectionMode: vi.fn(),
+    })
+    mocks.useLongPress.mockReturnValue({ startLongPress: vi.fn(), cancelLongPress: vi.fn() })
+    mocks.usePost.mockReturnValue({ enhancePost: (post: unknown) => post })
+    mocks.usePostCollectionAssets.mockReturnValue({
+      fileInput: ref(null),
+      coverFileInput: ref(null),
+      coverUploadingPosts: ref(new Set()),
+      triggerImportFile: vi.fn(),
+      triggerCoverUpload: vi.fn(),
+      onCoverFileSelected: vi.fn(),
+      removeCover: vi.fn(),
+      onImportFileSelected: vi.fn(),
+    })
+    mocks.useI18n.mockReturnValue({
+      $ts: (key: string) => key,
+      $getLocale: () => 'en',
+    })
+  })
+
+  afterEach(() => {
+    wrappers.splice(0).forEach(wrapper => wrapper.unmount())
+  })
+
+  async function mountPostsPage() {
+    const wrapper = await mountSuspended(PostsPage, { route: '/posts', shallow: true })
+    wrappers.push(wrapper)
+    return wrapper
+  }
+
+  it('keeps a persisted private tab out of an anonymous empty public list and ignores D/A/P', async () => {
+    localStorage.setItem('posts.activeTab', 'drafts')
+    const wrapper = await mountPostsPage()
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'CollectionIntro' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'PresentationPostGrid' }).exists()).toBe(false)
+    expect(fetchDrafts).not.toHaveBeenCalled()
+    expect(fetchArchived).not.toHaveBeenCalled()
+
+    for (const key of ['d', 'a', 'p']) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    }
+    await nextTick()
+
+    expect(localStorage.getItem('posts.activeTab')).toBe('drafts')
+    expect(fetchDrafts).not.toHaveBeenCalled()
+    expect(fetchArchived).not.toHaveBeenCalled()
+  })
+
+  it('shows a loading state before the explicit empty state for a public [] response', async () => {
+    publicPending.value = true
+    const wrapper = await mountPostsPage()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('pages.posts.loading')
+    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).exists()).toBe(false)
+
+    publicPending.value = false
+    await nextTick()
+
+    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).props('title')).toBe('pages.posts.emptyHeading')
+    expect(wrapper.findComponent({ name: 'PresentationPostGrid' }).exists()).toBe(false)
+  })
+
+  it('loads the persisted private list when the session becomes admin and returns to public on logout', async () => {
+    localStorage.setItem('posts.activeTab', 'archived')
+    const wrapper = await mountPostsPage()
+    await flushPromises()
+    expect(fetchArchived).not.toHaveBeenCalled()
+
+    loggedIn.value = true
+    user.value = { role: 'admin' }
+    await flushPromises()
+    expect(fetchArchived).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.site-admin-list-header').exists()).toBe(true)
+
+    loggedIn.value = false
+    user.value = null
+    await nextTick()
+    expect(wrapper.findComponent({ name: 'CollectionIntro' }).exists()).toBe(true)
+    expect(fetchDrafts).not.toHaveBeenCalled()
+  })
+
+  it('keeps the admin shortcuts and private-list loading available to an administrator', async () => {
+    loggedIn.value = true
+    user.value = { role: 'admin' }
+    localStorage.setItem('posts.activeTab', 'published')
+    const wrapper = await mountPostsPage()
+    await flushPromises()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }))
+    await flushPromises()
+    expect(localStorage.getItem('posts.activeTab')).toBe('drafts')
+    expect(fetchDrafts).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    await flushPromises()
+    expect(localStorage.getItem('posts.activeTab')).toBe('archived')
+    expect(fetchArchived).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+    await flushPromises()
+    expect(localStorage.getItem('posts.activeTab')).toBe('published')
+    expect(wrapper.find('.site-admin-list-header').exists()).toBe(true)
+  })
+})

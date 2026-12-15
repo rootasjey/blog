@@ -1,8 +1,8 @@
 <template>
-  <div class="min-h-screen py-6 site-post-index" :class="{ 'site-post-index--public': !isAdmin && activeTab === 'published' }">
+  <div class="min-h-screen py-6 site-post-index" :class="{ 'site-post-index--public': !isAdmin && currentTab === 'published' }">
     <div class="container mx-auto px-4 md:px-8">
       <CollectionIntro
-        v-if="activeTab === 'published' && !isAdmin"
+        v-if="currentTab === 'published' && !isAdmin"
         :title="publicArchiveCopy.title"
         :description="publicArchiveCopy.description"
       />
@@ -11,8 +11,8 @@
       <div v-if="isAdmin" class="site-admin-list-header">
         <div class="site-admin-list-header-copy site-admin-list-header-copy-wrap">
           <SlidingCopy
-            :title="activeTab === 'published' ? $ts('pages.posts.publishedHeading') : activeTab === 'drafts' ? $ts('pages.posts.draftsHeading') : $ts('pages.posts.archivedHeading')"
-            :description="activeTab === 'published' ? $ts('pages.posts.publishedDescription') : activeTab === 'drafts' ? $ts('pages.posts.draftsDescription') : $ts('pages.posts.archivedDescription')"
+            :title="currentTab === 'published' ? $ts('pages.posts.publishedHeading') : currentTab === 'drafts' ? $ts('pages.posts.draftsHeading') : $ts('pages.posts.archivedHeading')"
+            :description="currentTab === 'published' ? $ts('pages.posts.publishedDescription') : currentTab === 'drafts' ? $ts('pages.posts.draftsDescription') : $ts('pages.posts.archivedDescription')"
             :direction="copySlideDirection"
             title-class="site-admin-heading"
             description-class="site-admin-intro"
@@ -62,7 +62,7 @@
       </ClientOnly>
 
       <div
-        v-if="isAdmin && activeTab === 'published' && publicTagFilter && visiblePosts.length"
+        v-if="isAdmin && currentTab === 'published' && publicTagFilter && visiblePosts.length"
         class="site-admin-post-active-filter"
         role="status"
       >
@@ -81,7 +81,7 @@
       </div>
 
       <PostsList
-        v-if="isAdmin && activeTab === 'published' && posts && visiblePosts.length > 0"
+        v-if="isAdmin && currentTab === 'published' && posts && visiblePosts.length > 0"
         :posts="visiblePosts"
         :viewMode="viewMode"
         :isAdmin="isAdmin"
@@ -98,17 +98,17 @@
         :entered="entered"
       />
 
-      <div v-else-if="isAdmin && activeTab === 'published' && publicTagFilter && posts && !pending" class="site-public-tag-empty">
+      <div v-else-if="isAdmin && currentTab === 'published' && publicTagFilter && posts && !pending" class="site-public-tag-empty">
         <p>{{ $ts('pages.posts.noPostsFound') }} — {{ publicTagFilter }}</p>
         <NuxtLink :to="localizedPath('/posts', $getLocale())">{{ $getLocale() === 'fr' ? 'Voir tous les articles' : 'View all posts' }}</NuxtLink>
       </div>
 
       <PublicPostArchive
-        v-else-if="!isAdmin && activeTab === 'published' && posts && !publicTagFilter"
+        v-else-if="!isAdmin && currentTab === 'published' && posts && publicArchivePosts.length > 0 && !publicTagFilter"
         :posts="publicArchivePosts"
       />
 
-      <div v-else-if="!isAdmin && activeTab === 'published' && publicTagFilter" class="site-public-tag-empty">
+      <div v-else-if="!isAdmin && currentTab === 'published' && publicTagFilter" class="site-public-tag-empty">
         <p v-if="publicArchivePosts.length">{{ publicArchivePosts.length }} {{ publicArchivePosts.length === 1 ? 'article' : 'articles' }} — {{ publicTagFilter }}</p>
         <p v-else>{{ $getLocale() === 'fr' ? 'Aucun article pour ce thème.' : 'No articles for this topic.' }}</p>
         <NuxtLink :to="localizedPath('/posts', $getLocale())">{{ $getLocale() === 'fr' ? 'Voir tous les articles' : 'View all posts' }}</NuxtLink>
@@ -116,7 +116,7 @@
       </div>
 
       <PresentationPostGrid
-        v-else-if="canShowSampleContent && activeTab === 'published' && !isAdmin && !isLoadingVisible"
+        v-else-if="canShowSampleContent && currentTab === 'published' && !isAdmin && !posts && !error && !isLoadingVisible"
       />
 
       <!-- Loading state -->
@@ -135,7 +135,7 @@
       <!-- Drafts (admin tab) -->
       <ClientOnly>
         <PostsList
-          v-if="isAdmin && activeTab === 'drafts' && enhancedDrafts.length > 0"
+        v-if="isAdmin && currentTab === 'drafts' && enhancedDrafts.length > 0"
           :posts="enhancedDrafts"
           :viewMode="viewMode"
           :isAdmin="isAdmin"
@@ -155,7 +155,7 @@
 
       <ClientOnly>
         <PostsList
-          v-if="isAdmin && activeTab === 'archived' && enhancedArchived.length > 0"
+        v-if="isAdmin && currentTab === 'archived' && enhancedArchived.length > 0"
           :posts="enhancedArchived"
           :viewMode="viewMode"
           :isAdmin="isAdmin"
@@ -175,7 +175,7 @@
     </div>
   </div>
 
-  <div v-if="!isAdmin && activeTab === 'published'" class="site-public-archive-footer">
+  <div v-if="!isAdmin && currentTab === 'published'" class="site-public-archive-footer">
     <NewsletterSubscription />
     <HomeRecommendations />
   </div>
@@ -209,6 +209,7 @@ import PublicPostArchive from '~/components/PublicPostArchive.vue'
 import EditPostDialog from '~/components/EditPostDialog.vue' 
 import PresentationPostGrid from '~/components/PresentationPostGrid.vue'
 import { localizedPath } from '~/utils/presentationPosts'
+import { getAdminPostsListToLoad, resolvePostsTab } from '~/utils/postCollection'
 
 const canShowSampleContent = useRuntimeConfig().public.siteProfile !== 'journal'
 const router = useRouter()
@@ -367,14 +368,14 @@ const postOptionsDropdownItems = computed(() => [
 ])
 
 function setTab(tab: 'published'|'drafts'|'archived') {
+  if (!isAdmin.value) return
   if (tab === activeTab.value) return
   copySlideDirection.value = tabOrder.indexOf(tab) > tabOrder.indexOf(activeTab.value) ? 1 : -1
   activeTab.value = tab
-  if (tab === 'drafts' && !drafts.value) fetchDrafts()
-  if (tab === 'archived' && !archived.value) fetchArchived()
 }
 
 const isAdmin = computed(() => loggedIn.value && user.value?.role === 'admin')
+const currentTab = computed(() => resolvePostsTab(activeTab.value, isAdmin.value))
 const emptyStateCopy = computed(() => {
   if (isAdmin.value && activeTab.value === 'drafts') {
     return {
@@ -409,14 +410,15 @@ const enhancedDrafts = computed(() => drafts.value ? drafts.value.map(p => enhan
 const enhancedArchived = computed(() => archived.value ? archived.value.map(p => enhancePost(p)) : [])
 
 const visiblePosts = computed(() => {
-  if (activeTab.value === 'published') return publicTagFilter.value ? publicArchivePosts.value : enhancedPosts.value
-  if (activeTab.value === 'drafts') return enhancedDrafts.value
-  if (activeTab.value === 'archived') return enhancedArchived.value
+  if (currentTab.value === 'published') return publicTagFilter.value ? publicArchivePosts.value : enhancedPosts.value
+  if (currentTab.value === 'drafts') return enhancedDrafts.value
+  if (currentTab.value === 'archived') return enhancedArchived.value
   return [] as Post[]
 })
 
-// If a persisted tab is drafts/archived, fetch them on page load so the UI matches stored state
+// Resolve private list loading only after the current session is known.
 function handleGlobalKeydown(e: KeyboardEvent) {
+  if (!isAdmin.value) return
   // Ignore if event already handled or modifier keys are pressed
   if (e.defaultPrevented) return
   if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -436,14 +438,17 @@ function handleGlobalKeydown(e: KeyboardEvent) {
 }
 
 onMounted(() => {
-  if (activeTab.value === 'drafts' && !drafts.value) fetchDrafts()
-  if (activeTab.value === 'archived' && !archived.value) fetchArchived()
-
   // Only attach global listener in the browser
   if (import.meta.client) {
     window.addEventListener('keydown', handleGlobalKeydown)
   }
 })
+
+watch([isAdmin, activeTab], ([admin, tab]) => {
+  const listToLoad = getAdminPostsListToLoad(admin, tab)
+  if (listToLoad === 'drafts' && !drafts.value) fetchDrafts()
+  if (listToLoad === 'archived' && !archived.value) fetchArchived()
+}, { immediate: true })
 
 onUnmounted(() => {
   longPress.cancelLongPress()
@@ -457,22 +462,22 @@ const entered = ref(false)
 
 // Whether currently visible content contains any posts (used for empty-state logic)
 const hasVisiblePosts = computed(() => {
-  if (activeTab.value === 'published') return visiblePosts.value.length > 0
-  if (activeTab.value === 'drafts') return enhancedDrafts.value.length > 0
-  if (activeTab.value === 'archived') return enhancedArchived.value.length > 0
+  if (currentTab.value === 'published') return visiblePosts.value.length > 0
+  if (currentTab.value === 'drafts') return enhancedDrafts.value.length > 0
+  if (currentTab.value === 'archived') return enhancedArchived.value.length > 0
   return false
 })
 
 const isLoadingVisible = computed(() => {
-  if (activeTab.value === 'published') return pending.value
-  if (activeTab.value === 'drafts') return draftsPending.value
-  if (activeTab.value === 'archived') return archivedPending.value
+  if (currentTab.value === 'published') return pending.value
+  if (currentTab.value === 'drafts') return draftsPending.value
+  if (currentTab.value === 'archived') return archivedPending.value
   return false
 })
 
 // trigger entrance animations only after loading state and visible posts are ready
 watch(
-  [() => visiblePosts.value.length, () => isLoadingVisible.value, () => activeTab.value],
+  [() => visiblePosts.value.length, () => isLoadingVisible.value, () => currentTab.value],
   async ([len, loading]) => {
     // only animate when content is ready
     if (loading) return
@@ -563,8 +568,8 @@ const exportDropdownItems = computed(() => [
 async function refreshAllLists() {
   try {
     posts.value = await $fetch<Post[]>('/api/posts')
-    if (drafts.value || activeTab.value === 'drafts') await fetchDrafts()
-    if (archived.value || activeTab.value === 'archived') await fetchArchived()
+    if (isAdmin.value && (drafts.value || activeTab.value === 'drafts')) await fetchDrafts()
+    if (isAdmin.value && (archived.value || activeTab.value === 'archived')) await fetchArchived()
   } catch (e) {
     console.error('Failed to refresh post lists', e)
   }
