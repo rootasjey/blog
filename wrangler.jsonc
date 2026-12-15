@@ -60,6 +60,40 @@
   "vars": {
     "NUXT_PUBLIC_SITE_URL": "https://corpinot.cc"
   },
+  // Shared by branch previews; keep these bindings on non-production resources.
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "corpinot-pr-preview",
+        "database_id": "bdf68453-a18e-4bd9-9d33-a2a6dca14c1d"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "BLOB",
+        "bucket_name": "corpinot-pr-preview"
+      }
+    ],
+    "kv_namespaces": [
+      {
+        "binding": "KV",
+        "id": "4e896635cef749009ca0f83ec24ca118"
+      },
+      {
+        "binding": "CACHE",
+        "id": "2458c549e4e442479ac0cb8adee04094"
+      }
+    ],
+    "ai": {
+      "binding": "AI"
+    },
+    "vars": {
+      "NUXT_PUBLIC_FEATURE_AI_WRITER": "false",
+      "EMAIL_FROM": "",
+      "ENVIRONMENT": "preview"
+    }
+  },
   "env": {
     "staging": {
       "name": "corpinot-staging",
