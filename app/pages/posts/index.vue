@@ -116,7 +116,7 @@
       </div>
 
       <PresentationPostGrid
-        v-else-if="currentTab === 'published' && !isAdmin && !isLoadingVisible"
+        v-else-if="currentTab === 'published' && !isAdmin && !posts && !error && !isLoadingVisible"
       />
 
       <!-- Loading state -->
