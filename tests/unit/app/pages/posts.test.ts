@@ -180,6 +180,22 @@ describe('posts page access and public states', () => {
     expect(wrapper.find('#public-post-language').element.value).toBe('all')
   })
 
+  it('does not apply the public language filter to the admin tag list after login', async () => {
+    publicPosts.value = [{ language: 'en', tags: [{ name: 'project' }] }]
+    const wrapper = await mountSuspended(PostsPage, { route: '/posts?tag=project', shallow: true })
+    wrappers.push(wrapper)
+    await wrapper.find('#public-post-language').setValue('fr')
+
+    loggedIn.value = true
+    user.value = { role: 'admin' }
+    await flushPromises()
+
+    const postsList = wrapper.findComponent({ name: 'PostsList' })
+    expect(postsList.exists()).toBe(true)
+    expect(postsList.props('posts')).toHaveLength(1)
+    expect(wrapper.find('.site-public-active-filters').exists()).toBe(false)
+  })
+
   it('loads the persisted private list when the session becomes admin and returns to public on logout', async () => {
     localStorage.setItem('posts.activeTab', 'archived')
     const wrapper = await mountPostsPage()

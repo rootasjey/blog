@@ -243,6 +243,7 @@ import EditPostDialog from '~/components/EditPostDialog.vue'
 import PresentationPostGrid from '~/components/PresentationPostGrid.vue'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getAdminPostsListToLoad, resolvePostsTab } from '~/utils/postCollection'
+import { fetchAllPages } from '~/utils/fetchAllPages'
 
 const canShowSampleContent = profile.features.sampleContent
 const router = useRouter()
@@ -307,7 +308,7 @@ const languageFilter = computed(() => {
   return selectedLanguage.value
 })
 
-const publicLanguageFilter = useStorage<'all' | 'en' | 'fr'>('posts.publicLanguageFilter', 'all')
+const publicLanguageFilter = ref<'all' | 'en' | 'fr'>('all')
 const publicLanguageLabel = computed(() => publicLanguageFilter.value === 'fr' ? $ts('pages.posts.french') : $ts('pages.posts.english'))
 const hasActivePublicFilters = computed(() => publicLanguageFilter.value !== 'all' || Boolean(publicTagFilter.value))
 const hasMultiplePublicFilters = computed(() => publicLanguageFilter.value !== 'all' && Boolean(publicTagFilter.value))
@@ -334,8 +335,19 @@ function setLanguageFilter(language: 'en' | 'fr' | 'all') {
   if (language !== 'all') selectedLanguage.value = language
 }
 
+const postsQuery = computed(() => ({
+  language: languageFilter.value,
+  tag: isAdmin.value ? publicTagFilter.value || undefined : undefined,
+  limit: 50,
+  page: 1,
+}))
 const { data: posts, pending, error, refresh: refreshPosts } = await useFetch<Post[]>('/api/posts', {
-  query: { language: languageFilter, limit: 50 },
+  query: postsQuery,
+  lazy: true,
+  transform: firstPage => fetchAllPages(
+    firstPage,
+    page => $fetch<Post[]>('/api/posts', { query: { ...postsQuery.value, page } }),
+  ),
 })
 // Drafts & archived (lazy fetch on toggle)
 const { data: drafts, pending: draftsPending, execute: fetchDrafts } = useFetch<Post[]>('/api/posts/drafts', { immediate: false })
@@ -456,7 +468,7 @@ const enhancedDrafts = computed(() => drafts.value ? drafts.value.map(p => enhan
 const enhancedArchived = computed(() => archived.value ? archived.value.map(p => enhancePost(p)) : [])
 
 const visiblePosts = computed(() => {
-  if (currentTab.value === 'published') return publicTagFilter.value ? publicArchivePosts.value : enhancedPosts.value
+  if (currentTab.value === 'published') return isAdmin.value ? enhancedPosts.value : publicArchivePosts.value
   if (currentTab.value === 'drafts') return enhancedDrafts.value
   if (currentTab.value === 'archived') return enhancedArchived.value
   return [] as Post[]
@@ -616,7 +628,7 @@ const exportDropdownItems = computed(() => [
 // Router + post management actions (admin only)
 async function refreshAllLists() {
   try {
-    posts.value = await $fetch<Post[]>('/api/posts')
+    await refreshPosts()
     if (isAdmin.value && (drafts.value || activeTab.value === 'drafts')) await fetchDrafts()
     if (isAdmin.value && (archived.value || activeTab.value === 'archived')) await fetchArchived()
   } catch (e) {
