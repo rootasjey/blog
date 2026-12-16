@@ -61,6 +61,24 @@
         <NewPostDrawer v-model="isNewDrawerOpen" @created="onPostCreated" />
       </ClientOnly>
 
+      <section v-if="!isAdmin && currentTab === 'published'" class="site-public-post-filters" :aria-label="$ts('pages.posts.filtersLabel')">
+        <label for="public-post-language">{{ $ts('pages.posts.languageFilter') }}</label>
+        <select id="public-post-language" v-model="publicLanguageFilter" class="site-public-post-language">
+          <option value="all">{{ $ts('pages.posts.allLanguages') }}</option>
+          <option value="fr">{{ $ts('pages.posts.french') }}</option>
+          <option value="en">{{ $ts('pages.posts.english') }}</option>
+        </select>
+      </section>
+
+      <div v-if="!isAdmin && currentTab === 'published' && hasActivePublicFilters" class="site-public-active-filters" role="status" aria-live="polite">
+        <span>{{ $ts('pages.posts.activeFilters') }}</span>
+        <span v-if="publicLanguageFilter !== 'all'">{{ $ts('pages.posts.languageFilter') }}: {{ publicLanguageLabel }}</span>
+        <span v-if="publicTagFilter">{{ $ts('pages.posts.topicFilter') }}: {{ publicTagFilter }}</span>
+        <button v-if="publicLanguageFilter !== 'all'" type="button" @click="publicLanguageFilter = 'all'">{{ $ts('pages.posts.allLanguages') }}</button>
+        <button v-if="publicTagFilter" type="button" @click="clearPublicTagFilter">{{ $ts('pages.posts.removeTopicFilter') }}</button>
+        <button v-if="hasMultiplePublicFilters" type="button" @click="resetPublicFilters">{{ $ts('pages.posts.resetFilters') }}</button>
+      </div>
+
       <div
         v-if="isAdmin && currentTab === 'published' && publicTagFilter && visiblePosts.length"
         class="site-admin-post-active-filter"
@@ -104,15 +122,28 @@
       </div>
 
       <PublicPostArchive
-        v-else-if="!isAdmin && currentTab === 'published' && posts && publicArchivePosts.length > 0 && !publicTagFilter"
+        v-else-if="!isAdmin && currentTab === 'published' && posts && publicArchivePosts.length > 0"
         :posts="publicArchivePosts"
       />
 
-      <div v-else-if="!isAdmin && currentTab === 'published' && publicTagFilter" class="site-public-tag-empty">
-        <p v-if="publicArchivePosts.length">{{ publicArchivePosts.length }} {{ publicArchivePosts.length === 1 ? 'article' : 'articles' }} — {{ publicTagFilter }}</p>
-        <p v-else>{{ $getLocale() === 'fr' ? 'Aucun article pour ce thème.' : 'No articles for this topic.' }}</p>
-        <NuxtLink :to="localizedPath('/posts', $getLocale())">{{ $getLocale() === 'fr' ? 'Voir tous les articles' : 'View all posts' }}</NuxtLink>
-        <PublicPostArchive v-if="publicArchivePosts.length" :posts="publicArchivePosts" />
+      <div v-else-if="!isAdmin && currentTab === 'published' && error && !pending" class="site-public-post-message" role="alert">
+        <p>{{ $ts('pages.posts.loadError') }}</p>
+        <button type="button" @click="() => refreshPosts()">{{ $ts('pages.posts.retry') }}</button>
+      </div>
+
+      <div v-else-if="!isAdmin && currentTab === 'published' && posts && !posts.length && !pending" class="site-public-post-message">
+        <p>{{ $ts('pages.posts.noPublishedPosts') }}</p>
+      </div>
+
+      <div v-else-if="!isAdmin && currentTab === 'published' && posts && posts.length && !publicArchivePosts.length && !pending" class="site-public-post-message" role="status">
+        <p v-if="publicLanguageFilter !== 'all' && publicTagFilter">{{ $ts('pages.posts.noPostsForLanguageAndTopic', { language: publicLanguageLabel, topic: publicTagFilter }) }}</p>
+        <p v-else-if="publicLanguageFilter !== 'all'">{{ $ts('pages.posts.noPostsForLanguage', { language: publicLanguageLabel }) }}</p>
+        <p v-else>{{ $ts('pages.posts.noPostsForTopic', { topic: publicTagFilter }) }}</p>
+        <div class="site-public-post-message-actions">
+          <button v-if="publicLanguageFilter !== 'all'" type="button" @click="publicLanguageFilter = 'all'">{{ $ts('pages.posts.allLanguages') }}</button>
+          <button v-if="publicTagFilter" type="button" @click="clearPublicTagFilter">{{ $ts('pages.posts.removeTopicFilter') }}</button>
+          <button v-if="hasMultiplePublicFilters" type="button" @click="resetPublicFilters">{{ $ts('pages.posts.resetFilters') }}</button>
+        </div>
       </div>
 
       <PresentationPostGrid
@@ -120,8 +151,9 @@
       />
 
       <!-- Loading state -->
-      <div v-else-if="isLoadingVisible" class="text-center py-12">
-        <p class="text-slate-500 dark:text-slate-400">{{ $ts('pages.posts.loading') }}</p>
+      <div v-else-if="isLoadingVisible" class="site-public-post-loading" role="status" aria-live="polite" aria-busy="true">
+        <p class="sr-only">{{ $ts('pages.posts.loading') }}</p>
+        <div v-for="skeleton in 3" :key="skeleton" class="site-public-post-skeleton" aria-hidden="true"></div>
       </div>
 
       <CollectionEmptyState
@@ -232,6 +264,7 @@ const longPress = useLongPress((slug: string) => {
 
 const { enhancePost } = usePost()
 const { user, loggedIn } = useUserSession()
+const isAdmin = computed(() => loggedIn.value && user.value?.role === 'admin')
 
 // New post drawer state + handler
 const isNewDrawerOpen = ref(false)
@@ -270,9 +303,23 @@ const selectedLanguage = useStorage<'en' | 'fr'>(
 )
 
 const languageFilter = computed(() => {
-  if (showAllLanguages.value || (publicTagFilter.value && loggedIn.value && user.value?.role === 'admin')) return undefined
+  if (!isAdmin.value || showAllLanguages.value || (publicTagFilter.value && loggedIn.value && user.value?.role === 'admin')) return undefined
   return selectedLanguage.value
 })
+
+const publicLanguageFilter = useStorage<'all' | 'en' | 'fr'>('posts.publicLanguageFilter', 'all')
+const publicLanguageLabel = computed(() => publicLanguageFilter.value === 'fr' ? $ts('pages.posts.french') : $ts('pages.posts.english'))
+const hasActivePublicFilters = computed(() => publicLanguageFilter.value !== 'all' || Boolean(publicTagFilter.value))
+const hasMultiplePublicFilters = computed(() => publicLanguageFilter.value !== 'all' && Boolean(publicTagFilter.value))
+
+async function clearPublicTagFilter() {
+  await router.push({ path: route.path, query: { ...route.query, tag: undefined } })
+}
+
+async function resetPublicFilters() {
+  publicLanguageFilter.value = 'all'
+  await clearPublicTagFilter()
+}
 
 const currentLanguageLabel = computed(() => {
   if (showAllLanguages.value) {
@@ -287,8 +334,8 @@ function setLanguageFilter(language: 'en' | 'fr' | 'all') {
   if (language !== 'all') selectedLanguage.value = language
 }
 
-const { data: posts, pending, error } = await useFetch<Post[]>('/api/posts', {
-  query: { language: languageFilter },
+const { data: posts, pending, error, refresh: refreshPosts } = await useFetch<Post[]>('/api/posts', {
+  query: { language: languageFilter, limit: 50 },
 })
 // Drafts & archived (lazy fetch on toggle)
 const { data: drafts, pending: draftsPending, execute: fetchDrafts } = useFetch<Post[]>('/api/posts/drafts', { immediate: false })
@@ -370,7 +417,6 @@ function setTab(tab: 'published'|'drafts'|'archived') {
   activeTab.value = tab
 }
 
-const isAdmin = computed(() => loggedIn.value && user.value?.role === 'admin')
 const currentTab = computed(() => resolvePostsTab(activeTab.value, isAdmin.value))
 const emptyStateCopy = computed(() => {
   if (isAdmin.value && activeTab.value === 'drafts') {
@@ -395,9 +441,13 @@ const emptyStateCopy = computed(() => {
 
 const enhancedPosts = computed(() => posts.value ? posts.value.map(p => enhancePost(p)) : [])
 const publicArchivePosts = computed(() => {
-  if (!publicTagFilter.value) return enhancedPosts.value
+  let filteredPosts = enhancedPosts.value
+  if (publicLanguageFilter.value !== 'all') {
+    filteredPosts = filteredPosts.filter(post => post.language?.toLowerCase().startsWith(publicLanguageFilter.value))
+  }
+  if (!publicTagFilter.value) return filteredPosts
   const tag = publicTagFilter.value.toLocaleLowerCase()
-  return enhancedPosts.value.filter(post => post.tags?.some(item => item.name.toLocaleLowerCase() === tag))
+  return filteredPosts.filter(post => post.tags?.some(item => item.name.toLocaleLowerCase() === tag))
 })
 watch([publicTagFilter, isAdmin], ([tag, admin]) => {
   if (tag && admin && activeTab.value !== 'published') setTab('published')
@@ -689,6 +739,23 @@ function onPostCardClick(evt: MouseEvent, post: Post) {
 .site-shell .site-public-tag-empty { margin: 0 auto 64px; color: var(--site-color-text); text-align: center; }
 .site-shell .site-public-tag-empty > a { display: inline-block; margin: 12px 0 28px; color: var(--site-color-accent); }
 .site-shell .site-public-tag-empty .site-public-post-archive { text-align: left; }
+.site-shell .site-public-post-filters { display: flex; align-items: center; gap: 12px; max-width: 1200px; margin: 28px auto 20px; color: var(--site-color-text); }
+.site-shell .site-public-post-language { min-height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--site-color-border); border-radius: 10px; background: var(--site-color-background); color: var(--site-color-text); }
+.site-shell .site-public-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-width: 1200px; margin: 0 auto 20px; color: color-mix(in srgb, var(--site-color-text) 72%, transparent); font-size: 0.9rem; }
+.site-shell .site-public-active-filters button,
+.site-shell .site-public-post-message button { border: 0; padding: 4px 0; background: transparent; color: var(--site-color-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.site-shell .site-public-post-message { margin: 48px auto 72px; color: var(--site-color-text); text-align: center; }
+.site-shell .site-public-post-message-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-top: 16px; }
+.site-shell .site-public-post-loading { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; max-width: 1200px; margin: 24px auto 64px; }
+.site-shell .site-public-post-skeleton { min-height: 220px; border-radius: 16px; background: color-mix(in srgb, var(--site-color-text) 8%, transparent); animation: site-post-skeleton-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes site-post-skeleton-pulse { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .site-shell .site-public-post-skeleton { animation: none; } }
+@media (max-width: 640px) {
+  .site-shell .site-public-post-filters { align-items: stretch; flex-direction: column; margin-top: 20px; }
+  .site-shell .site-public-post-language { width: 100%; }
+  .site-shell .site-public-post-loading { grid-template-columns: 1fr; }
+  .site-shell .site-public-post-skeleton { min-height: 180px; }
+}
 .site-shell .site-post-index { background: var(--site-color-background); color: var(--site-color-text); }
 .site-shell .site-post-index > .container { width: min(700px, calc(100% - 32px)); max-width: 700px; margin-inline: auto; }
 .site-shell .site-post-index > .container { padding-inline: 0; }
