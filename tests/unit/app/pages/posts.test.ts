@@ -28,10 +28,12 @@ describe('posts page access and public states', () => {
   let user: ReturnType<typeof ref<{ role: string } | null>>
   let publicPosts: ReturnType<typeof ref<unknown[] | undefined>>
   let publicPending: ReturnType<typeof ref<boolean>>
+  let publicError: ReturnType<typeof ref<Error | null>>
   let draftPosts: ReturnType<typeof ref<unknown[] | undefined>>
   let archivedPosts: ReturnType<typeof ref<unknown[] | undefined>>
   let fetchDrafts: ReturnType<typeof vi.fn>
   let fetchArchived: ReturnType<typeof vi.fn>
+  let refreshPosts: ReturnType<typeof vi.fn>
   const wrappers: Array<{ unmount: () => void }> = []
 
   beforeEach(() => {
@@ -40,6 +42,8 @@ describe('posts page access and public states', () => {
     user = ref(null)
     publicPosts = ref([])
     publicPending = ref(false)
+    publicError = ref(null)
+    refreshPosts = vi.fn()
     draftPosts = ref(undefined)
     archivedPosts = ref(undefined)
     fetchDrafts = vi.fn(async () => { draftPosts.value = [] })
@@ -47,7 +51,7 @@ describe('posts page access and public states', () => {
 
     mocks.useUserSession.mockReturnValue({ loggedIn, user })
     mocks.useFetch.mockImplementation((url: string) => {
-      if (url === '/api/posts') return { data: publicPosts, pending: publicPending, error: ref(null) }
+      if (url === '/api/posts') return { data: publicPosts, pending: publicPending, error: publicError, refresh: refreshPosts }
       if (url === '/api/posts/drafts') return { data: draftPosts, pending: ref(false), execute: fetchDrafts }
       if (url === '/api/posts/archived') return { data: archivedPosts, pending: ref(false), execute: fetchArchived }
       throw new Error(`Unexpected fetch ${url}`)
@@ -97,7 +101,7 @@ describe('posts page access and public states', () => {
     await flushPromises()
 
     expect(wrapper.findComponent({ name: 'CollectionIntro' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).exists()).toBe(true)
+    expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.noPublishedPosts')
     expect(wrapper.findComponent({ name: 'PresentationPostGrid' }).exists()).toBe(false)
     expect(fetchDrafts).not.toHaveBeenCalled()
     expect(fetchArchived).not.toHaveBeenCalled()
@@ -119,13 +123,77 @@ describe('posts page access and public states', () => {
 
     expect(wrapper.text()).toContain('pages.posts.loading')
     expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).exists()).toBe(false)
+    expect(wrapper.findAll('.site-public-post-skeleton')).toHaveLength(3)
 
     publicPending.value = false
     await nextTick()
 
-    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).props('title')).toBe('pages.posts.emptyHeading')
+    expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.noPublishedPosts')
     expect(wrapper.findComponent({ name: 'PresentationPostGrid' }).exists()).toBe(false)
+  })
+
+  it('starts with all public languages and gives a language-specific empty state', async () => {
+    publicPosts.value = [{ language: 'en', tags: [] }]
+    const wrapper = await mountPostsPage()
+    const languageSelect = wrapper.find('#public-post-language')
+
+    expect(languageSelect.element.value).toBe('all')
+    await languageSelect.setValue('fr')
+
+    expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.noPostsForLanguage')
+    expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.allLanguages')
+    expect(languageSelect.element.value).toBe('fr')
+  })
+
+  it('shows a distinct retry action when loading public posts fails', async () => {
+    publicError.value = new Error('network unavailable')
+    const wrapper = await mountPostsPage()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('pages.posts.loadError')
+    await wrapper.find('[role="alert"] button').trigger('click')
+    expect(refreshPosts).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers to clear a topic filter while keeping the language selector independent', async () => {
+    publicPosts.value = [{ language: 'en', tags: [] }]
+    const wrapper = await mountSuspended(PostsPage, { route: '/posts?tag=missing-topic', shallow: true })
+    wrappers.push(wrapper)
+
+    expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.noPostsForTopic')
+    expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.removeTopicFilter')
+    expect(wrapper.find('#public-post-language').element.value).toBe('all')
+  })
+
+  it('shows the combined empty state and resets the language selection', async () => {
+    publicPosts.value = [{ language: 'en', tags: [{ name: 'other-topic' }] }]
+    const wrapper = await mountSuspended(PostsPage, { route: '/posts?tag=missing-topic', shallow: true })
+    wrappers.push(wrapper)
+    await wrapper.find('#public-post-language').setValue('fr')
+    await flushPromises()
+
+    expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.noPostsForLanguageAndTopic')
+    const resetButton = wrapper.findAll('.site-public-post-message button').find(button => button.text() === 'pages.posts.resetFilters')
+    expect(resetButton).toBeDefined()
+    await resetButton!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('#public-post-language').element.value).toBe('all')
+  })
+
+  it('does not apply the public language filter to the admin tag list after login', async () => {
+    publicPosts.value = [{ language: 'en', tags: [{ name: 'project' }] }]
+    const wrapper = await mountSuspended(PostsPage, { route: '/posts?tag=project', shallow: true })
+    wrappers.push(wrapper)
+    await wrapper.find('#public-post-language').setValue('fr')
+
+    loggedIn.value = true
+    user.value = { role: 'admin' }
+    await flushPromises()
+
+    const postsList = wrapper.findComponent({ name: 'PostsList' })
+    expect(postsList.exists()).toBe(true)
+    expect(postsList.props('posts')).toHaveLength(1)
+    expect(wrapper.find('.site-public-active-filters').exists()).toBe(false)
   })
 
   it('loads the persisted private list when the session becomes admin and returns to public on logout', async () => {
