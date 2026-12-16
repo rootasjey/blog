@@ -1,5 +1,5 @@
 <template>
-  <section class="home-trending-tags">
+  <section v-if="canShowSampleContent || tags.length" class="home-trending-tags">
     <div class="container mx-auto">
       <h2>
         <NuxtLink class="home-trending-tags-heading" :to="localizedPath('/tags', $getLocale())">
@@ -29,10 +29,13 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import type { ApiTag } from '~~/shared/types/tags'
 import { EXCLUDED_TAGS } from '~/utils/tagConstants'
 import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
 import { localizedTagTitle } from '~~/shared/utils/tag-localization'
+
+const canShowSampleContent = profile.features.sampleContent
 
 type TrendingTag = {
   id?: number
@@ -82,6 +85,7 @@ const tags = computed<TrendingTag[]>(() => {
     }))
   }
 
+  if (!canShowSampleContent) return []
   return [...sampleCounts].slice(0, 4).map(([name, count]) => ({ name, title: name, count, icon: null, iconSvg: null, color: null }))
 })
 </script>

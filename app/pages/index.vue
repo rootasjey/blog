@@ -24,13 +24,13 @@
         <img class="site-intro-mark" :src="homeIdentity.avatar" :alt="localizedIdentity.name" width="100" height="100">
         <h1>{{ localizedIdentity.name }}</h1>
         <StaticRichText class="site-intro-copy" :content="localizedIdentity.description" />
-        <a class="site-interactive-hover site-outline-action site-intro-subscribe" href="#newsletter">{{ $ts('common.subscribe') }}</a>
+        <a v-if="profile.features.newsletter" class="site-interactive-hover site-outline-action site-intro-subscribe" href="#newsletter">{{ $ts('common.subscribe') }}</a>
       </section>
       <div class="animate-entrance"><FeaturedPostsGrid :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
       <div class="animate-entrance"><TrendingTagsCarousel :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
       <div class="animate-entrance"><RecentPostsGrid :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
-      <div class="animate-entrance"><NewsletterSubscription /></div>
-      <div class="animate-entrance"><ProjectsCarousel /></div>
+      <div v-if="profile.features.newsletter" class="animate-entrance"><NewsletterSubscription /></div>
+      <div v-if="profile.features.portfolio" class="animate-entrance"><ProjectsCarousel /></div>
       <div class="animate-entrance"><HomeRecommendations editable :is-admin="isAdmin" :is-edit-mode="isContentEditMode" /></div>
     </div>
   </div>
@@ -38,7 +38,8 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
-import { DEFAULT_HOME_IDENTITY, type HomeIdentity } from '~~/shared/types/home-identity'
+import type { HomeIdentity } from '~~/shared/types/home-identity'
+import profile from '#site-profile'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getPublicTagEditId, PUBLIC_PAGE_EDIT_REQUEST_EVENT, type PublicPageEditTarget } from '~/utils/publicPageEditRequests'
 import useSiteSettings from '~/composables/useSiteSettings'
@@ -51,11 +52,11 @@ const mobileIndex = computed(() => {
   return defineAsyncComponent(() => import('~~/app/components/MobileIndex.vue'))
 })
 
-const ogImageUrl = `${config.public.siteUrl}/og/home/default.png`
+const ogImageUrl = profile.useDefaultSeo ? `${config.public.siteUrl}/og/home/default.png` : undefined
 
 const { $ts, $getLocale } = useI18n()
 const { settings: settingsData, updateSettings } = await useSiteSettings()
-const homeIdentity = computed(() => settingsData.value?.homeIdentity || DEFAULT_HOME_IDENTITY)
+const homeIdentity = computed(() => settingsData.value?.homeIdentity || profile.homeIdentity)
 const localizedIdentity = computed(() => homeIdentity.value[$getLocale() === 'en' ? 'en' : 'fr'])
 const { user, loggedIn } = useUserSession()
 const isAdmin = computed(() => !!(loggedIn.value && user.value?.role === 'admin'))
@@ -86,10 +87,10 @@ function saveIdentity(identity: HomeIdentity) {
 const { website } = useJsonld()
 
 useSeoMeta({
-  title: $ts('pages.home.title'),
-  description: $ts('pages.home.description'),
-  ogTitle: $ts('pages.home.ogTitle'),
-  ogDescription: $ts('pages.home.ogDescription'),
+  title: profile.useDefaultSeo ? $ts('pages.home.title') : profile.title,
+  description: profile.useDefaultSeo ? $ts('pages.home.description') : profile.description,
+  ogTitle: profile.useDefaultSeo ? $ts('pages.home.ogTitle') : profile.title,
+  ogDescription: profile.useDefaultSeo ? $ts('pages.home.ogDescription') : profile.description,
   ogImage: ogImageUrl,
   ogUrl: config.public.siteUrl,
   twitterCard: 'summary_large_image',

@@ -44,6 +44,7 @@
             {{ $ts('nav.tags') }}
           </NuxtLink>
           <NuxtLink
+            v-if="showRecommendations"
             :to="localizedPath('/recommendations', $getLocale())"
             class="block py-3 px-4 text-base hover:bg-gray-50 dark:hover:bg-gray-800 rounded transition-colors"
             @click="closeMobileMenu"
@@ -51,6 +52,7 @@
             {{ $ts('nav.recommendations') }}
           </NuxtLink>
           <NuxtLink
+            v-if="profile.features.donations"
             :to="localizedPath('/donate', $getLocale())"
             class="block py-3 px-4 text-base hover:bg-gray-50 dark:hover:bg-gray-800 rounded transition-colors"
             @click="closeMobileMenu"
@@ -77,6 +79,7 @@
             {{ $ts('common.signup') }}
           </NuxtLink>
           <NuxtLink
+            v-if="profile.features.newsletter"
             :to="localizedPath('/subscribe', $getLocale())"
             class="block py-3 px-4 text-base hover:bg-gray-50 dark:hover:bg-gray-800 rounded transition-colors"
             @click="closeMobileMenu"
@@ -84,6 +87,7 @@
             {{ $ts('common.subscribe') }}
           </NuxtLink>
           <NuxtLink
+            v-if="profile.features.membership"
             :to="localizedPath('/membership', $getLocale())"
             class="block py-3 px-4 text-base hover:bg-gray-50 dark:hover:bg-gray-800 rounded transition-colors"
             @click="closeMobileMenu"
@@ -239,7 +243,7 @@
             <NuxtLink :to="localizedPath('/posts', $getLocale())" class="site-interactive-hover font-600">
               {{ $ts('nav.posts') }}
             </NuxtLink>
-            <NuxtLink :to="localizedPath('/projects', $getLocale())" class="site-interactive-hover font-600">
+            <NuxtLink v-if="profile.features.portfolio" :to="localizedPath('/projects', $getLocale())" class="site-interactive-hover font-600">
               {{ $ts('nav.projects') }}
             </NuxtLink>
             <div
@@ -263,8 +267,8 @@
               <nav class="site-header-pages-menu" :aria-label="pagesLabel" @click="isPagesMenuOpen = false">
                 <NuxtLink :to="localizedPath('/about', $getLocale())">{{ $ts('nav.about') }}</NuxtLink>
                 <NuxtLink :to="localizedPath('/tags', $getLocale())">{{ $ts('nav.tags') }}</NuxtLink>
-                <NuxtLink :to="localizedPath('/recommendations', $getLocale())">{{ $ts('nav.recommendations') }}</NuxtLink>
-                <NuxtLink :to="localizedPath('/donate', $getLocale())">{{ $ts('nav.donate') }}</NuxtLink>
+                <NuxtLink v-if="showRecommendations" :to="localizedPath('/recommendations', $getLocale())">{{ $ts('nav.recommendations') }}</NuxtLink>
+                <NuxtLink v-if="profile.features.donations" :to="localizedPath('/donate', $getLocale())">{{ $ts('nav.donate') }}</NuxtLink>
                 <NuxtLink :to="localizedPath('/authors', $getLocale())">{{ $ts('nav.authors') }}</NuxtLink>
                 <NuxtLink :to="localizedPath('/credits', $getLocale())">{{ $ts('footer.credits') }}</NuxtLink>
               </nav>
@@ -378,7 +382,7 @@ import useSiteSettings from '~/composables/useSiteSettings'
 import { localizedPath } from '~/utils/presentationPosts'
 import { troncheAvatarUrl } from '~/utils/troncheAvatar'
 import { requestPublicPageEdit } from '~/utils/publicPageEditRequests'
-import { DEFAULT_SITE_BRAND_NAME } from '~~/shared/types/site-settings'
+import profile from '#site-profile'
 
 type ThemePreference = 'light' | 'dark' | 'system'
 type ThemeMenuScope = 'desktop' | 'mobile'
@@ -386,7 +390,8 @@ type ThemeMenuScope = 'desktop' | 'mobile'
 const { user, loggedIn, fetch: refreshSession, clear: clearSession } = useUserSession()
 const router = useRouter()
 const { settings: publicSiteSettings, socials: siteSocials, updateSiteBrandName } = await useSiteSettings()
-const siteBrandName = computed(() => publicSiteSettings.value.siteBrandName || DEFAULT_SITE_BRAND_NAME)
+const showRecommendations = computed(() => Boolean(publicSiteSettings.value.recommendationsContent?.items.length) || user.value?.role === 'admin')
+const siteBrandName = computed(() => publicSiteSettings.value.siteBrandName || profile.brandName)
 
 const orderedSocials = computed(() => [...siteSocials.value].filter((s) => s.enabled !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)))
 

@@ -6,28 +6,28 @@
     </div>
   </main>
 
-  <div class="site-recommendations-newsletter">
+  <div v-if="profile.features.newsletter" class="site-recommendations-newsletter">
     <NewsletterSubscription />
   </div>
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { computed } from 'vue'
-import { DEFAULT_RECOMMENDATIONS_CONTENT, type RecommendationsContent } from '~~/shared/types/public-page-content'
 import { staticRichTextToPlainText } from '~~/shared/types/static-rich-text'
 import useSiteSettings from '~/composables/useSiteSettings'
 
 const { $getLocale } = useI18n()
 const { settings: settingsData } = await useSiteSettings()
 const locale = computed(() => $getLocale() === 'fr' ? 'fr' : 'en')
-const copy = computed(() => settingsData.value?.recommendationsContent?.[locale.value] || DEFAULT_RECOMMENDATIONS_CONTENT[locale.value])
+const copy = computed(() => settingsData.value?.recommendationsContent?.[locale.value] || profile.recommendations[locale.value])
 const { user, loggedIn } = useUserSession()
 const isAdmin = computed(() => !!(loggedIn.value && user.value?.role === 'admin'))
 const siteEditMode = usePublicPageEditMode()
 const isContentEditMode = computed(() => isAdmin.value && siteEditMode.value)
 
 useSeoMeta({
-  title: () => `${copy.value.title} - Corpinot`,
+  title: () => `${copy.value.title} - ${profile.siteName}`,
   description: () => staticRichTextToPlainText(copy.value.description),
 })
 </script>

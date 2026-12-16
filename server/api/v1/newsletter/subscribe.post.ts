@@ -1,7 +1,10 @@
+import profile from '#site-profile'
 import { db, schema } from 'hub:db'
 import { eq } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
+  if (!profile.features.newsletter) return apiError(event, 404, 'NOT_FOUND', 'Newsletter unavailable')
+
   try {
     const body = await readBody(event)
     const email = String(body?.email || '').trim().toLowerCase()

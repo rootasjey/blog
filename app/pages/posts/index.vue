@@ -116,7 +116,7 @@
       </div>
 
       <PresentationPostGrid
-        v-else-if="currentTab === 'published' && !isAdmin && !posts && !error && !isLoadingVisible"
+        v-else-if="canShowSampleContent && currentTab === 'published' && !isAdmin && !posts && !error && !isLoadingVisible"
       />
 
       <!-- Loading state -->
@@ -202,6 +202,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import type { Post } from '~~/shared/types/post'
 import { onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStorage } from '@vueuse/core'
@@ -211,6 +212,7 @@ import PresentationPostGrid from '~/components/PresentationPostGrid.vue'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getAdminPostsListToLoad, resolvePostsTab } from '~/utils/postCollection'
 
+const canShowSampleContent = profile.features.sampleContent
 const router = useRouter()
 const route = useRoute()
 const publicTagFilter = computed(() => {
@@ -256,15 +258,10 @@ function onPostSaved(updated: Post) {
 
 const { $ts, $getLocale } = useI18n()
 const config = useRuntimeConfig()
-const publicArchiveCopy = computed(() => $getLocale() === 'fr'
-  ? {
-      title: 'Le journal',
-      description: 'Essais, observations et notes de travail sur le design, la création et le langage des produits numériques. C’est ici que les idées prennent forme avant de devenir pratique.',
-    }
-  : {
-      title: 'The Journal',
-      description: 'Essays, observations, and process notes on design, creative work, and the evolving language of digital products. This is where ideas take shape before they become practice.',
-    })
+const publicArchiveCopy = computed(() => {
+  const locale = $getLocale() === 'fr' ? 'fr' : 'en'
+  return { title: $ts('pages.posts.publishedHeading'), description: profile.archiveDescription[locale] }
+})
 
 const showAllLanguages = useStorage('posts.showAllLanguages', false)
 const selectedLanguage = useStorage<'en' | 'fr'>(
@@ -494,11 +491,14 @@ watch(
   { immediate: true }
 )
 
+const metaTitle = profile.useDefaultSeo ? $ts('pages.posts.metaTitle') : `${publicArchiveCopy.value.title} — ${profile.siteName}`
+const metaDescription = profile.useDefaultSeo ? $ts('pages.posts.metaDescription') : publicArchiveCopy.value.description
+
 useSeoMeta({
-  title: $ts('pages.posts.metaTitle'),
-  description: $ts('pages.posts.metaDescription'),
-  ogTitle: $ts('pages.posts.metaTitle'),
-  ogDescription: $ts('pages.posts.metaDescription'),
+  title: metaTitle,
+  description: metaDescription,
+  ogTitle: metaTitle,
+  ogDescription: metaDescription,
   ogUrl: `${config.public.siteUrl}/posts`,
   twitterCard: 'summary_large_image',
 })
