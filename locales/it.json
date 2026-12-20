@@ -1,4 +1,15 @@
 {
+  "emailBanner": {
+    "title": "Conferma il tuo indirizzo email",
+    "description": "Verifica il tuo indirizzo per attivare le funzioni del tuo account.",
+    "send": "Invia il link di conferma",
+    "resend": "Invia di nuovo il link",
+    "sending": "Invio…",
+    "sent": "Link inviato a",
+    "recentlySent": "È appena stato inviato un link di conferma.",
+    "failed": "Impossibile inviare il link. Riprova tra poco.",
+    "dismiss": "Nascondi il promemoria fino al prossimo accesso"
+  },
   "nav": {
     "admin": "Amministrazione"
   }

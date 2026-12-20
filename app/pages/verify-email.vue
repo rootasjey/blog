@@ -49,6 +49,7 @@ onMounted(async () => {
   try {
     await $fetch('/api/email/verify', { method: 'POST', body: { token } })
     status.value = 'success'
+    void refreshNuxtData('email-verification-status')
   } catch (error: any) {
     const code = error?.data?.error?.code
     status.value = code === 'TOKEN_EXPIRED' ? 'expired' : code === 'TOKEN_USED' ? 'used' : 'invalid'

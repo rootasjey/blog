@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     await sendEmailVerification(event, { id: user.id, email: user.email, name: user.name }, user.language)
-    return apiSuccess(event, { sent: true, verified: false })
+    return apiSuccess(event, { sent: true, verified: false, email: user.email })
   } catch (error) {
     console.error('Email verification delivery failed:', error)
     return apiError(event, 503, 'EMAIL_UNAVAILABLE', 'Email verification could not be sent. Check the email service configuration and try again.')

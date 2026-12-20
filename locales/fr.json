@@ -1,4 +1,15 @@
 {
+  "emailBanner": {
+    "title": "Confirmez votre adresse e-mail",
+    "description": "Vérifiez votre adresse pour activer les fonctions de votre compte.",
+    "send": "Envoyer le lien de confirmation",
+    "resend": "Renvoyer le lien",
+    "sending": "Envoi…",
+    "sent": "Lien envoyé à",
+    "recentlySent": "Un lien de confirmation vient d’être envoyé.",
+    "failed": "Impossible d’envoyer le lien. Réessayez dans un instant.",
+    "dismiss": "Masquer le rappel jusqu’à la prochaine connexion"
+  },
   "common": {
     "save": "Enregistrer",
     "saving": "Enregistrement…",

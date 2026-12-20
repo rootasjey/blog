@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen flex flex-col font-text site-shell" :data-site-profile="profile.id" :class="{ 'site-edit-mode-active': isContentEditMode }">
+    <EmailVerificationBanner />
     <header
       class="site-banner relative z-10"
       :class="{ 'site-banner--hidden': isScrolled && isScrollingDown }"
