@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearNuxtState } from '#app'
 import { nextTick, ref } from 'vue'
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
@@ -31,6 +32,8 @@ describe('posts page access and public states', () => {
   let publicError: ReturnType<typeof ref<Error | null>>
   let draftPosts: ReturnType<typeof ref<unknown[] | undefined>>
   let archivedPosts: ReturnType<typeof ref<unknown[] | undefined>>
+  let draftError: ReturnType<typeof ref<Error | null>>
+  let archivedError: ReturnType<typeof ref<Error | null>>
   let fetchDrafts: ReturnType<typeof vi.fn>
   let fetchArchived: ReturnType<typeof vi.fn>
   let refreshPosts: ReturnType<typeof vi.fn>
@@ -46,14 +49,16 @@ describe('posts page access and public states', () => {
     refreshPosts = vi.fn()
     draftPosts = ref(undefined)
     archivedPosts = ref(undefined)
+    draftError = ref(null)
+    archivedError = ref(null)
     fetchDrafts = vi.fn(async () => { draftPosts.value = [] })
     fetchArchived = vi.fn(async () => { archivedPosts.value = [] })
 
     mocks.useUserSession.mockReturnValue({ loggedIn, user })
     mocks.useFetch.mockImplementation((url: string) => {
       if (url === '/api/posts') return { data: publicPosts, pending: publicPending, error: publicError, refresh: refreshPosts }
-      if (url === '/api/posts/drafts') return { data: draftPosts, pending: ref(false), execute: fetchDrafts }
-      if (url === '/api/posts/archived') return { data: archivedPosts, pending: ref(false), execute: fetchArchived }
+      if (url === '/api/posts/drafts') return { data: draftPosts, pending: ref(false), error: draftError, execute: fetchDrafts }
+      if (url === '/api/posts/archived') return { data: archivedPosts, pending: ref(false), error: archivedError, execute: fetchArchived }
       throw new Error(`Unexpected fetch ${url}`)
     })
     mocks.useSelection.mockReturnValue({
@@ -87,6 +92,7 @@ describe('posts page access and public states', () => {
 
   afterEach(() => {
     wrappers.splice(0).forEach(wrapper => wrapper.unmount())
+    clearNuxtState('public-post-language-filter')
   })
 
   async function mountPostsPage() {
@@ -143,6 +149,31 @@ describe('posts page access and public states', () => {
     expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.noPostsForLanguage')
     expect(wrapper.find('.site-public-post-message').text()).toContain('pages.posts.allLanguages')
     expect(languageSelect.element.value).toBe('fr')
+  })
+
+  it('keeps the selected public language when returning to the posts page', async () => {
+    publicPosts.value = [{ language: 'en', tags: [] }]
+    const first = await mountPostsPage()
+    await first.find('#public-post-language').setValue('fr')
+    first.unmount()
+    wrappers.splice(wrappers.indexOf(first), 1)
+    const returned = await mountPostsPage()
+    expect(returned.find('#public-post-language').element.value).toBe('fr')
+    expect(returned.find('.site-public-post-message').text()).toContain('pages.posts.noPostsForLanguage')
+  })
+
+  it('shows an error and retry for a failed draft list instead of an empty state', async () => {
+    loggedIn.value = true
+    user.value = { role: 'admin' }
+    localStorage.setItem('posts.activeTab', 'drafts')
+    draftError.value = new Error('Second page failed')
+    const wrapper = await mountPostsPage()
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('pages.posts.loadError')
+    expect(wrapper.findComponent({ name: 'CollectionEmptyState' }).exists()).toBe(false)
+    const attempts = fetchDrafts.mock.calls.length
+    await wrapper.get('[role="alert"] button').trigger('click')
+    expect(fetchDrafts).toHaveBeenCalledTimes(attempts + 1)
   })
 
   it('shows a distinct retry action when loading public posts fails', async () => {
