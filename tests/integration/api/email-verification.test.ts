@@ -36,6 +36,9 @@ Object.assign(globalThis, {
   readValidatedBody: h3.readValidatedBody,
   getRouterParam: h3.getRouterParam,
   eventHandler: h3.eventHandler,
+  setHeader: h3.setHeader,
+  setResponseHeader: h3.setResponseHeader,
+  setResponseStatus: h3.setResponseStatus,
   createError: h3.createError,
   requireAdminSession: vi.fn().mockResolvedValue({ user: admin }),
   requireCurrentUserSession: vi.fn().mockResolvedValue({ user: admin }),
@@ -359,5 +362,36 @@ describe('editorial access gates', () => {
     expect(writer?.email_verified).toBe(false)
     const remainingTokens = await testDb.db.select().from(testDb.schema.email_verification_tokens)
     expect(remainingTokens).toHaveLength(0)
+  })
+})
+
+describe('verification banner status', () => {
+  it('only returns the signed-in account verification status, without caching', async () => {
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({ user: { ...admin, id: 2 } } as any)
+    const { default: handler } = await import('../../../server/api/user/email-verification.get')
+    const event = createHandlerEvent({ path: '/api/user/email-verification', query: { userId: '1' } })
+    await expect(handler(event)).resolves.toEqual({ verified: false })
+    expect(event.node.res.getHeader('cache-control')).toBe('private, no-store')
+
+    await testDb.db.update(testDb.schema.users).set({ email_verified: true }).where(eq(testDb.schema.users.id, 2)).run()
+    await expect(handler(createHandlerEvent({ query: { userId: '1' } }))).resolves.toEqual({ verified: true })
+  })
+
+  it('returns the address actually used, even when the session still has an older address', async () => {
+    const send = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('__env__', { EMAIL: { send }, EMAIL_FROM: 'verified@example.test' })
+    vi.mocked(globalThis.requireUserSession).mockResolvedValue({
+      user: { ...admin, id: 2, role: 'reader', email: 'previous@test.com' },
+    } as any)
+    const { default: handler } = await import('../../../server/api/user/email-verification.post')
+    const event = createHandlerEvent({ method: 'POST', path: '/api/user/email-verification' })
+    await expect(handler(event)).resolves.toMatchObject({ data: { sent: true, verified: false, email: 'writer@test.com' } })
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: 'writer@test.com' }))
+  })
+
+  it('requires an authenticated account', async () => {
+    vi.mocked(globalThis.requireUserSession).mockRejectedValue(h3.createError({ statusCode: 401 }))
+    const { default: handler } = await import('../../../server/api/user/email-verification.get')
+    await expect(handler(createHandlerEvent())).rejects.toMatchObject({ statusCode: 401 })
   })
 })
