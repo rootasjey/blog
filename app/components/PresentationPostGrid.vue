@@ -33,8 +33,8 @@ import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
 const { $getLocale, $ts } = useI18n()
 const route = useRoute()
 const locale = computed(() => $getLocale() === 'fr' ? 'fr' : 'en')
-const pageSize = 4
-const visibleCount = ref(pageSize)
+const pageSize = 12
+const visibleCount = useState('presentation-post-grid-visible-count', () => pageSize)
 const filteredPosts = computed(() => {
   const tag = String(route.query.tag || '').toLocaleLowerCase(locale.value)
   return PRESENTATION_POSTS
