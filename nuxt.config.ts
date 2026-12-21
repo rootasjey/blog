@@ -123,6 +123,8 @@ export default defineNuxtConfig({
     // Secret key used to authorize clearing the OG cache via GET endpoint
     ogCacheResetKey: process.env.NUXT_OG_CACHE_RESET_KEY || '',
     emailFrom: process.env.EMAIL_FROM || '',
+    domainSetupDomain: '',
+    domainSetupNameservers: '',
     ai: {
       defaultProvider: process.env.NUXT_AI_DEFAULT_AI_PROVIDER === 'openrouter' ? 'openrouter' : 'cloudflare',
       openrouterKey: process.env.NUXT_AI_OPENROUTER_KEY || '',

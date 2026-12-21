@@ -6,7 +6,24 @@
       "posts": "Beiträge",
       "postsDescription": "Beiträge durchsuchen und verwalten.",
       "tags": "Tags",
-      "tagsDescription": "Tags durchsuchen und verwalten."
+      "tagsDescription": "Tags durchsuchen und verwalten.",
+      "domainSetup": {
+        "title": "Blog-Domain verbinden",
+        "intro": "Damit der Blog unter {domain} erreichbar ist, ändere zwei Werte bei Wix. Registrierung und Verlängerung bleiben bei Wix.",
+        "wixLink": "Domains bei Wix öffnen",
+        "wixSteps": "Öffne neben {domain} das Aktionsmenü und dann die DNS-Verwaltung. Wähle bei den Nameservern die benutzerdefinierten Nameserver. Falls die Domain einer Wix-Website zugewiesen ist, musst du sie zuerst trennen.",
+        "paste": "Kopiere jede Adresse in das passende Feld. Klicke dann auf Weiter und bestätige die Änderung bei Wix.",
+        "copy": "Adresse {number} kopieren",
+        "copied": "Adresse {number} kopiert.",
+        "copyFailed": "Das Kopieren hat nicht funktioniert. Markiere und kopiere die Adresse manuell.",
+        "verify": "Prüfe nach der Bestätigung durch Wix, ob beide Adressen sichtbar sind. Das kann bis zu 48 Stunden dauern.",
+        "check": "DNS-Verbindung prüfen",
+        "checking": "Wird geprüft…",
+        "ready": "Beide Cloudflare-Adressen sind sichtbar. Die Domain muss noch mit dem Blog verbunden und per HTTPS geprüft werden.",
+        "waiting": "Die Cloudflare-Adressen sind noch nicht beide sichtbar. Versuche es später erneut, wenn du die Änderung gerade bestätigt hast.",
+        "unavailable": "Die Prüfung ist vorübergehend nicht verfügbar. Versuche es später erneut.",
+        "note": "Die Prüfung ändert keine Einstellungen. Die bisherige Blog-Adresse bleibt nutzbar."
+      }
     }
   }
 }

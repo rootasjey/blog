@@ -6,7 +6,24 @@
       "posts": "Artículos",
       "postsDescription": "Explora y gestiona los artículos.",
       "tags": "Etiquetas",
-      "tagsDescription": "Explora y gestiona las etiquetas."
+      "tagsDescription": "Explora y gestiona las etiquetas.",
+      "domainSetup": {
+        "title": "Conectar el dominio del blog",
+        "intro": "Para abrir el blog en {domain}, cambia dos valores en Wix. El dominio se sigue registrando y renovando en Wix.",
+        "wixLink": "Abrir Dominios en Wix",
+        "wixSteps": "Abre el menú de acciones junto a {domain} y elige Administrar registros DNS. En Servidores de nombres, elige usar servidores personalizados. Si el dominio está asignado a un sitio de Wix, desvincúlalo primero.",
+        "paste": "Copia cada dirección en su campo. Pulsa Continuar y confirma el cambio en Wix.",
+        "copy": "Copiar dirección {number}",
+        "copied": "Dirección {number} copiada.",
+        "copyFailed": "No se pudo copiar. Selecciona y copia la dirección manualmente.",
+        "verify": "Cuando Wix confirme el cambio, comprueba si aparecen ambas direcciones. Puede tardar hasta 48 horas.",
+        "check": "Comprobar la conexión DNS",
+        "checking": "Comprobando…",
+        "ready": "Las dos direcciones de Cloudflare ya son visibles. Aún falta vincular el dominio al blog y comprobar el acceso por HTTPS.",
+        "waiting": "Aún no son visibles las dos direcciones de Cloudflare. Si acabas de confirmar el cambio, vuelve a intentarlo más tarde.",
+        "unavailable": "La comprobación no está disponible por ahora. Vuelve a intentarlo más tarde.",
+        "note": "Esta comprobación no cambia ningún ajuste. Puedes seguir usando la dirección actual del blog."
+      }
     }
   }
 }
