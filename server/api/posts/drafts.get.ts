@@ -1,7 +1,8 @@
 // GET /api/posts/drafts
 import { db, schema } from 'hub:db'
-import { and, desc, eq, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { containsTextCaseInsensitive } from '~~/server/utils/textSearch'
+import { parsePagination } from '~~/server/utils/api'
 import type { ApiPost, Post } from '~~/shared/types/post'
 import { convertApiToPost } from '~~/server/utils/post'
 
@@ -10,6 +11,9 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const search = query.search as string
   const userId = session.user.id
+  const { limit, offset } = parsePagination(query, 25)
+  const tagQuery = query.tag as string | string[] | undefined
+  const requestedTags = tagQuery ? (Array.isArray(tagQuery) ? tagQuery : [tagQuery]) : []
 
   const conditions = [eq(schema.posts.user_id, userId), eq(schema.posts.status, 'draft')]
   if (search && search.trim()) {
@@ -19,20 +23,20 @@ export default defineEventHandler(async (event) => {
       containsTextCaseInsensitive(schema.posts.description, searchTerm),
     )!)
   }
+  if (requestedTags.length) {
+    conditions.push(sql`EXISTS (SELECT 1 FROM ${schema.post_tags} INNER JOIN ${schema.tags} ON ${schema.tags.id} = ${schema.post_tags.tag_id} WHERE ${schema.post_tags.post_id} = ${schema.posts.id} AND ${inArray(schema.tags.name, requestedTags)})`)
+  }
 
   const results = await db
     .select({ post: schema.posts })
     .from(schema.posts)
     .where(and(...conditions))
-    .orderBy(desc(schema.posts.created_at))
-    .limit(25)
+    .orderBy(desc(schema.posts.created_at), desc(schema.posts.id))
+    .limit(limit)
+    .offset(offset)
 
   const rows = results.map((row: any) => row.post as ApiPost)
   const drafts: Post[] = []
-
-  // Optional tag filter: ?tag=project or ?tag=project&tag=featured%20project
-  const tagQuery = query.tag as string | string[] | undefined
-  const requestedTags = tagQuery ? (Array.isArray(tagQuery) ? tagQuery : [tagQuery]) : null
 
   for (const apiPost of rows as ApiPost[]) {
     const tagRows = await db
@@ -43,9 +47,6 @@ export default defineEventHandler(async (event) => {
       .orderBy(sql`post_tags.rowid ASC`)
 
     const tags = tagRows.map((row: any) => row.tag)
-
-    // If a tag filter was supplied, skip posts that don't have any of the requested tags
-    if (requestedTags && !tags.some((t: any) => requestedTags.includes(t.name))) continue
 
     const draft = convertApiToPost(apiPost, {
       tags,
