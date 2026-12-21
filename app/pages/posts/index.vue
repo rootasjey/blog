@@ -156,6 +156,11 @@
         <div v-for="skeleton in 3" :key="skeleton" class="site-public-post-skeleton" aria-hidden="true"></div>
       </div>
 
+      <div v-else-if="isPrivateListError" class="site-public-post-message" role="alert">
+        <p>{{ $ts('pages.posts.loadError') }}</p>
+        <button type="button" @click="retryPrivateList">{{ $ts('pages.posts.retry') }}</button>
+      </div>
+
       <CollectionEmptyState
         v-else-if="!hasVisiblePosts && !isLoadingVisible"
         :title="emptyStateCopy.title"
@@ -167,7 +172,7 @@
       <!-- Drafts (admin tab) -->
       <ClientOnly>
         <PostsList
-        v-if="isAdmin && currentTab === 'drafts' && enhancedDrafts.length > 0"
+        v-if="isAdmin && currentTab === 'drafts' && !isPrivateListError && enhancedDrafts.length > 0"
           :posts="enhancedDrafts"
           :viewMode="viewMode"
           :isAdmin="isAdmin"
@@ -187,7 +192,7 @@
 
       <ClientOnly>
         <PostsList
-        v-if="isAdmin && currentTab === 'archived' && enhancedArchived.length > 0"
+        v-if="isAdmin && currentTab === 'archived' && !isPrivateListError && enhancedArchived.length > 0"
           :posts="enhancedArchived"
           :viewMode="viewMode"
           :isAdmin="isAdmin"
@@ -308,7 +313,7 @@ const languageFilter = computed(() => {
   return selectedLanguage.value
 })
 
-const publicLanguageFilter = ref<'all' | 'en' | 'fr'>('all')
+const publicLanguageFilter = useState<'all' | 'en' | 'fr'>('public-post-language-filter', () => 'all')
 const publicLanguageLabel = computed(() => publicLanguageFilter.value === 'fr' ? $ts('pages.posts.french') : $ts('pages.posts.english'))
 const hasActivePublicFilters = computed(() => publicLanguageFilter.value !== 'all' || Boolean(publicTagFilter.value))
 const hasMultiplePublicFilters = computed(() => publicLanguageFilter.value !== 'all' && Boolean(publicTagFilter.value))
@@ -350,8 +355,14 @@ const { data: posts, pending, error, refresh: refreshPosts } = await useFetch<Po
   ),
 })
 // Drafts & archived (lazy fetch on toggle)
-const { data: drafts, pending: draftsPending, execute: fetchDrafts } = useFetch<Post[]>('/api/posts/drafts', { immediate: false })
-const { data: archived, pending: archivedPending, execute: fetchArchived } = useFetch<Post[]>('/api/posts/archived', { immediate: false })
+const { data: drafts, pending: draftsPending, error: draftsError, execute: fetchDrafts } = useFetch<Post[]>('/api/posts/drafts', {
+  immediate: false,
+  transform: firstPage => fetchAllPages(firstPage, page => $fetch<Post[]>('/api/posts/drafts', { query: { page } }), 25),
+})
+const { data: archived, pending: archivedPending, error: archivedError, execute: fetchArchived } = useFetch<Post[]>('/api/posts/archived', {
+  immediate: false,
+  transform: firstPage => fetchAllPages(firstPage, page => $fetch<Post[]>('/api/posts/archived', { query: { page } }), 25),
+})
 
 // previously used toggles: replaced by admin tab (`activeTab`) and setTab()
 // Admin tab state – controls which list is shown for admins (published/drafts/archived)
@@ -532,6 +543,18 @@ const isLoadingVisible = computed(() => {
   if (currentTab.value === 'archived') return archivedPending.value
   return false
 })
+
+const isPrivateListError = computed(() => {
+  if (!isAdmin.value) return false
+  if (currentTab.value === 'drafts') return Boolean(draftsError.value)
+  if (currentTab.value === 'archived') return Boolean(archivedError.value)
+  return false
+})
+
+function retryPrivateList() {
+  if (currentTab.value === 'drafts') return fetchDrafts()
+  if (currentTab.value === 'archived') return fetchArchived()
+}
 
 // trigger entrance animations only after loading state and visible posts are ready
 watch(
