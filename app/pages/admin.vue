@@ -30,6 +30,8 @@
         <span class="i-ph-arrow-up-right site-admin-home-arrow" aria-hidden="true" />
       </NuxtLink>
     </nav>
+
+    <AdminDomainSetup />
   </section>
 </template>
 
