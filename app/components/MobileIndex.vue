@@ -5,18 +5,18 @@
       <img class="site-intro-mark" :src="identity.avatar" :alt="localizedIdentity.name" width="100" height="100">
       <h1>{{ localizedIdentity.name }}</h1>
       <StaticRichText class="site-intro-copy" :content="localizedIdentity.description" />
-      <a class="site-interactive-hover site-outline-action site-intro-subscribe" href="#newsletter">{{ $ts('common.subscribe') }}</a>
+      <a v-if="profile.features.newsletter" class="site-interactive-hover site-outline-action site-intro-subscribe" href="#newsletter">{{ $ts('common.subscribe') }}</a>
     </section>
 
     <FeaturedPostsGrid :is-admin="isAdmin" :is-edit-mode="isEditMode" />
 
     <!-- Stepped scroll content -->
     <section class="space-y-10 px-4 pb-16 animate-entrance">
-      <MobileProjectsGrid />
+      <MobileProjectsGrid v-if="profile.features.portfolio" />
       <RecentPostsGrid :is-admin="isAdmin" :is-edit-mode="isEditMode" />
       <NewsletterSubscription />
 
-      <div>
+      <div v-if="profile.features.donations">
         <NButton btn="solid-blue" :to="localizedPath('/donate', $getLocale())" class="w-full py-6" rounded="6" :label="$ts('components.mobileIndex.donateNow')" trailing="i-ph-cursor-click-duotone" />
       </div>
     </section>
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { computed } from 'vue'
 import { localizedPath } from '~/utils/presentationPosts'
 import type { HomeIdentity } from '~~/shared/types/home-identity'

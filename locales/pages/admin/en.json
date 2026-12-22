@@ -6,7 +6,24 @@
       "posts": "Posts",
       "postsDescription": "Browse and manage posts.",
       "tags": "Tags",
-      "tagsDescription": "Browse and manage tags."
+      "tagsDescription": "Browse and manage tags.",
+      "domainSetup": {
+        "title": "Connect your blog domain",
+        "intro": "To open the blog at {domain}, change two values in Wix. Your domain stays registered and renewed with Wix.",
+        "wixLink": "Open Domains in Wix",
+        "wixSteps": "Open the Actions menu next to {domain}, then Manage DNS records. Under Nameservers, choose Use custom nameservers. If the domain is assigned to a Wix site, Wix asks you to unassign it first.",
+        "paste": "Copy each address into the corresponding field. Select Continue, then confirm the change in Wix.",
+        "copy": "Copy address {number}",
+        "copied": "Address {number} copied.",
+        "copyFailed": "Copying didn’t work. Select and copy the address manually.",
+        "verify": "Once Wix confirms the change, check whether both addresses are visible. This can take up to 48 hours.",
+        "check": "Check DNS connection",
+        "checking": "Checking…",
+        "ready": "Both Cloudflare addresses are visible. The domain still needs to be attached to the blog and checked over HTTPS.",
+        "waiting": "Both Cloudflare addresses aren’t visible yet. If you just confirmed the change in Wix, try again later.",
+        "unavailable": "The check is temporarily unavailable. Try again later.",
+        "note": "This check doesn’t change any settings. You can still use the current blog address."
+      }
     }
   }
 }

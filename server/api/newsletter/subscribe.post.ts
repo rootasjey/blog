@@ -1,3 +1,4 @@
+import profile from '#site-profile'
 import { db, schema } from 'hub:db'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
@@ -7,6 +8,8 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  if (!profile.features.newsletter) throw createError({ statusCode: 404 })
+
   const body = await readValidatedBody(event, bodySchema.parse)
   const normalizedEmail = body.email.trim().toLowerCase()
 

@@ -6,7 +6,24 @@
       "posts": "Articoli",
       "postsDescription": "Consulta e gestisci gli articoli.",
       "tags": "Tag",
-      "tagsDescription": "Consulta e gestisci i tag."
+      "tagsDescription": "Consulta e gestisci i tag.",
+      "domainSetup": {
+        "title": "Collegare il dominio del blog",
+        "intro": "Per aprire il blog su {domain}, modifica due valori in Wix. Il dominio rimane registrato e viene rinnovato con Wix.",
+        "wixLink": "Apri Domini in Wix",
+        "wixSteps": "Apri il menu delle azioni accanto a {domain}, poi Gestisci record DNS. Nella sezione Nameserver, scegli di usare nameserver personalizzati. Se il dominio è assegnato a un sito Wix, scollegalo prima.",
+        "paste": "Copia ciascun indirizzo nel campo corrispondente. Seleziona Continua e conferma la modifica in Wix.",
+        "copy": "Copia indirizzo {number}",
+        "copied": "Indirizzo {number} copiato.",
+        "copyFailed": "Non è stato possibile copiare. Seleziona e copia l’indirizzo manualmente.",
+        "verify": "Dopo la conferma di Wix, verifica se entrambi gli indirizzi sono visibili. Possono volerci fino a 48 ore.",
+        "check": "Verifica la connessione DNS",
+        "checking": "Verifica in corso…",
+        "ready": "I due indirizzi Cloudflare sono visibili. Resta da collegare il dominio al blog e verificare l’accesso HTTPS.",
+        "waiting": "I due indirizzi Cloudflare non sono ancora entrambi visibili. Se hai appena confermato la modifica, riprova più tardi.",
+        "unavailable": "La verifica non è al momento disponibile. Riprova più tardi.",
+        "note": "La verifica non modifica alcuna impostazione. Puoi continuare a usare l’indirizzo attuale del blog."
+      }
     }
   }
 }

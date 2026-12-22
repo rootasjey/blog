@@ -6,7 +6,24 @@
       "posts": "Articles",
       "postsDescription": "Consulter et gérer les articles.",
       "tags": "Tags",
-      "tagsDescription": "Consulter et gérer les tags."
+      "tagsDescription": "Consulter et gérer les tags.",
+      "domainSetup": {
+        "title": "Connecter le domaine du blog",
+        "intro": "Pour ouvrir le blog à l’adresse {domain}, il suffit de modifier deux valeurs dans Wix. Le domaine reste enregistré et renouvelé chez Wix.",
+        "wixLink": "Ouvrir les domaines dans Wix",
+        "wixSteps": "À côté de {domain}, ouvre le menu Actions, puis Gérer les enregistrements DNS. Dans Serveurs de noms, choisis Utiliser des serveurs de noms personnalisés. Si le domaine est associé à un site Wix, Wix demande de le dissocier avant de continuer.",
+        "paste": "Copie chaque adresse dans le champ correspondant. Clique ensuite sur Continuer, puis confirme le changement dans Wix.",
+        "copy": "Copier l’adresse {number}",
+        "copied": "Adresse {number} copiée.",
+        "copyFailed": "La copie n’a pas fonctionné. Tu peux sélectionner l’adresse et la copier manuellement.",
+        "verify": "Quand Wix a confirmé le changement, vérifie que les deux adresses sont visibles. Cela peut prendre jusqu’à 48 heures.",
+        "check": "Vérifier la connexion DNS",
+        "checking": "Vérification en cours…",
+        "ready": "Les deux adresses Cloudflare sont visibles. Il reste à relier le domaine au blog et à vérifier qu’il s’ouvre en HTTPS.",
+        "waiting": "Les deux adresses Cloudflare ne sont pas encore visibles. Si tu viens de valider dans Wix, réessaie un peu plus tard.",
+        "unavailable": "La vérification n’est pas disponible pour l’instant. Réessaie plus tard.",
+        "note": "Cette vérification ne modifie aucun réglage. Tu peux continuer à utiliser l’adresse actuelle du blog."
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 <template>
-  <section class="site-home-recommendations" :data-public-page-edit-target="props.editable && props.isAdmin && props.isEditMode ? 'recommendations' : undefined">
+  <section v-if="recommendations.length || props.isEditMode" class="site-home-recommendations" :data-public-page-edit-target="props.editable && props.isAdmin && props.isEditMode ? 'recommendations' : undefined">
     <div class="site-home-recommendations-inner">
       <div v-if="showHeading" class="site-home-recommendations-heading">
         <HomeSectionHeading
@@ -44,15 +44,16 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { computed } from 'vue'
 import { localizedPath } from '~/utils/presentationPosts'
-import { DEFAULT_RECOMMENDATIONS_CONTENT, type RecommendationsContent } from '~~/shared/types/public-page-content'
+import type { RecommendationsContent } from '~~/shared/types/public-page-content'
 import useSiteSettings from '~/composables/useSiteSettings'
 
 const { $getLocale, $ts } = useI18n()
 const props = withDefaults(defineProps<{ showHeading?: boolean; editable?: boolean; isAdmin?: boolean; isEditMode?: boolean }>(), { showHeading: true, editable: false, isAdmin: false, isEditMode: false })
 const { settings: settingsData, updateSettings } = await useSiteSettings()
-const recommendationsContent = computed(() => settingsData.value?.recommendationsContent || DEFAULT_RECOMMENDATIONS_CONTENT)
+const recommendationsContent = computed(() => settingsData.value?.recommendationsContent || profile.recommendations)
 const heading = computed(() => {
   const translated = $ts('components.homeRecommendations.heading')
   if (translated.toLocaleLowerCase() !== 'components.homerecommendations.heading') return translated

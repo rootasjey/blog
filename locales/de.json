@@ -1,4 +1,15 @@
 {
+  "emailBanner": {
+    "title": "Bestätige deine E-Mail-Adresse",
+    "description": "Bestätige deine Adresse, um weitere Kontofunktionen zu nutzen.",
+    "send": "Bestätigungslink senden",
+    "resend": "Link erneut senden",
+    "sending": "Wird gesendet…",
+    "sent": "Link gesendet an",
+    "recentlySent": "Ein Bestätigungslink wurde gerade gesendet.",
+    "failed": "Der Link konnte nicht gesendet werden. Versuche es gleich noch einmal.",
+    "dismiss": "Hinweis bis zur nächsten Anmeldung ausblenden"
+  },
   "nav": {
     "admin": "Administration"
   }

@@ -63,8 +63,8 @@ import { localizedTagTitle } from '~~/shared/utils/tag-localization'
 const props = defineProps<{ posts: Post[] }>()
 const { $getLocale, $ts } = useI18n()
 const locale = computed(() => $getLocale() === 'fr' ? 'fr' : 'en')
-const pageSize = 4
-const visibleCount = ref(pageSize)
+const pageSize = 12
+const visibleCount = useState('public-post-archive-visible-count', () => pageSize)
 const visiblePosts = computed(() => props.posts.slice(0, visibleCount.value))
 
 function formatDate(value: string) {

@@ -1,5 +1,5 @@
 <template>
-  <section class="home-recent-posts py-12 md:py-16 animate-entrance">
+  <section v-if="canShowSampleContent || enhancedPosts.length || (props.isAdmin && props.isEditMode)" class="home-recent-posts py-12 md:py-16 animate-entrance">
     <div class="home-recent-container">
       <div class="site-recent-header flex items-center justify-between mb-6">
         <HomeSectionHeading
@@ -86,6 +86,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import type { Post } from '~~/shared/types/post'
 import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
 import { postTagColor } from '~/utils/postTagColor'
@@ -93,6 +94,8 @@ import { localizedTagTitle } from '~~/shared/utils/tag-localization'
 import { DEFAULT_HOME_POST_SECTIONS, type HomePostSectionsContent } from '~~/shared/types/home-post-sections'
 import { filterHomePosts } from '~/utils/homePostSectionFilters'
 import useSiteSettings from '~/composables/useSiteSettings'
+
+const canShowSampleContent = profile.features.sampleContent
 
 const props = withDefaults(defineProps<{ isAdmin?: boolean; isEditMode?: boolean }>(), { isAdmin: false, isEditMode: false })
 const { $ts, $getLocale } = useI18n()
@@ -115,6 +118,7 @@ function saveSections(content: HomePostSectionsContent) {
 }
 
 const demoPosts = computed(() => {
+  if (!canShowSampleContent) return []
   const locale = $getLocale() === 'fr' ? 'fr' : 'en'
   return PRESENTATION_POSTS.filter(post => !post.isProject).slice(0, 4).map(post => ({
     slug: post.slug,

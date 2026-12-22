@@ -1,3 +1,4 @@
+import profile from '#site-profile'
 import type { Post } from '~~/shared/types/post'
 
 export function useJsonld() {
@@ -8,9 +9,9 @@ export function useJsonld() {
     return {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Corpinot',
+      name: profile.siteName,
       url: siteUrl,
-      description: 'Personal thoughts shared openly on Corpinot',
+      description: profile.description,
     }
   }
 
@@ -20,7 +21,7 @@ export function useJsonld() {
       ? `${siteUrl}${rawSrc.startsWith('/') ? '' : '/'}${rawSrc}`
       : `${siteUrl}/og/post/${post.slug}.png`
 
-    const authorName = (post.user as { name?: string } | undefined)?.name || 'Corpinot'
+    const authorName = (post.user as { name?: string } | undefined)?.name || profile.siteName
 
     return {
       '@context': 'https://schema.org',

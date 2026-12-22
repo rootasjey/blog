@@ -1,5 +1,5 @@
 <template>
-  <section ref="section" class="home-featured-posts animate-entrance" :aria-label="sectionConfig.title[$getLocale() === 'en' ? 'en' : 'fr']">
+  <section v-if="canShowSampleContent || posts.length || (props.isAdmin && props.isEditMode)" ref="section" class="home-featured-posts animate-entrance" :aria-label="sectionConfig.title[$getLocale() === 'en' ? 'en' : 'fr']">
     <div class="home-featured-heading">
       <HomeSectionHeading
         :to="localizedPath('/posts', $getLocale())"
@@ -44,12 +44,15 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { useEventListener } from '@vueuse/core'
 import type { Post } from '~~/shared/types/post'
 import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
 import { DEFAULT_HOME_POST_SECTIONS, type HomePostSectionsContent } from '~~/shared/types/home-post-sections'
 import { filterHomePosts } from '~/utils/homePostSectionFilters'
 import useSiteSettings from '~/composables/useSiteSettings'
+
+const canShowSampleContent = profile.features.sampleContent
 
 const props = withDefaults(defineProps<{ isAdmin?: boolean; isEditMode?: boolean }>(), { isAdmin: false, isEditMode: false })
 
@@ -84,6 +87,7 @@ const posts = computed(() => {
     }))
   }
 
+  if (!canShowSampleContent) return []
   const locale = $getLocale() === 'fr' ? 'fr' : 'en'
   return PRESENTATION_POSTS.filter(post => !post.isProject).slice(0, 3).map(post => ({
     slug: post.slug,

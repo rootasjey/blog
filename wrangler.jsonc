@@ -60,7 +60,6 @@
   "vars": {
     "NUXT_PUBLIC_SITE_URL": "https://corpinot.cc"
   },
-  // Shared by branch previews; keep these bindings on non-production resources.
   "previews": {
     "d1_databases": [
       {

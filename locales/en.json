@@ -1,4 +1,15 @@
 {
+  "emailBanner": {
+    "title": "Confirm your email address",
+    "description": "Verify your address to unlock account features.",
+    "send": "Send confirmation link",
+    "resend": "Resend link",
+    "sending": "Sending…",
+    "sent": "Link sent to",
+    "recentlySent": "A confirmation link was just sent.",
+    "failed": "Could not send the link. Try again in a moment.",
+    "dismiss": "Hide this reminder until your next sign-in"
+  },
   "common": {
     "save": "Save",
     "saving": "Saving…",

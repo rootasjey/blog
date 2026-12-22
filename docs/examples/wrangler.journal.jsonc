@@ -1,0 +1,46 @@
+// Copy to the repository root before filling in IDs. Verify Access before enabling any URL.
+{
+  "name": "eneid-journal-preview",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2025-12-31",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./.output/public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "eneid-journal-preview",
+      "database_id": "<journal-d1-id>",
+      "migrations_dir": "./.journal-migrations",
+      "migrations_table": "_hub_migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "<journal-kv-id>"
+    },
+    {
+      "binding": "CACHE",
+      "id": "<journal-cache-id>"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BLOB",
+      "bucket_name": "eneid-journal-preview"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "preview",
+    "NUXT_PUBLIC_SITE_URL": "https://<protected-preview-host>",
+    "NUXT_AUTH_ORIGIN": "https://<protected-preview-host>",
+    "NUXT_PUBLIC_FEATURE_AI_WRITER": "false"
+  }
+}

@@ -2,13 +2,11 @@ import { db, schema } from 'hub:db'
 import { blob } from 'hub:blob'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { DEFAULT_HOME_IDENTITY, type HomeIdentity } from '~~/shared/types/home-identity'
+import type { HomeIdentity } from '~~/shared/types/home-identity'
 import { DEFAULT_HOME_POST_SECTIONS, type HomePostSectionsContent } from '~~/shared/types/home-post-sections'
-import { DEFAULT_SITE_BRAND_NAME } from '~~/shared/types/site-settings'
+import profile from '#site-profile'
 import { isSafeStaticRichTextHref, type StaticRichTextNode } from '~~/shared/types/static-rich-text'
 import {
-  DEFAULT_ABOUT_PAGE_CONTENT,
-  DEFAULT_RECOMMENDATIONS_CONTENT,
   type AboutPageContent,
   type RecommendationsContent,
 } from '~~/shared/types/public-page-content'
@@ -183,9 +181,10 @@ export async function getSocials(): Promise<SocialLink[]> {
 }
 
 export async function getSiteBrandName(): Promise<string> {
-  const value = await getSettingValue<unknown>(SITE_BRAND_NAME_KEY, DEFAULT_SITE_BRAND_NAME)
+  const fallback = profile.brandName
+  const value = await getSettingValue<unknown>(SITE_BRAND_NAME_KEY, fallback)
   const parsed = siteBrandNameSchema.safeParse(value)
-  return parsed.success ? parsed.data : DEFAULT_SITE_BRAND_NAME
+  return parsed.success ? parsed.data : fallback
 }
 
 export async function setSiteBrandName(name: string) {
@@ -198,9 +197,10 @@ export async function setSocials(socials: SocialLink[]) {
 }
 
 export async function getHomeIdentity(): Promise<HomeIdentity> {
-  const value = await getSettingValue<unknown>(HOME_IDENTITY_KEY, DEFAULT_HOME_IDENTITY)
+  const fallback = profile.homeIdentity
+  const value = await getSettingValue<unknown>(HOME_IDENTITY_KEY, fallback)
   const parsed = homeIdentitySchema.safeParse(value)
-  return parsed.success ? parsed.data : DEFAULT_HOME_IDENTITY
+  return parsed.success ? parsed.data : fallback
 }
 
 export async function setHomeIdentity(identity: ParsedHomeIdentity) {
@@ -228,9 +228,10 @@ export async function setHomePostSections(content: HomePostSectionsContent) {
 }
 
 export async function getRecommendationsContent(): Promise<RecommendationsContent> {
-  const value = await getSettingValue<unknown>(RECOMMENDATIONS_CONTENT_KEY, DEFAULT_RECOMMENDATIONS_CONTENT)
+  const fallback = profile.recommendations
+  const value = await getSettingValue<unknown>(RECOMMENDATIONS_CONTENT_KEY, fallback)
   const parsed = recommendationsContentSchema.safeParse(value)
-  return parsed.success ? parsed.data as RecommendationsContent : DEFAULT_RECOMMENDATIONS_CONTENT
+  return parsed.success ? parsed.data as RecommendationsContent : fallback
 }
 
 export async function setRecommendationsContent(content: RecommendationsContent) {
@@ -238,9 +239,10 @@ export async function setRecommendationsContent(content: RecommendationsContent)
 }
 
 export async function getAboutPageContent(): Promise<AboutPageContent> {
-  const value = await getSettingValue<unknown>(ABOUT_PAGE_CONTENT_KEY, DEFAULT_ABOUT_PAGE_CONTENT)
+  const fallback = profile.about
+  const value = await getSettingValue<unknown>(ABOUT_PAGE_CONTENT_KEY, fallback)
   const parsed = aboutPageContentSchema.safeParse(value)
-  return parsed.success ? parsed.data as AboutPageContent : DEFAULT_ABOUT_PAGE_CONTENT
+  return parsed.success ? parsed.data as AboutPageContent : fallback
 }
 
 export async function setAboutPageContent(content: AboutPageContent) {

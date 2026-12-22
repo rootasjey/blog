@@ -1,8 +1,8 @@
 <template>
-  <div class="min-h-screen py-6 site-post-index" :class="{ 'site-post-index--public': !isAdmin && activeTab === 'published' }">
+  <div class="min-h-screen py-6 site-post-index" :class="{ 'site-post-index--public': !isAdmin && currentTab === 'published' }">
     <div class="container mx-auto px-4 md:px-8">
       <CollectionIntro
-        v-if="activeTab === 'published' && !isAdmin"
+        v-if="currentTab === 'published' && !isAdmin"
         :title="publicArchiveCopy.title"
         :description="publicArchiveCopy.description"
       />
@@ -11,8 +11,8 @@
       <div v-if="isAdmin" class="site-admin-list-header">
         <div class="site-admin-list-header-copy site-admin-list-header-copy-wrap">
           <SlidingCopy
-            :title="activeTab === 'published' ? $ts('pages.posts.publishedHeading') : activeTab === 'drafts' ? $ts('pages.posts.draftsHeading') : $ts('pages.posts.archivedHeading')"
-            :description="activeTab === 'published' ? $ts('pages.posts.publishedDescription') : activeTab === 'drafts' ? $ts('pages.posts.draftsDescription') : $ts('pages.posts.archivedDescription')"
+            :title="currentTab === 'published' ? $ts('pages.posts.publishedHeading') : currentTab === 'drafts' ? $ts('pages.posts.draftsHeading') : $ts('pages.posts.archivedHeading')"
+            :description="currentTab === 'published' ? $ts('pages.posts.publishedDescription') : currentTab === 'drafts' ? $ts('pages.posts.draftsDescription') : $ts('pages.posts.archivedDescription')"
             :direction="copySlideDirection"
             title-class="site-admin-heading"
             description-class="site-admin-intro"
@@ -61,8 +61,26 @@
         <NewPostDrawer v-model="isNewDrawerOpen" @created="onPostCreated" />
       </ClientOnly>
 
+      <section v-if="!isAdmin && currentTab === 'published'" class="site-public-post-filters" :aria-label="$ts('pages.posts.filtersLabel')">
+        <label for="public-post-language">{{ $ts('pages.posts.languageFilter') }}</label>
+        <select id="public-post-language" v-model="publicLanguageFilter" class="site-public-post-language">
+          <option value="all">{{ $ts('pages.posts.allLanguages') }}</option>
+          <option value="fr">{{ $ts('pages.posts.french') }}</option>
+          <option value="en">{{ $ts('pages.posts.english') }}</option>
+        </select>
+      </section>
+
+      <div v-if="!isAdmin && currentTab === 'published' && hasActivePublicFilters" class="site-public-active-filters" role="status" aria-live="polite">
+        <span>{{ $ts('pages.posts.activeFilters') }}</span>
+        <span v-if="publicLanguageFilter !== 'all'">{{ $ts('pages.posts.languageFilter') }}: {{ publicLanguageLabel }}</span>
+        <span v-if="publicTagFilter">{{ $ts('pages.posts.topicFilter') }}: {{ publicTagFilter }}</span>
+        <button v-if="publicLanguageFilter !== 'all'" type="button" @click="publicLanguageFilter = 'all'">{{ $ts('pages.posts.allLanguages') }}</button>
+        <button v-if="publicTagFilter" type="button" @click="clearPublicTagFilter">{{ $ts('pages.posts.removeTopicFilter') }}</button>
+        <button v-if="hasMultiplePublicFilters" type="button" @click="resetPublicFilters">{{ $ts('pages.posts.resetFilters') }}</button>
+      </div>
+
       <div
-        v-if="isAdmin && activeTab === 'published' && publicTagFilter && visiblePosts.length"
+        v-if="isAdmin && currentTab === 'published' && publicTagFilter && visiblePosts.length"
         class="site-admin-post-active-filter"
         role="status"
       >
@@ -81,7 +99,7 @@
       </div>
 
       <PostsList
-        v-if="isAdmin && activeTab === 'published' && posts && visiblePosts.length > 0"
+        v-if="isAdmin && currentTab === 'published' && posts && visiblePosts.length > 0"
         :posts="visiblePosts"
         :viewMode="viewMode"
         :isAdmin="isAdmin"
@@ -98,30 +116,49 @@
         :entered="entered"
       />
 
-      <div v-else-if="isAdmin && activeTab === 'published' && publicTagFilter && posts && !pending" class="site-public-tag-empty">
+      <div v-else-if="isAdmin && currentTab === 'published' && publicTagFilter && posts && !pending" class="site-public-tag-empty">
         <p>{{ $ts('pages.posts.noPostsFound') }} — {{ publicTagFilter }}</p>
         <NuxtLink :to="localizedPath('/posts', $getLocale())">{{ $getLocale() === 'fr' ? 'Voir tous les articles' : 'View all posts' }}</NuxtLink>
       </div>
 
       <PublicPostArchive
-        v-else-if="!isAdmin && activeTab === 'published' && posts && !publicTagFilter"
+        v-else-if="!isAdmin && currentTab === 'published' && posts && publicArchivePosts.length > 0"
         :posts="publicArchivePosts"
       />
 
-      <div v-else-if="!isAdmin && activeTab === 'published' && publicTagFilter" class="site-public-tag-empty">
-        <p v-if="publicArchivePosts.length">{{ publicArchivePosts.length }} {{ publicArchivePosts.length === 1 ? 'article' : 'articles' }} — {{ publicTagFilter }}</p>
-        <p v-else>{{ $getLocale() === 'fr' ? 'Aucun article pour ce thème.' : 'No articles for this topic.' }}</p>
-        <NuxtLink :to="localizedPath('/posts', $getLocale())">{{ $getLocale() === 'fr' ? 'Voir tous les articles' : 'View all posts' }}</NuxtLink>
-        <PublicPostArchive v-if="publicArchivePosts.length" :posts="publicArchivePosts" />
+      <div v-else-if="!isAdmin && currentTab === 'published' && error && !pending" class="site-public-post-message" role="alert">
+        <p>{{ $ts('pages.posts.loadError') }}</p>
+        <button type="button" @click="() => refreshPosts()">{{ $ts('pages.posts.retry') }}</button>
+      </div>
+
+      <div v-else-if="!isAdmin && currentTab === 'published' && posts && !posts.length && !pending" class="site-public-post-message">
+        <p>{{ $ts('pages.posts.noPublishedPosts') }}</p>
+      </div>
+
+      <div v-else-if="!isAdmin && currentTab === 'published' && posts && posts.length && !publicArchivePosts.length && !pending" class="site-public-post-message" role="status">
+        <p v-if="publicLanguageFilter !== 'all' && publicTagFilter">{{ $ts('pages.posts.noPostsForLanguageAndTopic', { language: publicLanguageLabel, topic: publicTagFilter }) }}</p>
+        <p v-else-if="publicLanguageFilter !== 'all'">{{ $ts('pages.posts.noPostsForLanguage', { language: publicLanguageLabel }) }}</p>
+        <p v-else>{{ $ts('pages.posts.noPostsForTopic', { topic: publicTagFilter }) }}</p>
+        <div class="site-public-post-message-actions">
+          <button v-if="publicLanguageFilter !== 'all'" type="button" @click="publicLanguageFilter = 'all'">{{ $ts('pages.posts.allLanguages') }}</button>
+          <button v-if="publicTagFilter" type="button" @click="clearPublicTagFilter">{{ $ts('pages.posts.removeTopicFilter') }}</button>
+          <button v-if="hasMultiplePublicFilters" type="button" @click="resetPublicFilters">{{ $ts('pages.posts.resetFilters') }}</button>
+        </div>
       </div>
 
       <PresentationPostGrid
-        v-else-if="activeTab === 'published' && !isAdmin && !isLoadingVisible"
+        v-else-if="canShowSampleContent && currentTab === 'published' && !isAdmin && !posts && !error && !isLoadingVisible"
       />
 
       <!-- Loading state -->
-      <div v-else-if="isLoadingVisible" class="text-center py-12">
-        <p class="text-slate-500 dark:text-slate-400">{{ $ts('pages.posts.loading') }}</p>
+      <div v-else-if="isLoadingVisible" class="site-public-post-loading" role="status" aria-live="polite" aria-busy="true">
+        <p class="sr-only">{{ $ts('pages.posts.loading') }}</p>
+        <div v-for="skeleton in 3" :key="skeleton" class="site-public-post-skeleton" aria-hidden="true"></div>
+      </div>
+
+      <div v-else-if="isPrivateListError" class="site-public-post-message" role="alert">
+        <p>{{ $ts('pages.posts.loadError') }}</p>
+        <button type="button" @click="retryPrivateList">{{ $ts('pages.posts.retry') }}</button>
       </div>
 
       <CollectionEmptyState
@@ -135,7 +172,7 @@
       <!-- Drafts (admin tab) -->
       <ClientOnly>
         <PostsList
-          v-if="isAdmin && activeTab === 'drafts' && enhancedDrafts.length > 0"
+        v-if="isAdmin && currentTab === 'drafts' && !isPrivateListError && enhancedDrafts.length > 0"
           :posts="enhancedDrafts"
           :viewMode="viewMode"
           :isAdmin="isAdmin"
@@ -155,7 +192,7 @@
 
       <ClientOnly>
         <PostsList
-          v-if="isAdmin && activeTab === 'archived' && enhancedArchived.length > 0"
+        v-if="isAdmin && currentTab === 'archived' && !isPrivateListError && enhancedArchived.length > 0"
           :posts="enhancedArchived"
           :viewMode="viewMode"
           :isAdmin="isAdmin"
@@ -175,7 +212,7 @@
     </div>
   </div>
 
-  <div v-if="!isAdmin && activeTab === 'published'" class="site-public-archive-footer">
+  <div v-if="!isAdmin && currentTab === 'published'" class="site-public-archive-footer">
     <NewsletterSubscription />
     <HomeRecommendations />
   </div>
@@ -202,6 +239,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import type { Post } from '~~/shared/types/post'
 import { onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useStorage } from '@vueuse/core'
@@ -209,7 +247,10 @@ import PublicPostArchive from '~/components/PublicPostArchive.vue'
 import EditPostDialog from '~/components/EditPostDialog.vue' 
 import PresentationPostGrid from '~/components/PresentationPostGrid.vue'
 import { localizedPath } from '~/utils/presentationPosts'
+import { getAdminPostsListToLoad, resolvePostsTab } from '~/utils/postCollection'
+import { fetchAllPages } from '~/utils/fetchAllPages'
 
+const canShowSampleContent = profile.features.sampleContent
 const router = useRouter()
 const route = useRoute()
 const publicTagFilter = computed(() => {
@@ -229,6 +270,7 @@ const longPress = useLongPress((slug: string) => {
 
 const { enhancePost } = usePost()
 const { user, loggedIn } = useUserSession()
+const isAdmin = computed(() => loggedIn.value && user.value?.role === 'admin')
 
 // New post drawer state + handler
 const isNewDrawerOpen = ref(false)
@@ -255,15 +297,10 @@ function onPostSaved(updated: Post) {
 
 const { $ts, $getLocale } = useI18n()
 const config = useRuntimeConfig()
-const publicArchiveCopy = computed(() => $getLocale() === 'fr'
-  ? {
-      title: 'Le journal',
-      description: 'Essais, observations et notes de travail sur le design, la création et le langage des produits numériques. C’est ici que les idées prennent forme avant de devenir pratique.',
-    }
-  : {
-      title: 'The Journal',
-      description: 'Essays, observations, and process notes on design, creative work, and the evolving language of digital products. This is where ideas take shape before they become practice.',
-    })
+const publicArchiveCopy = computed(() => {
+  const locale = $getLocale() === 'fr' ? 'fr' : 'en'
+  return { title: $ts('pages.posts.publishedHeading'), description: profile.archiveDescription[locale] }
+})
 
 const showAllLanguages = useStorage('posts.showAllLanguages', false)
 const selectedLanguage = useStorage<'en' | 'fr'>(
@@ -272,9 +309,23 @@ const selectedLanguage = useStorage<'en' | 'fr'>(
 )
 
 const languageFilter = computed(() => {
-  if (showAllLanguages.value || (publicTagFilter.value && loggedIn.value && user.value?.role === 'admin')) return undefined
+  if (!isAdmin.value || showAllLanguages.value || (publicTagFilter.value && loggedIn.value && user.value?.role === 'admin')) return undefined
   return selectedLanguage.value
 })
+
+const publicLanguageFilter = useState<'all' | 'en' | 'fr'>('public-post-language-filter', () => 'all')
+const publicLanguageLabel = computed(() => publicLanguageFilter.value === 'fr' ? $ts('pages.posts.french') : $ts('pages.posts.english'))
+const hasActivePublicFilters = computed(() => publicLanguageFilter.value !== 'all' || Boolean(publicTagFilter.value))
+const hasMultiplePublicFilters = computed(() => publicLanguageFilter.value !== 'all' && Boolean(publicTagFilter.value))
+
+async function clearPublicTagFilter() {
+  await router.push({ path: route.path, query: { ...route.query, tag: undefined } })
+}
+
+async function resetPublicFilters() {
+  publicLanguageFilter.value = 'all'
+  await clearPublicTagFilter()
+}
 
 const currentLanguageLabel = computed(() => {
   if (showAllLanguages.value) {
@@ -289,12 +340,29 @@ function setLanguageFilter(language: 'en' | 'fr' | 'all') {
   if (language !== 'all') selectedLanguage.value = language
 }
 
-const { data: posts, pending, error } = await useFetch<Post[]>('/api/posts', {
-  query: { language: languageFilter },
+const postsQuery = computed(() => ({
+  language: languageFilter.value,
+  tag: isAdmin.value ? publicTagFilter.value || undefined : undefined,
+  limit: 50,
+  page: 1,
+}))
+const { data: posts, pending, error, refresh: refreshPosts } = await useFetch<Post[]>('/api/posts', {
+  query: postsQuery,
+  lazy: true,
+  transform: firstPage => fetchAllPages(
+    firstPage,
+    page => $fetch<Post[]>('/api/posts', { query: { ...postsQuery.value, page } }),
+  ),
 })
 // Drafts & archived (lazy fetch on toggle)
-const { data: drafts, pending: draftsPending, execute: fetchDrafts } = useFetch<Post[]>('/api/posts/drafts', { immediate: false })
-const { data: archived, pending: archivedPending, execute: fetchArchived } = useFetch<Post[]>('/api/posts/archived', { immediate: false })
+const { data: drafts, pending: draftsPending, error: draftsError, execute: fetchDrafts } = useFetch<Post[]>('/api/posts/drafts', {
+  immediate: false,
+  transform: firstPage => fetchAllPages(firstPage, page => $fetch<Post[]>('/api/posts/drafts', { query: { page } }), 25),
+})
+const { data: archived, pending: archivedPending, error: archivedError, execute: fetchArchived } = useFetch<Post[]>('/api/posts/archived', {
+  immediate: false,
+  transform: firstPage => fetchAllPages(firstPage, page => $fetch<Post[]>('/api/posts/archived', { query: { page } }), 25),
+})
 
 // previously used toggles: replaced by admin tab (`activeTab`) and setTab()
 // Admin tab state – controls which list is shown for admins (published/drafts/archived)
@@ -366,14 +434,13 @@ const postOptionsDropdownItems = computed(() => [
 ])
 
 function setTab(tab: 'published'|'drafts'|'archived') {
+  if (!isAdmin.value) return
   if (tab === activeTab.value) return
   copySlideDirection.value = tabOrder.indexOf(tab) > tabOrder.indexOf(activeTab.value) ? 1 : -1
   activeTab.value = tab
-  if (tab === 'drafts' && !drafts.value) fetchDrafts()
-  if (tab === 'archived' && !archived.value) fetchArchived()
 }
 
-const isAdmin = computed(() => loggedIn.value && user.value?.role === 'admin')
+const currentTab = computed(() => resolvePostsTab(activeTab.value, isAdmin.value))
 const emptyStateCopy = computed(() => {
   if (isAdmin.value && activeTab.value === 'drafts') {
     return {
@@ -397,9 +464,13 @@ const emptyStateCopy = computed(() => {
 
 const enhancedPosts = computed(() => posts.value ? posts.value.map(p => enhancePost(p)) : [])
 const publicArchivePosts = computed(() => {
-  if (!publicTagFilter.value) return enhancedPosts.value
+  let filteredPosts = enhancedPosts.value
+  if (publicLanguageFilter.value !== 'all') {
+    filteredPosts = filteredPosts.filter(post => post.language?.toLowerCase().startsWith(publicLanguageFilter.value))
+  }
+  if (!publicTagFilter.value) return filteredPosts
   const tag = publicTagFilter.value.toLocaleLowerCase()
-  return enhancedPosts.value.filter(post => post.tags?.some(item => item.name.toLocaleLowerCase() === tag))
+  return filteredPosts.filter(post => post.tags?.some(item => item.name.toLocaleLowerCase() === tag))
 })
 watch([publicTagFilter, isAdmin], ([tag, admin]) => {
   if (tag && admin && activeTab.value !== 'published') setTab('published')
@@ -408,14 +479,15 @@ const enhancedDrafts = computed(() => drafts.value ? drafts.value.map(p => enhan
 const enhancedArchived = computed(() => archived.value ? archived.value.map(p => enhancePost(p)) : [])
 
 const visiblePosts = computed(() => {
-  if (activeTab.value === 'published') return publicTagFilter.value ? publicArchivePosts.value : enhancedPosts.value
-  if (activeTab.value === 'drafts') return enhancedDrafts.value
-  if (activeTab.value === 'archived') return enhancedArchived.value
+  if (currentTab.value === 'published') return isAdmin.value ? enhancedPosts.value : publicArchivePosts.value
+  if (currentTab.value === 'drafts') return enhancedDrafts.value
+  if (currentTab.value === 'archived') return enhancedArchived.value
   return [] as Post[]
 })
 
-// If a persisted tab is drafts/archived, fetch them on page load so the UI matches stored state
+// Resolve private list loading only after the current session is known.
 function handleGlobalKeydown(e: KeyboardEvent) {
+  if (!isAdmin.value) return
   // Ignore if event already handled or modifier keys are pressed
   if (e.defaultPrevented) return
   if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -435,14 +507,17 @@ function handleGlobalKeydown(e: KeyboardEvent) {
 }
 
 onMounted(() => {
-  if (activeTab.value === 'drafts' && !drafts.value) fetchDrafts()
-  if (activeTab.value === 'archived' && !archived.value) fetchArchived()
-
   // Only attach global listener in the browser
   if (import.meta.client) {
     window.addEventListener('keydown', handleGlobalKeydown)
   }
 })
+
+watch([isAdmin, activeTab], ([admin, tab]) => {
+  const listToLoad = getAdminPostsListToLoad(admin, tab)
+  if (listToLoad === 'drafts' && !drafts.value) fetchDrafts()
+  if (listToLoad === 'archived' && !archived.value) fetchArchived()
+}, { immediate: true })
 
 onUnmounted(() => {
   longPress.cancelLongPress()
@@ -456,22 +531,34 @@ const entered = ref(false)
 
 // Whether currently visible content contains any posts (used for empty-state logic)
 const hasVisiblePosts = computed(() => {
-  if (activeTab.value === 'published') return visiblePosts.value.length > 0
-  if (activeTab.value === 'drafts') return enhancedDrafts.value.length > 0
-  if (activeTab.value === 'archived') return enhancedArchived.value.length > 0
+  if (currentTab.value === 'published') return visiblePosts.value.length > 0
+  if (currentTab.value === 'drafts') return enhancedDrafts.value.length > 0
+  if (currentTab.value === 'archived') return enhancedArchived.value.length > 0
   return false
 })
 
 const isLoadingVisible = computed(() => {
-  if (activeTab.value === 'published') return pending.value
-  if (activeTab.value === 'drafts') return draftsPending.value
-  if (activeTab.value === 'archived') return archivedPending.value
+  if (currentTab.value === 'published') return pending.value
+  if (currentTab.value === 'drafts') return draftsPending.value
+  if (currentTab.value === 'archived') return archivedPending.value
   return false
 })
 
+const isPrivateListError = computed(() => {
+  if (!isAdmin.value) return false
+  if (currentTab.value === 'drafts') return Boolean(draftsError.value)
+  if (currentTab.value === 'archived') return Boolean(archivedError.value)
+  return false
+})
+
+function retryPrivateList() {
+  if (currentTab.value === 'drafts') return fetchDrafts()
+  if (currentTab.value === 'archived') return fetchArchived()
+}
+
 // trigger entrance animations only after loading state and visible posts are ready
 watch(
-  [() => visiblePosts.value.length, () => isLoadingVisible.value, () => activeTab.value],
+  [() => visiblePosts.value.length, () => isLoadingVisible.value, () => currentTab.value],
   async ([len, loading]) => {
     // only animate when content is ready
     if (loading) return
@@ -489,11 +576,14 @@ watch(
   { immediate: true }
 )
 
+const metaTitle = profile.useDefaultSeo ? $ts('pages.posts.metaTitle') : `${publicArchiveCopy.value.title} — ${profile.siteName}`
+const metaDescription = profile.useDefaultSeo ? $ts('pages.posts.metaDescription') : publicArchiveCopy.value.description
+
 useSeoMeta({
-  title: $ts('pages.posts.metaTitle'),
-  description: $ts('pages.posts.metaDescription'),
-  ogTitle: $ts('pages.posts.metaTitle'),
-  ogDescription: $ts('pages.posts.metaDescription'),
+  title: metaTitle,
+  description: metaDescription,
+  ogTitle: metaTitle,
+  ogDescription: metaDescription,
   ogUrl: `${config.public.siteUrl}/posts`,
   twitterCard: 'summary_large_image',
 })
@@ -561,9 +651,9 @@ const exportDropdownItems = computed(() => [
 // Router + post management actions (admin only)
 async function refreshAllLists() {
   try {
-    posts.value = await $fetch<Post[]>('/api/posts')
-    if (drafts.value || activeTab.value === 'drafts') await fetchDrafts()
-    if (archived.value || activeTab.value === 'archived') await fetchArchived()
+    await refreshPosts()
+    if (isAdmin.value && (drafts.value || activeTab.value === 'drafts')) await fetchDrafts()
+    if (isAdmin.value && (archived.value || activeTab.value === 'archived')) await fetchArchived()
   } catch (e) {
     console.error('Failed to refresh post lists', e)
   }
@@ -684,6 +774,23 @@ function onPostCardClick(evt: MouseEvent, post: Post) {
 .site-shell .site-public-tag-empty { margin: 0 auto 64px; color: var(--site-color-text); text-align: center; }
 .site-shell .site-public-tag-empty > a { display: inline-block; margin: 12px 0 28px; color: var(--site-color-accent); }
 .site-shell .site-public-tag-empty .site-public-post-archive { text-align: left; }
+.site-shell .site-public-post-filters { display: flex; align-items: center; gap: 12px; max-width: 1200px; margin: 28px auto 20px; color: var(--site-color-text); }
+.site-shell .site-public-post-language { min-height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--site-color-border); border-radius: 10px; background: var(--site-color-background); color: var(--site-color-text); }
+.site-shell .site-public-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-width: 1200px; margin: 0 auto 20px; color: color-mix(in srgb, var(--site-color-text) 72%, transparent); font-size: 0.9rem; }
+.site-shell .site-public-active-filters button,
+.site-shell .site-public-post-message button { border: 0; padding: 4px 0; background: transparent; color: var(--site-color-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.site-shell .site-public-post-message { margin: 48px auto 72px; color: var(--site-color-text); text-align: center; }
+.site-shell .site-public-post-message-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-top: 16px; }
+.site-shell .site-public-post-loading { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; max-width: 1200px; margin: 24px auto 64px; }
+.site-shell .site-public-post-skeleton { min-height: 220px; border-radius: 16px; background: color-mix(in srgb, var(--site-color-text) 8%, transparent); animation: site-post-skeleton-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes site-post-skeleton-pulse { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .site-shell .site-public-post-skeleton { animation: none; } }
+@media (max-width: 640px) {
+  .site-shell .site-public-post-filters { align-items: stretch; flex-direction: column; margin-top: 20px; }
+  .site-shell .site-public-post-language { width: 100%; }
+  .site-shell .site-public-post-loading { grid-template-columns: 1fr; }
+  .site-shell .site-public-post-skeleton { min-height: 180px; }
+}
 .site-shell .site-post-index { background: var(--site-color-background); color: var(--site-color-text); }
 .site-shell .site-post-index > .container { width: min(700px, calc(100% - 32px)); max-width: 700px; margin-inline: auto; }
 .site-shell .site-post-index > .container { padding-inline: 0; }

@@ -155,10 +155,14 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import type { Post } from '~~/shared/types/post'
 import { watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useStorage } from '@vueuse/core'
 import { localizedPath, PRESENTATION_POSTS } from '~/utils/presentationPosts'
+
+definePageMeta({ validate: () => profile.features.portfolio })
+
 const router = useRouter()
 const confirmDialogOpen = ref(false)
 const postPendingDelete = ref<Post | null>(null)
