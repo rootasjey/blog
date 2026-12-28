@@ -19,6 +19,13 @@
       "name": "EMAIL"
     }
   ],
+  "ratelimits": [
+    {
+      "name": "PASSWORD_RECOVERY_RATE_LIMIT",
+      "namespace_id": "128002802",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
@@ -58,7 +65,9 @@
     }
   ],
   "vars": {
-    "NUXT_PUBLIC_SITE_URL": "https://corpinot.cc"
+    "NUXT_PUBLIC_SITE_URL": "https://corpinot.cc",
+    "NUXT_PUBLIC_PASSWORD_RECOVERY_ORIGIN": "https://corpinot.cc",
+    "EMAIL_FROM": "hello@eneide.cc"
   },
   "previews": {
     "d1_databases": [
@@ -89,6 +98,7 @@
     },
     "vars": {
       "NUXT_PUBLIC_FEATURE_AI_WRITER": "false",
+      "NUXT_PUBLIC_PASSWORD_RECOVERY_ORIGIN": "",
       "EMAIL_FROM": "",
       "ENVIRONMENT": "preview"
     }
