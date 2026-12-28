@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
 
     if (!email || !password) return apiError(event, 400, 'VALIDATION_ERROR', 'Email and password are required')
 
+    const credentialCheckedAt = Date.now()
     const userData = await db.query.users.findFirst({ where: eq(schema.users.email, email) })
     if (!userData) return apiError(event, 401, 'UNAUTHORIZED', 'Bad credentials')
 
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
       updated_at: userData.updated_at,
     }
 
-    await setUserSession(event, { user: sessionUser })
+    await setUserSession(event, { user: sessionUser, secure: { credentialCheckedAt } })
     return apiSuccess(event, sessionUser)
   } catch (err: any) {
     console.error('[API v1] POST /login error:', err?.message || err)

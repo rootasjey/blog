@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
 
     const storedPath = `/${avatarFolder}/original.${ext}`
     await db.update(schema.users).set({ avatar: storedPath, updated_at: new Date().toISOString() }).where(eq(schema.users.id, session.user.id)).run()
-    await replaceUserSession(event, { user: { ...session.user, avatar: storedPath } })
+    await replaceUserSession(event, { secure: session.secure, user: { ...session.user, avatar: storedPath } })
 
     return apiCreated(event, { src: storedPath, alt: fileName })
   } catch (err: any) {

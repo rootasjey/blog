@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
     }
 
     await database.update(schema.users).set({ avatar: '', updated_at: new Date().toISOString() }).where(eq(schema.users.id, userId)).run()
-    await replaceUserSession(event, { user: { ...session.user, avatar: '' } })
+    await replaceUserSession(event, { secure: session.secure, user: { ...session.user, avatar: '' } })
 
     return { success: true, message: 'Avatar removed' }
   } catch (err) {

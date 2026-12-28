@@ -124,7 +124,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Update session so frontend reflects new avatar
-  await replaceUserSession(event, { user: { ...session.user, avatar: storedPath } })
+  await replaceUserSession(event, { secure: session.secure, user: { ...session.user, avatar: storedPath } })
 
   // Return current DB avatar for debugging to ensure update persisted
   const current = await database.query.users.findFirst({ columns: { avatar: true }, where: eq(schema.users.id, userId) })

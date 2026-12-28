@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
       where: eq(schema.users.id, session.user.id),
     })
 
-    await replaceUserSession(event, { user: { ...session.user, ...updated } })
+    await replaceUserSession(event, { secure: session.secure, user: { ...session.user, ...updated } })
 
     return apiSuccess(event, updated)
   } catch (err: any) {
