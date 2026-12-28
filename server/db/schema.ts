@@ -31,6 +31,15 @@ export const email_verification_tokens = sqliteTable('email_verification_tokens'
   created_at: text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 })
 
+export const password_recovery = sqliteTable('password_recovery', {
+  user_id: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  email: text('email'),
+  token_hash: text('token_hash').unique(),
+  issued_at: integer('issued_at'),
+  expires_at: integer('expires_at'),
+  reset_at: integer('reset_at'),
+})
+
 export const posts = sqliteTable('posts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   blob_path: text('blob_path'),

@@ -129,6 +129,7 @@ export default eventHandler(async (event) => {
 
     // Update session with new user data
     await replaceUserSession(event, {
+      secure: session.secure,
       user: {
         ...session.user,
         ...(updatedUser as unknown as User),

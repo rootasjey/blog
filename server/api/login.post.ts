@@ -10,6 +10,7 @@ const bodySchema = z.object({
 export default defineEventHandler(async (event) => {
   const { email, password } = await readValidatedBody(event, bodySchema.parse)
 
+  const credentialCheckedAt = Date.now()
   const userData = await db.query.users.findFirst({
     where: eq(schema.users.email, email),
   })
@@ -45,6 +46,6 @@ export default defineEventHandler(async (event) => {
     updated_at: userData.updated_at,
   }
 
-  await setUserSession(event, { user: sessionUser })
+  await setUserSession(event, { user: sessionUser, secure: { credentialCheckedAt } })
   return { user: sessionUser }
 })

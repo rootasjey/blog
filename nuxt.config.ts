@@ -133,6 +133,7 @@ export default defineNuxtConfig({
 
     // Public keys (exposed to client-side)
     public: {
+      passwordRecoveryOrigin: '',
       authUrl: process.env.NUXT_AUTH_ORIGIN || 'http://localhost:3000',
       // Injected at build time; used in UI (About, header, footer)
       appVersion: computeVersion(),

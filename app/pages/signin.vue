@@ -44,6 +44,9 @@
         </button>
       </form>
 
+      <p v-if="recoveryEnabled" class="site-auth-switch">
+        <NuxtLink :to="localizedPath('/forgot-password', $getLocale())">{{ $getLocale() === 'fr' ? 'Mot de passe oublié ?' : 'Forgot your password?' }}</NuxtLink>
+      </p>
       <p class="site-auth-switch">
         {{ $ts('pages.signin.noAccount') }}
         <NuxtLink :to="localizedPath('/signup', $getLocale())">{{ $ts('pages.signin.signUpLink') }}</NuxtLink>
@@ -58,6 +61,7 @@ import { localizedPath } from '~/utils/presentationPosts'
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 
+const recoveryEnabled = Boolean(useRuntimeConfig().public.passwordRecoveryOrigin)
 const router = useRouter()
 const { $ts, $getLocale } = useI18n()
 
