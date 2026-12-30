@@ -108,12 +108,15 @@ watch(() => props.content, (newContent) => {
 /* Tiptap styles for this component. */
 .post-content { @apply text-foreground; }
 .post-content .ProseMirror { @apply focus:outline-none border-none ring-none shadow-none; }
-.post-content .ProseMirror.ProseMirror-noderangeselection.ProseMirror-hideselection { @apply bg-[#000] p-2 transition-all; }
-.post-content .ProseMirror.ProseMirror-noderangeselection.ProseMirror-hideselection { @apply color-white transition-all; }
-.post-content .ProseMirror.ProseMirror-noderangeselection.ProseMirror-hideselection p { @apply color-white transition-all; }
-.dark .post-content .ProseMirror.ProseMirror-noderangeselection.ProseMirror-hideselection { @apply bg-[#F5E5E1]; }
-.dark .post-content .ProseMirror.ProseMirror-noderangeselection.ProseMirror-hideselection { @apply color-black transition-all; }
-.dark .post-content .ProseMirror.ProseMirror-noderangeselection.ProseMirror-hideselection p { @apply color-black transition-all; }
+
+/* Tiptap hides the native selection when selecting whole blocks. */
+.post-content .ProseMirror-noderangeselection .ProseMirror-selectednoderange {
+  background-color: color-mix(in srgb, var(--site-color-accent) 20%, transparent);
+}
+.post-content .ProseMirror-noderangeselection {
+  --site-color-selection-foreground: var(--site-color-text);
+}
+
 .post-content .ProseMirror [data-placeholder].is-editor-empty,
 .post-content .ProseMirror [data-placeholder].is-empty { position: relative; }
 .post-content .ProseMirror p[data-placeholder].is-editor-empty::after,
