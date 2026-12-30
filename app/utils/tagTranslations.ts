@@ -1,20 +1,9 @@
-import { tagLanguages, type TagLanguage, type TagTranslations } from '~~/shared/utils/tag-localization'
+import { targets, translationRequest, type TagTranslations } from '~~/shared/utils/tag-localization'
 import type { ApiTag } from '~~/shared/types/tags'
 
-export type TranslationTarget = Exclude<TagLanguage, 'en'>
-export const targets = tagLanguages.filter(code => code !== 'en')
-export const languageNames = { en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano' }
+export { targets, translationRequest }
 
-export function translationRequest(tag: TagTranslations, target: TranslationTarget, copied = false) {
-  const request: { target: TranslationTarget; title?: string; description?: string } = { target }
-  for (const kind of ['title', 'description'] as const) {
-    const source = tag[`${kind}_en`]?.trim()
-    const previous = tag[`${kind}_${target}`]?.trim()
-    if (!source || (previous && (!copied || previous !== source))) continue
-    request[kind] = source
-  }
-  return request.title || request.description ? request : null
-}
+export const languageNames = { en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano' }
 
 export function translationRows(tags: ApiTag[], copied: boolean) {
   return tags.flatMap(tag => targets.flatMap(target => {

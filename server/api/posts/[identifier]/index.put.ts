@@ -149,7 +149,7 @@ export default defineEventHandler(async (event) => {
 
   // --- TAGS: Process tags after post update ---
   if (validatedBody.tags !== undefined) {
-    await upsertPostTags(database, apiPost.id, validatedBody.tags)
+    await upsertPostTags(database, apiPost.id, validatedBody.tags, event)
   }
 
   if (authorIds) {

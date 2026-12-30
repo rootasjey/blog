@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
       await db.update(schema.posts).set({ blob_path: blobPath }).where(eq(schema.posts.id, insertedId)).run()
 
       let tags: any[] = []
-      if (Array.isArray(p.tags)) tags = await upsertPostTags(db, insertedId, p.tags)
+      if (Array.isArray(p.tags)) tags = await upsertPostTags(db, insertedId, p.tags, event)
 
       const post = convertApiToPost({ ...postData, id: insertedId, blob_path: blobPath, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } as any, {
         tags, article: JSON.stringify(article), userName: user.name,

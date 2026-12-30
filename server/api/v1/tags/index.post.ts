@@ -1,3 +1,4 @@
+import { scheduleTagTranslations } from '~~/server/utils/tagTranslationJobs'
 import { matchTagName } from '~~/server/utils/tagNames'
 import { tagSlug, tagTranslationFields } from '~~/shared/utils/tag-localization'
 import { db, schema } from 'hub:db'
@@ -45,6 +46,7 @@ export default defineEventHandler(async (event) => {
       ? await db.query.tags.findFirst({ where: eq(schema.tags.id, insertedId) })
       : await db.query.tags.findFirst({ where: eq(schema.tags.name, name) })
 
+    if (tag) scheduleTagTranslations(event, tag)
     return apiCreated(event, tag)
   } catch (err: any) {
     if (err.message?.includes('UNIQUE')) return apiError(event, 409, 'CONFLICT', 'Tag already exists')

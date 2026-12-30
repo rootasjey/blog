@@ -47,12 +47,29 @@ export function missingTagLanguages(tag: TagTranslations) {
     || (tag.description_en?.trim() && !tag[`description_${code}`]?.trim()))
 }
 
-export function tagTranslationFields(tag: TagTranslations) {
+export function tagTranslationFields(tag: TagTranslations, original?: TagTranslations) {
   const fields: TagTranslations = {}
   for (const code of tagLanguages) {
     for (const key of [`title_${code}`, `description_${code}`] as const) {
-      if (typeof tag[key] === 'string') fields[key] = tag[key].trim()
+      if (typeof tag[key] !== 'string') continue
+      // An unchanged empty field may already have been translated on the server.
+      const value = tag[key].trim()
+      if (value !== original?.[key]?.trim()) fields[key] = value
     }
   }
   return fields
+}
+
+export type TranslationTarget = Exclude<TagLanguage, 'en'>
+export const targets = tagLanguages.filter(code => code !== 'en')
+
+export function translationRequest(tag: TagTranslations, target: TranslationTarget, copied = false) {
+  const request: { target: TranslationTarget; title?: string; description?: string } = { target }
+  for (const kind of ['title', 'description'] as const) {
+    const source = tag[`${kind}_en`]?.trim()
+    const previous = tag[`${kind}_${target}`]?.trim()
+    if (!source || (previous && (!copied || previous !== source))) continue
+    request[kind] = source
+  }
+  return request.title || request.description ? request : null
 }

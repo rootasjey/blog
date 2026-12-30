@@ -243,7 +243,7 @@ async function saveTag() {
   if (saving.value || generating.value || !canonicalName.value || !fields.value.title_en?.trim()) return
   saving.value = true
   const body = {
-    ...tagTranslationFields(fields.value),
+    ...tagTranslationFields(fields.value, editingTag.value ?? undefined),
     name: canonicalName.value,
     description: fields.value.description_en?.trim() || '',
     category: tagCategory.value.trim() || 'general',

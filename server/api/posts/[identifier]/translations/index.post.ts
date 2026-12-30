@@ -86,7 +86,7 @@ export default defineEventHandler(async (event) => {
   const sourceTags = sourceTagRows.map((r: any) => r.tag)
 
   if (Array.isArray(sourceTags) && sourceTags.length > 0) {
-    await upsertPostTags(database, newId, sourceTags.map(t => ({ name: t.name, category: (t as any).category })))
+    await upsertPostTags(database, newId, sourceTags.map(t => ({ name: t.name, category: (t as any).category })), event)
   }
 
   // Copy article blob

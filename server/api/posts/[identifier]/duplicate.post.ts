@@ -158,7 +158,7 @@ export default defineEventHandler(async (event) => {
   // Duplicate tags
   const tagsToCopy = sourceTags || []
   if (Array.isArray(tagsToCopy) && tagsToCopy.length > 0) {
-    await upsertPostTags(database, newId, tagsToCopy.map(t => ({ name: t.name, category: (t as any).category })))
+    await upsertPostTags(database, newId, tagsToCopy.map(t => ({ name: t.name, category: (t as any).category })), event)
   }
 
   // Fetch new post and return

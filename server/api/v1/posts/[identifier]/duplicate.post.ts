@@ -141,7 +141,7 @@ export default defineEventHandler(async (event) => {
 
     const tagsToCopy = sourceTags || []
     if (Array.isArray(tagsToCopy) && tagsToCopy.length > 0) {
-      await upsertPostTags(database, newId, tagsToCopy.map(t => ({ name: t.name, category: (t as any).category })))
+      await upsertPostTags(database, newId, tagsToCopy.map(t => ({ name: t.name, category: (t as any).category })), event)
     }
 
     const createdApiPost = await database.query.posts.findFirst({ where: eq(schema.posts.id, newId) })

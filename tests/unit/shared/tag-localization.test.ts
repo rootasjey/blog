@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { localizedTagDescription, localizedTagTitle, missingTagLanguages, resolveTagName, tagSlug } from '../../../shared/utils/tag-localization'
+import { localizedTagDescription, localizedTagTitle, missingTagLanguages, resolveTagName, tagSlug, tagTranslationFields } from '../../../shared/utils/tag-localization'
 import { translationRequest, translationRows } from '../../../app/utils/tagTranslations'
 
 const tag = {
@@ -22,6 +22,11 @@ describe('tag localization', () => {
     expect(translationRequest(tag, 'de')).toEqual({ target: 'de', description: 'Reading' })
     expect(translationRows([tag], false)).toHaveLength(2)
     expect(translationRows([tag], true).at(-1)).toMatchObject({ target: 'it', selected: false })
+  })
+
+  it('omits stale blank fields when editing a tag while keeping intentional removals', () => {
+    const original = { title_en: 'Politics', title_fr: '', title_es: 'Política' }
+    expect(tagTranslationFields({ ...original, title_es: '' }, original)).toEqual({ title_es: '' })
   })
 
   it('normalizes identifiers and keeps aliases for merged tags', () => {

@@ -1,3 +1,5 @@
+import type { H3Event } from 'h3'
+import { scheduleTagTranslations } from './tagTranslationJobs'
 import { matchTagName } from './tagNames'
 import { tagSlug } from '~~/shared/utils/tag-localization'
 // server/utils/tags.ts
@@ -15,7 +17,8 @@ import type { ApiTag } from '~~/shared/types/tags'
 export async function upsertPostTags(
   db: any,
   postId: number,
-  tags: Array<{ name: string; category?: string; description?: string }>
+  tags: Array<{ name: string; category?: string; description?: string }>,
+  event?: H3Event,
 ) {
   const tagIds: number[] = []
   const createdTags: Array<ApiTag> = []
@@ -55,6 +58,7 @@ export async function upsertPostTags(
       : await db.query.tags.findFirst({ where: eq(schema.tags.name, name) })
 
     if (fetched?.id) {
+      if (event) scheduleTagTranslations(event, fetched)
       tagIds.push(fetched.id as number)
       createdTags.push({
         id: fetched.id as number,

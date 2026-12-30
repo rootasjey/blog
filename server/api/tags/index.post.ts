@@ -1,3 +1,4 @@
+import { scheduleTagTranslations } from '~~/server/utils/tagTranslationJobs'
 import { matchTagName } from '~~/server/utils/tagNames'
 import { tagSlug, tagTranslationFields } from '~~/shared/utils/tag-localization'
 // POST /api/tags
@@ -48,6 +49,7 @@ export default defineEventHandler(async (event) => {
       ? await db.query.tags.findFirst({ where: eq(schema.tags.id, insertedId) })
       : await db.query.tags.findFirst({ where: eq(schema.tags.name, name) })
 
+    if (tag) scheduleTagTranslations(event, tag)
     return tag
   } catch (e: any) {
     if (e.statusCode) {
