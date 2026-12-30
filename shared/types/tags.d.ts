@@ -1,17 +1,15 @@
+import type { TagTranslations } from '../utils/tag-localization'
+
 /**
  * Tag structure used in the API.
  * This is used in the API response and in the Post type.
  * It includes the tag's ID, name, category, optional icon, and timestamps.
  */
-export type ApiTag = {
+export type ApiTag = TagTranslations & {
   id: number
   name: string
-  title_fr?: string
-  title_en?: string
   category: string
   description: string
-  description_fr?: string
-  description_en?: string
   icon?: string | null
   icon_svg?: string | null
   color?: string | null
@@ -25,14 +23,10 @@ export type ApiTag = {
  * This is used in the Post type and in the UI components.
  * It includes the tag's name and an optional category.
  */
-export type Tag = {
+export type Tag = TagTranslations & {
   name: string
-  title_fr?: string
-  title_en?: string
   category?: string
   description?: string
-  description_fr?: string
-  description_en?: string
   icon?: string | null
   icon_svg?: string | null
   color?: string | null

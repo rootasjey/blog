@@ -1,3 +1,4 @@
+import { resolveTagName, tagSlug, tagTitles } from '~~/shared/utils/tag-localization'
 import { defineStore } from 'pinia'
 import type { ApiTag } from '~~/shared/types/tags'
 
@@ -138,15 +139,18 @@ export const useTagStore = defineStore('tags', () => {
   }
 
   const findTagByName = (name: string) => {
-    return tags.value.find(tag => tag.name.toLowerCase() === name.toLowerCase())
+    const key = resolveTagName(name).toLowerCase()
+    return tags.value.find(tag => tag.name.toLowerCase() === key)
+      ?? tags.value.find(tag => tagSlug(tag.name) === tagSlug(name))
+      ?? tags.value.find(tag => tagTitles(tag).some(title => title.toLowerCase() === key))
   }
 
   const searchTags = (query: string) => {
     if (!query.trim()) return tags.value
     const normalizedQuery = query.toLowerCase()
     return tags.value.filter(tag => 
-      tag.name.toLowerCase().includes(normalizedQuery) ||
-      tag.category.toLowerCase().includes(normalizedQuery)
+      tagTitles(tag).some(title => title.toLowerCase().includes(normalizedQuery)) ||
+      tag.category?.toLowerCase().includes(normalizedQuery)
     )
   }
 

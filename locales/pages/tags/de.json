@@ -1,1 +1,23 @@
-{}
+{
+  "pages": {
+    "tags": {
+      "translations": "Übersetzungen",
+      "reviewHelp": "Wähle die Übersetzungen aus dem Englischen aus. Prüfe die Vorschläge vor dem Speichern.",
+      "allLanguages": "Alle Sprachen",
+      "includeCopies": "Mit Englisch identische Texte einschließen",
+      "selectAll": "Alle auswählen",
+      "noMissing": "Keine fehlenden Übersetzungen aus dem Englischen.",
+      "stop": "Stoppen",
+      "generate": "Generieren",
+      "existing": "Aktueller Text ·",
+      "generated": "Vorschläge erstellt · {count} von {total}",
+      "savedCount": "Übersetzungen gespeichert · {count} von {total}",
+      "translationError": "Fehler beim Übersetzen oder Speichern. KI-Einstellungen prüfen oder Tags neu laden.",
+      "identifier": "Kennung",
+      "generateMissing": "Leere Felder übersetzen",
+      "checkSuggestions": "Prüfe die Vorschläge in jeder Sprache vor dem Speichern.",
+      "missing": "Fehlende Übersetzungen",
+      "duplicate": "Dieses Tag existiert bereits."
+    }
+  }
+}

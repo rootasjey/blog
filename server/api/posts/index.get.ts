@@ -1,3 +1,4 @@
+import { resolveTagName } from '~~/shared/utils/tag-localization'
 // GET /api/posts
 import { db, schema } from 'hub:db'
 import { and, desc, eq, or, sql } from 'drizzle-orm'
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
   try {
     const query = getQuery(event)
     const search = query.search as string
-  const tag = query.tag as string
+  const tag = typeof query.tag === 'string' ? resolveTagName(query.tag) : ''
   const author = query.author as string
   const exclude = query.exclude as string
   const language = query.language as string

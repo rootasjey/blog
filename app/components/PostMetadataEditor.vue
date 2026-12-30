@@ -94,14 +94,14 @@
           >
             <template #trigger>
               <span class="site-editor-add-tag">
-                <span>{{ selectedTag?.name || $ts('editor.postMetadataEditor.addTag') }}</span>
+                <span>{{ selectedTag ? tagTitle(selectedTag) : $ts('editor.postMetadataEditor.addTag') }}</span>
               </span>
             </template>
 
             <template #label="{ item }">
               <div class="flex items-center gap-2">
                 <NIcon v-if="item.id === -1" name="i-ph-plus-circle" class="text-xs" />
-                <span class="uppercase font-semibold text-xs">{{ item.name }}</span>
+                <span class="uppercase font-semibold text-xs">{{ item.id === -1 ? item.name : tagTitle(item) }}</span>
               </div>
             </template>
 

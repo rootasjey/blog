@@ -77,7 +77,7 @@ const tags = computed<TrendingTag[]>(() => {
     return liveTags.map(tag => ({
       id: tag.id,
       name: tag.name,
-      title: localizedTagTitle(tag, locale),
+      title: localizedTagTitle(tag, $getLocale()),
       count: tag.count ?? 0,
       icon: tag.icon ?? null,
       iconSvg: tag.icon_svg ?? null,

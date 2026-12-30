@@ -1,3 +1,4 @@
+import { tagTranslationFields } from '~~/shared/utils/tag-localization'
 // PUT /api/tags/:id
 import { db, schema } from 'hub:db'
 import { eq } from 'drizzle-orm'
@@ -16,10 +17,6 @@ export default defineEventHandler(async (event) => {
   const name = body.name.trim()
   const category = body.category?.trim() || 'general'
   const description = typeof body.description === 'string' ? body.description.trim() : ''
-  const title_fr = typeof body.title_fr === 'string' ? body.title_fr.trim() : undefined
-  const title_en = typeof body.title_en === 'string' ? body.title_en.trim() : undefined
-  const description_fr = typeof body.description_fr === 'string' ? body.description_fr.trim() : undefined
-  const description_en = typeof body.description_en === 'string' ? body.description_en.trim() : undefined
   if (body.icon != null && body.icon !== '' && !isTagIconName(body.icon)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid tag icon' })
   }
@@ -36,23 +33,17 @@ export default defineEventHandler(async (event) => {
   }
   const colorUpdate = body.color === undefined ? {} : { color: isTagColor(body.color) ? body.color : null }
 
-  const result = await db.update(schema.tags).set({
+  const [tag] = await db.update(schema.tags).set({
     name,
     category,
     description,
-    ...(title_fr === undefined ? {} : { title_fr }),
-    ...(title_en === undefined ? {} : { title_en }),
-    ...(description_fr === undefined ? {} : { description_fr }),
-    ...(description_en === undefined ? {} : { description_en }),
+    ...tagTranslationFields(body),
     ...iconUpdate,
     ...colorUpdate,
-  }).where(eq(schema.tags.id, id)).run()
-  const rowsWritten = Number((result as any)?.rowsAffected ?? (result as any)?.meta?.changes ?? (result as any)?.meta?.rows_written ?? 0)
-
-  if (!rowsWritten) {
+  }).where(eq(schema.tags.id, id)).returning()
+  if (!tag) {
     throw createError({ statusCode: 404, statusMessage: 'Tag not found' })
   }
 
-  const tag = await db.query.tags.findFirst({ where: eq(schema.tags.id, id) })
   return tag
 })

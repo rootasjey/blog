@@ -17,6 +17,9 @@
             :aria-label="$ts('pages.tags.searchPlaceholder')"
           />
         </div>
+        <NButton btn="outline-gray" size="sm" leading="i-ph-translate" @click="emit('translations')">
+          {{ $ts('pages.tags.translations') }} · {{ incomplete }}
+        </NButton>
       </div>
 
       <section class="site-tags-directory-list" :aria-label="$ts('common.tags')">
@@ -52,6 +55,13 @@
               :edit-target="isAdmin && isEditMode ? `tag:${tag.id}` : undefined"
             />
 
+            <button
+              v-if="isAdmin && missingTagLanguages(tag).length"
+              class="missing-languages"
+              type="button"
+              :title="$ts('pages.tags.missing')"
+              @click="emit('edit', tag)"
+            >{{ missingTagLanguages(tag).join(' · ').toUpperCase() }}</button>
             <NDropdownMenu v-if="isAdmin" :items="menuItems(tag)">
               <template #default>
                 <NButton
@@ -75,7 +85,7 @@
 <script setup lang="ts">
 import type { ApiTag } from '~~/shared/types/tags'
 import { localizedPath } from '~/utils/presentationPosts'
-import { localizedTagTitle, localizedTagDescription } from '~~/shared/utils/tag-localization'
+import { localizedTagTitle, localizedTagDescription, missingTagLanguages, tagTitles } from '~~/shared/utils/tag-localization'
 
 type DirectoryTag = ApiTag & { count: number }
 
@@ -86,12 +96,14 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  translations: []
   create: []
   edit: [tag: DirectoryTag]
   delete: [tag: DirectoryTag]
 }>()
 
 const { $ts, $getLocale } = useI18n()
+const incomplete = computed(() => props.tags.filter(tag => missingTagLanguages(tag).length).length)
 const search = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
 const locale = computed(() => $getLocale())
@@ -102,8 +114,7 @@ const filteredTags = computed(() => {
 
   return props.tags
     .filter(tag => !query || [
-      tag.name,
-      tagTitle(tag),
+      ...tagTitles(tag),
       localizedTagDescription(tag, locale.value),
       tag.category ?? '',
     ].join(' ').toLocaleLowerCase().includes(query))
@@ -151,7 +162,18 @@ function menuItems(tag: DirectoryTag) {
   .site-shell .site-tags-directory-content { width: min(700px, calc(100vw - 32px)); margin-inline: auto; }
   .site-shell .site-tags-directory-content > .site-collection-intro { margin-bottom: 80px; }
   .site-shell .site-tags-directory.is-admin .site-tags-directory-content > .site-collection-intro { margin-bottom: 36px; }
+  .site-tags-directory .missing-languages {
+    flex-shrink: 0;
+    margin-right: 44px;
+    color: var(--site-color-muted);
+    font-size: 11px;
+    letter-spacing: .04em;
+    cursor: pointer;
+  }
+  .site-tags-directory .missing-languages:hover { color: var(--site-color-accent); }
   .site-shell .site-tags-directory-tools {
+    justify-content: space-between;
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -210,7 +232,7 @@ function menuItems(tag: DirectoryTag) {
     color: var(--site-color-heading);
     text-decoration: none;
   }
-  .site-shell .site-tags-directory.is-admin .site-tags-directory-tag-link { padding-inline-end: 48px; }
+  .site-shell .site-tags-directory.is-admin .site-tags-directory-tag-link:not(:has(+ .missing-languages)) { padding-inline-end: 48px; }
   .site-shell .site-tags-directory-icon {
     display: grid;
     width: 44px;

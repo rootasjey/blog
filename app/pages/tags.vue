@@ -6,6 +6,7 @@
         :tags="directoryTags"
         :is-admin="isAdmin"
         :is-edit-mode="isContentEditMode"
+        @translations="reviewOpen = true"
         @create="openNewTag"
         @edit="openEditTag"
         @delete="onDeleteFromDirectory"
@@ -24,43 +25,21 @@
         <HomeRecommendations />
       </div>
 
-  <NDialog v-model:open="tagDialogOpen">
-    <NDialogContent class="max-w-lg">
+  <TagTranslationReview v-if="isAdmin" v-model:open="reviewOpen" :tags="tags" @saved="replaceTag" />
+  <NDialog v-model:open="tagDialogOpen" modal>
+    <NDialogContent class="max-w-lg max-h-[90dvh] overflow-y-auto" :dismissible="!generating" :show-close="!generating">
       <NDialogHeader>
         <NDialogTitle>{{ editingTag ? $ts('pages.tags.editTag') : $ts('pages.tags.createTag') }}</NDialogTitle>
       </NDialogHeader>
 
       <NDialogDescription>
         <div class="space-y-3">
-          <div class="site-tag-language-tabs" role="tablist" :aria-label="$ts('pages.tags.languageTabs')">
-            <button
-              v-for="language in tagLanguages"
-              :key="language.code"
-              type="button"
-              role="tab"
-              :aria-selected="activeTagLanguage === language.code"
-              :tabindex="activeTagLanguage === language.code ? 0 : -1"
-              :class="{ 'is-active': activeTagLanguage === language.code }"
-              @click="activeTagLanguage = language.code"
-            >
-              {{ language.label }}
-            </button>
-          </div>
-          <div role="tabpanel" class="site-tag-language-panel">
-            <NInput
-              v-model="localizedTitle"
-              :placeholder="$ts('pages.tags.tagNamePlaceholder')"
-              input="outline"
-              class="site-tag-dialog-field"
-              autofocus
-            />
-            <NInput
-              v-model="localizedDescription"
-              :placeholder="$ts('pages.tags.descriptionPlaceholder')"
-              input="outline"
-              class="site-tag-dialog-field"
-            />
-          </div>
+          <TagLanguageFields
+            v-if="tagDialogOpen"
+            v-model="fields"
+            v-model:busy="generating"
+            :identifier="canonicalName"
+          />
           <NInput v-model="tagCategory" :placeholder="$ts('pages.tags.categoryPlaceholder')" input="outline" class="site-tag-dialog-field" />
           <div class="pt-1">
             <p class="mb-2 text-sm font-medium">{{ $ts('pages.tags.iconLabel') }}</p>
@@ -68,7 +47,7 @@
               :enabled="tagDialogOpen"
               :icon="tagIcon"
               :icon-svg="tagIconSvg"
-              :tag-name="localizedTitle || tagName"
+              :tag-name="fields.title_en || canonicalName"
               :label="$ts('pages.tags.iconLabel')"
               :letter-label="$ts('pages.tags.keepInitial')"
               :search-label="$ts('pages.tags.iconSearchPlaceholder')"
@@ -87,8 +66,8 @@
       </NDialogDescription>
 
       <NDialogFooter class="flex items-center gap-2 justify-end mt-4">
-        <NButton btn="ghost-gray" size="sm" @click="tagDialogOpen = false">{{ $ts('common.cancel') }}</NButton>
-        <NButton btn="solid-black" size="sm" @click="saveTag" :loading="saving" class="px-6">{{ $ts('common.save') }}</NButton>
+        <NButton btn="ghost-gray" size="sm" :disabled="generating" @click="tagDialogOpen = false">{{ $ts('common.cancel') }}</NButton>
+        <NButton btn="solid-black" size="sm" @click="saveTag" :disabled="generating || !canonicalName || !fields.title_en?.trim()" :loading="saving" class="px-6">{{ $ts('common.save') }}</NButton>
       </NDialogFooter>
     </NDialogContent>
   </NDialog>
@@ -117,7 +96,7 @@
 import profile from '#site-profile'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import type { ApiTag } from '~~/shared/types/tags'
-import { localizedTagTitle } from '~~/shared/utils/tag-localization'
+import { tagSlug, tagTranslationFields, type TagTranslations } from '~~/shared/utils/tag-localization'
 import type { Post as ApiPost } from '~~/shared/types/post'
 import { EXCLUDED_TAGS } from '~/utils/tagConstants'
 import { getPublicTagEditId, PUBLIC_PAGE_EDIT_REQUEST_EVENT, type PublicPageEditTarget } from '~/utils/publicPageEditRequests'
@@ -180,33 +159,13 @@ const router = useRouter()
 // Tag CRUD UI state
 const tagDialogOpen = ref(false)
 const editingTag = ref<ApiTag | null>(null)
-const tagName = ref('')
+const fields = ref<TagTranslations>({})
+const generating = ref(false)
+const reviewOpen = ref(false)
+const canonicalName = computed(() => editingTag.value?.name || tagSlug(fields.value.title_en || ''))
 const tagCategory = ref('')
-const tagTitleFr = ref('')
-const tagTitleEn = ref('')
-const tagDescriptionFr = ref('')
-const tagDescriptionEn = ref('')
 const tagIcon = ref<string | null>(null)
 const tagIconSvg = ref<string | null>(null)
-const activeTagLanguage = ref<'fr' | 'en'>('en')
-const tagLanguages = [
-  { code: 'fr' as const, label: 'Français' },
-  { code: 'en' as const, label: 'English' },
-]
-const localizedTitle = computed({
-  get: () => activeTagLanguage.value === 'fr' ? tagTitleFr.value : tagTitleEn.value,
-  set: (value: string) => {
-    if (activeTagLanguage.value === 'fr') tagTitleFr.value = value
-    else tagTitleEn.value = value
-  },
-})
-const localizedDescription = computed({
-  get: () => activeTagLanguage.value === 'fr' ? tagDescriptionFr.value : tagDescriptionEn.value,
-  set: (value: string) => {
-    if (activeTagLanguage.value === 'fr') tagDescriptionFr.value = value
-    else tagDescriptionEn.value = value
-  },
-})
 const tagColor = ref<string | null>(null)
 const saving = ref(false)
 
@@ -226,33 +185,22 @@ const tagCounts = computed<Record<string, number>>(() => {
 
 const directoryTags = computed(() => isAdmin.value ? tags.value.map(tag => ({ ...tag, count: tagCounts.value[tag.name] ?? 0 })) : publicTags.value)
 
-function openNewTag() {
-  editingTag.value = null
-  tagName.value = ''
-  tagCategory.value = ''
-  tagTitleFr.value = ''
-  tagTitleEn.value = ''
-  tagDescriptionFr.value = ''
-  tagDescriptionEn.value = ''
-  tagIcon.value = null
-  tagIconSvg.value = null
-  tagColor.value = null
-  activeTagLanguage.value = $getLocale() === 'fr' ? 'fr' : 'en'
-  tagDialogOpen.value = true
+function replaceTag(updated: ApiTag) {
+  tags.value = tags.value.map(tag => tag.id === updated.id ? { ...tag, ...updated } : tag)
+  tagStore.tags = tagStore.tags.map(tag => tag.id === updated.id ? { ...tag, ...updated } : tag)
 }
 
-function openEditTag(tag: ApiTag) {
+function openNewTag() {
+  openEditTag(null)
+}
+
+function openEditTag(tag: ApiTag | null) {
   editingTag.value = tag
-  tagName.value = tag.name
-  tagCategory.value = tag.category || ''
-  tagTitleFr.value = tag.title_fr || tag.name
-  tagTitleEn.value = tag.title_en || tag.name
-  tagDescriptionFr.value = tag.description_fr || tag.description || ''
-  tagDescriptionEn.value = tag.description_en || tag.description || ''
-  tagIcon.value = tag.icon || null
-  tagIconSvg.value = tag.icon_svg || null
-  tagColor.value = tag.color || null
-  activeTagLanguage.value = $getLocale() === 'fr' ? 'fr' : 'en'
+  fields.value = tagTranslationFields(tag ?? {})
+  tagCategory.value = tag?.category || ''
+  tagIcon.value = tag?.icon || null
+  tagIconSvg.value = tag?.icon_svg || null
+  tagColor.value = tag?.color || null
   tagDialogOpen.value = true
 }
 
@@ -292,52 +240,30 @@ function onDeleteFromDirectory(tag: ApiTag) {
 }
 
 async function saveTag() {
-  const canonicalName = editingTag.value?.name || tagTitleEn.value.trim() || tagTitleFr.value.trim()
-  if (!canonicalName) {
-    alert($ts('pages.profile.nameRequired'))
-    return
-  }
+  if (saving.value || generating.value || !canonicalName.value || !fields.value.title_en?.trim()) return
   saving.value = true
+  const body = {
+    ...tagTranslationFields(fields.value),
+    name: canonicalName.value,
+    description: fields.value.description_en?.trim() || '',
+    category: tagCategory.value.trim() || 'general',
+    icon: tagIcon.value,
+    icon_svg: tagIconSvg.value,
+    color: tagColor.value,
+  }
   try {
     if (editingTag.value) {
-      const updated = await $fetch<ApiTag>(`/api/tags/${editingTag.value.id}`, {
-        method: 'PUT',
-        body: {
-          name: canonicalName,
-          title_fr: tagTitleFr.value.trim(),
-          title_en: tagTitleEn.value.trim(),
-          category: tagCategory.value.trim() || 'general',
-          description: tagDescriptionEn.value.trim() || tagDescriptionFr.value.trim(),
-          description_fr: tagDescriptionFr.value.trim(),
-          description_en: tagDescriptionEn.value.trim(),
-          icon: tagIcon.value,
-          icon_svg: tagIconSvg.value,
-          color: tagColor.value,
-        },
-      })
-      tags.value = tags.value.map(t => t.id === updated.id ? updated : t)
-      tagStore.tags = tagStore.tags.map(tag => tag.id === updated.id ? { ...tag, ...updated } : tag)
+      const updated = await $fetch<ApiTag>(`/api/tags/${editingTag.value.id}`, { method: 'PUT', body })
+      replaceTag(updated)
     } else {
-      const created = await $fetch<ApiTag>('/api/tags', {
-        method: 'POST',
-        body: {
-          name: canonicalName,
-          title_fr: tagTitleFr.value.trim(),
-          title_en: tagTitleEn.value.trim(),
-          category: tagCategory.value.trim() || 'general',
-          description: tagDescriptionEn.value.trim() || tagDescriptionFr.value.trim(),
-          description_fr: tagDescriptionFr.value.trim(),
-          description_en: tagDescriptionEn.value.trim(),
-          icon: tagIcon.value,
-          icon_svg: tagIconSvg.value,
-          color: tagColor.value,
-        },
-      })
+      const created = await $fetch<ApiTag>('/api/tags', { method: 'POST', body })
       tags.value = [...tags.value, created].sort((a, b) => a.name.localeCompare(b.name))
+      tagStore.clearCache()
+      await tagStore.fetchTags(true).catch(() => {})
     }
     tagDialogOpen.value = false
   } catch (e: any) {
-    alert(e?.message || 'Failed to save tag')
+    alert(e?.statusCode === 409 ? $ts('pages.tags.duplicate') : e?.message)
   } finally {
     saving.value = false
   }
@@ -431,7 +357,6 @@ async function confirmDelete() {
     color: var(--site-color-heading);
   }
   .site-tag-language-tabs button:focus-visible { outline: 2px solid var(--site-color-focus-ring); outline-offset: 2px; }
-  .site-tag-language-panel { display: grid; gap: 10px; }
   }
 @layer components {
   .site-tag-dialog-field:focus-visible {
