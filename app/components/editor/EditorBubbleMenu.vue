@@ -509,9 +509,14 @@ function onEditorKeydown(event: KeyboardEvent) {
   setLink()
 }
 
-onMounted(() => props.editor?.view.dom.addEventListener('keydown', onEditorKeydown))
+let editorRoot: HTMLElement | undefined
+onMounted(() => {
+  editorRoot = props.editor?.view.dom
+  editorRoot?.addEventListener('keydown', onEditorKeydown)
+})
+
 onBeforeUnmount(() => {
-  props.editor?.view.dom.removeEventListener('keydown', onEditorKeydown)
+  editorRoot?.removeEventListener('keydown', onEditorKeydown)
   if (menuResizeFrame !== null) cancelAnimationFrame(menuResizeFrame)
   if (clearMenuSizeTimer !== null) clearTimeout(clearMenuSizeTimer)
 })

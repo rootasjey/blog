@@ -1,123 +1,105 @@
 <template>
-  <div class="post-revision-history">
-    <section class="post-revision-history-launcher" :aria-label="$ts('pages.postEditor.history')" @click="toggleHistory">
-      <div class="post-revision-history-launcher-copy">
-        <h2>{{ $ts('pages.postEditor.history') }}</h2>
-        <p>{{ $ts('pages.postEditor.historyDescription') }}</p>
-      </div>
-      <NButton
-        class="post-revision-history-trigger"
-        btn="outline-gray"
-        size="xs"
-        :aria-expanded="historyOpen"
-        aria-controls="post-revision-history-panel"
+  <Teleport to="body">
+    <Transition name="post-revision-history-panel" :duration="{ enter: 320, leave: 260 }" appear>
+      <section
+        v-if="historyOpen"
+        ref="panel"
+        id="post-revision-history-panel"
+        class="post-revision-history-window"
+        :class="[panelClasses, { 'is-expanded': isMaximized }]"
+        :style="panelStyle"
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="post-revision-history-title"
       >
-        {{ $ts(historyOpen ? 'pages.postEditor.hideHistory' : 'pages.postEditor.showHistory') }}
-      </NButton>
-    </section>
-
-    <Teleport to="body">
-      <Transition name="post-revision-history-panel" :duration="{ enter: 320, leave: 260 }" appear>
-        <section
-          v-if="historyOpen"
-          ref="panel"
-          id="post-revision-history-panel"
-          class="post-revision-history-window"
-          :class="[panelClasses, { 'is-expanded': isMaximized }]"
-          :style="panelStyle"
-          role="dialog"
-          aria-modal="false"
-          aria-labelledby="post-revision-history-title"
-        >
-          <header class="post-revision-history-header" @pointerdown="startDrag">
-            <div>
-              <h2 id="post-revision-history-title">{{ $ts('pages.postEditor.history') }}</h2>
-              <p>{{ $ts('pages.postEditor.historyDescription') }}</p>
-            </div>
-            <div class="post-revision-history-actions">
-              <NTooltip
-                :content="$ts(isMaximized ? 'pages.postEditor.restorePanel' : 'pages.postEditor.expandPanel')"
-                :_tooltipContent="{ side: 'top', sideOffset: 8, align: 'end', class: 'post-revision-history-tooltip' }"
-              >
-                <NButton
-                  btn="ghost-gray"
-                  icon
-                  size="xs"
-                  class="post-revision-history-icon-button"
-                  :label="isMaximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
-                  :disabled="historyLoading || !transitionsReady"
-                  :aria-label="$ts(isMaximized ? 'pages.postEditor.restorePanel' : 'pages.postEditor.expandPanel')"
-                  @click="toggleMaximize"
-                />
-              </NTooltip>
-              <NTooltip :content="$ts('pages.postEditor.closeHistory')" :_tooltipContent="{ side: 'top', sideOffset: 8, align: 'end', class: 'post-revision-history-tooltip' }">
-                <NButton
-                  btn="ghost-gray"
-                  icon
-                  size="xs"
-                  class="post-revision-history-icon-button"
-                  label="i-lucide-x"
-                  :aria-label="$ts('pages.postEditor.closeHistory')"
-                  @click="closeHistory"
-                />
-              </NTooltip>
-            </div>
-          </header>
-
-          <div class="post-revision-history-content">
-            <p v-if="historyLoading" role="status" class="text-sm opacity-70">{{ $ts('pages.postEditor.loadingHistory') }}</p>
-            <p v-else-if="historyError" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ historyError }}</p>
-            <p v-else-if="!revisions.length" class="text-sm opacity-70">{{ $ts('pages.postEditor.noHistory') }}</p>
-            <template v-else>
-              <ul class="post-revision-history-list">
-                <li v-for="revision in revisions" :key="revision.revision" class="post-revision-history-item">
-                  <div class="post-revision-history-meta">
-                    <strong>v{{ revision.revision }}</strong>
-                    <time :datetime="revision.created_at">{{ formatPostDate(revision.created_at) }}</time>
-                    <span>{{ revision.source === 'proposal' ? $ts('pages.postEditor.proposalRevisionSource') : revision.source }}</span>
-                    <code v-if="isMaximized">{{ revision.content_hash.slice(0, 8) }}</code>
-                  </div>
-                  <NButton btn="ghost-gray" size="xs" :disabled="historyLoading || restoringRevision" @click="previewRevision(revision.revision)">
-                    {{ $ts('pages.postEditor.previewRevision') }}
-                  </NButton>
-                </li>
-              </ul>
-
-              <nav v-if="pageCount > 1" class="post-revision-history-pagination" :aria-label="$ts('pages.postEditor.historyPagination')">
-                <NButton btn="ghost-gray" size="xs" :disabled="historyLoading || restoringRevision || currentPage === 1" @click="changeHistoryPage(currentPage - 1)">
-                  {{ $ts('pages.postEditor.previousPage') }}
-                </NButton>
-                <span>{{ $ts('pages.postEditor.historyPage', { page: currentPage, pages: pageCount }) }}</span>
-                <NButton btn="ghost-gray" size="xs" :disabled="historyLoading || restoringRevision || currentPage === pageCount" @click="changeHistoryPage(currentPage + 1)">
-                  {{ $ts('pages.postEditor.nextPage') }}
-                </NButton>
-              </nav>
-            </template>
-
-            <div v-if="previewedRevision !== null" class="post-revision-history-preview">
-              <div class="post-revision-history-preview-header">
-                <h3>{{ $ts('pages.postEditor.revisionPreview', { revision: previewedRevision }) }}</h3>
-                <NButton v-if="!restoreReloadPending" btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="restoreRevision">
-                  {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.restoreRevision') }}
-                </NButton>
-                <NButton v-else btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="retryRestoredPostLoad">
-                  {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.retry') }}
-                </NButton>
-              </div>
-              <pre>{{ revisionPreview }}</pre>
-            </div>
+        <header class="post-revision-history-header" @pointerdown="startDrag">
+          <div>
+            <h2 id="post-revision-history-title">{{ $ts('pages.postEditor.history') }}</h2>
+            <p>{{ $ts('pages.postEditor.historyDescription') }}</p>
           </div>
+          <div class="post-revision-history-actions">
+            <NTooltip
+              :content="$ts(isMaximized ? 'pages.postEditor.restorePanel' : 'pages.postEditor.expandPanel')"
+              :_tooltipContent="{ side: 'top', sideOffset: 8, align: 'end', class: 'post-revision-history-tooltip' }"
+            >
+              <NButton
+                btn="ghost-gray"
+                icon
+                size="xs"
+                class="post-revision-history-icon-button"
+                :label="isMaximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+                :disabled="historyLoading || !transitionsReady"
+                :aria-label="$ts(isMaximized ? 'pages.postEditor.restorePanel' : 'pages.postEditor.expandPanel')"
+                @click="toggleMaximize"
+              />
+            </NTooltip>
+            <NTooltip :content="$ts('pages.postEditor.closeHistory')" :_tooltipContent="{ side: 'top', sideOffset: 8, align: 'end', class: 'post-revision-history-tooltip' }">
+              <NButton
+                btn="ghost-gray"
+                icon
+                size="xs"
+                class="post-revision-history-icon-button"
+                label="i-lucide-x"
+                :aria-label="$ts('pages.postEditor.closeHistory')"
+                @click="closeHistory"
+              />
+            </NTooltip>
+          </div>
+        </header>
 
-          <EditorPanelResizeHandle
-            v-if="!isMaximized && transitionsReady && !historyLoading"
-            :label="resizePanelLabel"
-            @start="startResize"
-            @keydown="resizeWithKeyboard"
-          />
-        </section>
-      </Transition>
-    </Teleport>
-  </div>
+        <div class="post-revision-history-content">
+          <p v-if="historyLoading" role="status" class="text-sm opacity-70">{{ $ts('pages.postEditor.loadingHistory') }}</p>
+          <p v-else-if="historyError" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ historyError }}</p>
+          <p v-else-if="!revisions.length" class="text-sm opacity-70">{{ $ts('pages.postEditor.noHistory') }}</p>
+          <template v-else>
+            <ul class="post-revision-history-list">
+              <li v-for="revision in revisions" :key="revision.revision" class="post-revision-history-item">
+                <div class="post-revision-history-meta">
+                  <strong>v{{ revision.revision }}</strong>
+                  <time :datetime="revision.created_at">{{ formatPostDate(revision.created_at) }}</time>
+                  <span>{{ revision.source === 'proposal' ? $ts('pages.postEditor.proposalRevisionSource') : revision.source }}</span>
+                  <code v-if="isMaximized">{{ revision.content_hash.slice(0, 8) }}</code>
+                </div>
+                <NButton btn="ghost-gray" size="xs" :disabled="historyLoading || restoringRevision" @click="previewRevision(revision.revision)">
+                  {{ $ts('pages.postEditor.previewRevision') }}
+                </NButton>
+              </li>
+            </ul>
+
+            <nav v-if="pageCount > 1" class="post-revision-history-pagination" :aria-label="$ts('pages.postEditor.historyPagination')">
+              <NButton btn="ghost-gray" size="xs" :disabled="historyLoading || restoringRevision || currentPage === 1" @click="changeHistoryPage(currentPage - 1)">
+                {{ $ts('pages.postEditor.previousPage') }}
+              </NButton>
+              <span>{{ $ts('pages.postEditor.historyPage', { page: currentPage, pages: pageCount }) }}</span>
+              <NButton btn="ghost-gray" size="xs" :disabled="historyLoading || restoringRevision || currentPage === pageCount" @click="changeHistoryPage(currentPage + 1)">
+                {{ $ts('pages.postEditor.nextPage') }}
+              </NButton>
+            </nav>
+          </template>
+
+          <div v-if="previewedRevision !== null" class="post-revision-history-preview">
+            <div class="post-revision-history-preview-header">
+              <h3>{{ $ts('pages.postEditor.revisionPreview', { revision: previewedRevision }) }}</h3>
+              <NButton v-if="!restoreReloadPending" btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="restoreRevision">
+                {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.restoreRevision') }}
+              </NButton>
+              <NButton v-else btn="solid-black" size="xs" :disabled="restoringRevision || historyLoading" @click="retryRestoredPostLoad">
+                {{ restoringRevision ? $ts('pages.postEditor.restoringRevision') : $ts('pages.postEditor.retry') }}
+              </NButton>
+            </div>
+            <pre>{{ revisionPreview }}</pre>
+          </div>
+        </div>
+
+        <EditorPanelResizeHandle
+          v-if="!isMaximized && transitionsReady && !historyLoading"
+          :label="resizePanelLabel"
+          @start="startResize"
+          @keydown="resizeWithKeyboard"
+        />
+      </section>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -197,10 +179,7 @@ function closeHistory() {
   historyOpen.value = false
 }
 
-function toggleHistory() {
-  if (historyOpen.value) closeHistory()
-  else openHistory()
-}
+defineExpose({ openHistory })
 
 let dragOffsetX = 0
 let dragOffsetY = 0
@@ -346,21 +325,6 @@ onBeforeUnmount(stopDrag)
 
 <style scoped>
 @layer components {
-.post-revision-history { margin-top: 24px; }
-.post-revision-history-launcher {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 16px;
-  border-radius: var(--site-radius-card);
-  background: color-mix(in srgb, var(--site-color-background) 90%, #000);
-  cursor: pointer;
-}
-.post-revision-history-launcher-copy { min-width: 0; }
-.post-revision-history-launcher h2 { color: var(--site-color-heading); font-size: 15px; font-weight: 600; }
-.post-revision-history-launcher p { margin-top: 4px; color: var(--site-color-muted); font-size: 12px; line-height: 1.4; }
-.post-revision-history-trigger { flex: none; }
 .post-revision-history-window {
   position: fixed;
   z-index: 100;
@@ -426,9 +390,6 @@ onBeforeUnmount(stopDrag)
   100% { transform: scale(1); }
 }
 @media (max-width: 640px) {
-  .post-revision-history-launcher { align-items: center; flex-direction: column; gap: 12px; text-align: center; }
-  .post-revision-history-launcher-copy { flex: 1 1 auto; }
-  .post-revision-history-trigger { align-self: center; }
   .post-revision-history-header { gap: 8px; padding: 12px; }
   .post-revision-history-header > div:first-child { min-width: 0; }
   .post-revision-history-header p { max-width: 34ch; }
