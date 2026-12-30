@@ -162,6 +162,7 @@ export function convertApiToPost(
     image: {
       alt: apiPost.image_alt ?? "",
       ext: apiPost.image_ext ?? "",
+      layout: apiPost.image_layout ?? undefined,
       loop: apiPost.image_loop ?? true,
       src: apiPost.image_src ?? "",
     },

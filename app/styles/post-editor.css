@@ -52,6 +52,8 @@
   transition: transform 180ms ease, opacity 180ms ease;
 }
 
+.site-post-editor:has(.crop-controls) .site-editor-toolbar:not(.crop-controls) { display: none; }
+
 .site-shell .site-post-editor .site-editor-toolbar-inner {
   display: flex;
   width: max-content;

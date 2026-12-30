@@ -1,3 +1,4 @@
+import type { CoverLayout } from '~~/shared/utils/cover-layout'
 import type { Post } from '~~/shared/types/post'
 
 interface UploadCoverResult {
@@ -79,6 +80,13 @@ export function usePostsApi() {
     return $fetch(`/api/posts/${encodeURIComponent(String(identifier))}/cover`, { method: 'DELETE' })
   }
 
+  const updateCoverLayout = (identifier: string | number, src: string, layout: CoverLayout) => {
+    return $fetch<{ layout: CoverLayout }>(`/api/posts/${encodeURIComponent(String(identifier))}/cover/layout`, {
+      method: 'PUT',
+      body: { src, layout },
+    })
+  }
+
   const updateCoverLoop = (identifier: string | number, loop: boolean) => {
     return $fetch<{ success: boolean; loop: boolean }>(`/api/posts/${encodeURIComponent(String(identifier))}/cover/loop`, {
       method: 'PUT',
@@ -109,6 +117,7 @@ export function usePostsApi() {
     checkSlugUnique,
     uploadCoverFile,
     deleteCover,
+    updateCoverLayout,
     updateCoverLoop,
     importCoverFromUrl,
     exportPostZip,

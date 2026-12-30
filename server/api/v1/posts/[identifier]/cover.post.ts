@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
 
     const originalPath = `/${coverFolder}/original.${extension}`
     await db.update(schema.posts).set({
-      image_src: originalPath, image_alt: fileName, image_ext: extension, updated_at: new Date().toISOString(),
+      image_src: originalPath, image_layout: null, image_alt: fileName, image_ext: extension, updated_at: new Date().toISOString(),
     }).where(eq(schema.posts.id, apiPost.id)).run()
 
     try {

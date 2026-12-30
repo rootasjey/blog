@@ -1,3 +1,4 @@
+import type { CoverLayout } from "../utils/cover-layout"
 import type { ApiTag, Tag } from "./tags"
 
 export type PostStatus = 'draft' | 'published' | 'archived'
@@ -27,6 +28,7 @@ export type Post = {
   image: {
     alt: string
     ext: string
+    layout?: CoverLayout
     loop?: boolean
     src: string
   }
@@ -78,6 +80,7 @@ export type ApiPost = {
   description: string | null
   image_alt: string | null
   image_ext: string | null
+  image_layout?: CoverLayout | null
   image_loop: boolean
   image_src: string | null
   language: 'en' | 'fr' | 'es' | 'de' | 'it'

@@ -114,6 +114,7 @@ export function usePostImages(identifier: () => string | number, post: () => Pos
         const current = post()
         if (current) {
           if (!current.image) current.image = { alt: '', ext: '', src: '' }
+          current.image.layout = undefined
           current.image.src = res.image.src ?? ''
           current.image.alt = res.image.alt ?? ''
           current.image.ext = res.image.ext ?? previewExt.value
