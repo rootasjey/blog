@@ -2,6 +2,7 @@ import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 import { and, desc, eq } from 'drizzle-orm'
 import { localizedTagTitle } from '~~/shared/utils/tag-localization'
+import { parseCoverLayout } from '~~/shared/utils/cover-layout'
 import profile from '#site-profile'
 import { formatRecipe, recipeBlocks, recipeSchema } from '~~/shared/recipe'
 
@@ -19,6 +20,7 @@ export default defineEventHandler(async () => {
       slug: schema.posts.slug,
       blob_path: schema.posts.blob_path,
       image_src: schema.posts.image_src,
+      image_layout: schema.posts.image_layout,
     })
     .from(schema.posts)
     .where(published)
@@ -57,6 +59,7 @@ export default defineEventHandler(async () => {
       title: post.name,
       intro: post.description ?? '',
       image: post.image_src || profile.icon || '',
+      layout: parseCoverLayout(post.image_layout),
       time,
       ingredients,
       kind: names[0] ?? 'Recettes',

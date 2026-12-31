@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Post } from '~~/shared/types/post'
 import type { splitRecipeArticle } from '~~/shared/recipe'
+import { coverRatios, parseCoverLayout, type CoverLayout } from '~~/shared/utils/cover-layout'
 import RecipeSheet from './RecipeSheet.vue'
 import { formatPortions } from '~~/shared/recipe'
 import { recipeIndex } from '~~/shared/recipe-search'
@@ -26,6 +27,7 @@ const examples = entries.map((entry) => ({
   source: entry,
   ...formatPortions(entry),
   image: photos[entry.id]!,
+  layout: null as CoverLayout | null,
   tags: [entry.kind],
   href: '?recette=' + entry.id,
 }))
@@ -59,6 +61,11 @@ const recipe = computed(
 const scalable = computed(() =>
   original.value?.source.ingredients.some((item) => item.quantity != null),
 )
+function imagePosition(layout: CoverLayout | null | undefined) {
+  const valid = parseCoverLayout(layout)
+  return valid ? { objectPosition: `${valid.x}% ${valid.y}%` } : undefined
+}
+const coverLayout = computed(() => parseCoverLayout(props.entry?.cover?.layout))
 const featured = recipes[0]
 const index = recipeIndex<(typeof recipes)[number]>(recipes)
 const { categories } = index
@@ -274,6 +281,7 @@ useHead({
             provider="hubblob"
             class="art"
             :src="recipe.image"
+            :style="coverLayout ? { aspectRatio: String(coverRatios[coverLayout.format]), ...imagePosition(coverLayout) } : undefined"
             :alt="entry.cover?.alt || recipe.title"
             :ext="entry.cover?.ext"
             :loop="entry.cover?.loop"
@@ -304,6 +312,7 @@ useHead({
               v-if="featured.image.startsWith('/posts/')"
               class="art"
               :src="featured.image"
+              :style="imagePosition(featured.layout)"
               alt="" /><img v-else class="art" :src="featured.image" alt=""
           /></span>
           <div>
@@ -355,6 +364,7 @@ useHead({
                   v-if="item.image.startsWith('/posts/')"
                   class="art"
                   :src="item.image"
+                  :style="imagePosition(item.layout)"
                   alt="" /><img v-else class="art" :src="item.image" alt=""
               /></a>
               <p class="meta">
