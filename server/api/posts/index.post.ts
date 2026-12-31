@@ -160,7 +160,7 @@ export default defineEventHandler(async (event) => {
     let createdTags: ApiTag[] = []
     if (Array.isArray(body.tags)) {
       try {
-        createdTags = await upsertPostTags(db, createdApiPost.id, body.tags)
+        createdTags = await upsertPostTags(db, createdApiPost.id, body.tags, event)
       } catch (tagsError: any) {
         console.error('[POST /api/posts] Failed to process tags:', tagsError)
         // Non-critical error, we can continue without tags

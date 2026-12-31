@@ -1,1 +1,23 @@
-{}
+{
+  "pages": {
+    "tags": {
+      "translations": "Traducciones",
+      "reviewHelp": "Elige las traducciones que quieres generar desde el inglés. Revísalas antes de guardarlas.",
+      "allLanguages": "Todos los idiomas",
+      "includeCopies": "Incluir textos idénticos al inglés",
+      "selectAll": "Seleccionar todo",
+      "noMissing": "No faltan traducciones del inglés.",
+      "stop": "Detener",
+      "generate": "Generar",
+      "existing": "Texto actual ·",
+      "generated": "Sugerencias generadas · {count} de {total}",
+      "savedCount": "Traducciones guardadas · {count} de {total}",
+      "translationError": "Error al traducir o guardar. Revisa la IA o actualiza las etiquetas.",
+      "identifier": "Identificador",
+      "generateMissing": "Traducir campos vacíos",
+      "checkSuggestions": "Revisa las sugerencias en cada idioma antes de guardar.",
+      "missing": "Traducciones pendientes",
+      "duplicate": "Esta etiqueta ya existe."
+    }
+  }
+}

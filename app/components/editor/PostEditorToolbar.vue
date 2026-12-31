@@ -52,7 +52,17 @@
           </div>
 
           <NDropdownMenu :items="menuItems" class="menu-items" :_dropdownMenuContent="{ side: 'top', align: 'end', sideOffset: 8 }">
-            <NButton icon label="i-ph-dots-three-vertical" btn="~" size="xs" class="site-editor-tool-button site-editor-tooltip-control" :aria-label="$ts('pages.postEditor.moreActions')" :data-tooltip="$ts('pages.postEditor.moreActions')" />
+            <NButton
+              id="post-editor-more-actions"
+              icon
+              label="i-ph-dots-three-vertical"
+              btn="~"
+              size="xs"
+              class="site-editor-tool-button site-editor-tooltip-control"
+              :class="{ 'has-pending-proposals': pendingProposals > 0 }"
+              :aria-label="moreActions"
+              :data-tooltip="moreActions"
+            />
           </NDropdownMenu>
           <slot />
         </div>
@@ -75,6 +85,8 @@ interface EditorMenuItem {
 }
 
 const props = defineProps<{
+  showProposals: boolean
+  pendingProposals: number
   disabled?: boolean
   status: PostStatus
   languageOptions: { value: string; label: string }[]
@@ -87,6 +99,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  'open-history': []
+  'open-proposals': []
   undo: []
   redo: []
   'view-post': []
@@ -107,6 +121,15 @@ const { $ts } = useI18n()
 const undoTooltip = computed(() => $ts(props.canUndo ? 'pages.postEditor.undo' : 'pages.postEditor.undoEmpty'))
 const redoTooltip = computed(() => $ts(props.canRedo ? 'pages.postEditor.redo' : 'pages.postEditor.redoEmpty'))
 
+const proposalsLabel = computed(() => {
+  const title = $ts('pages.postEditor.proposalsTitle')
+  return props.pendingProposals ? `${title} (${props.pendingProposals})` : title
+})
+const moreActions = computed(() => {
+  const title = $ts('pages.postEditor.moreActions')
+  return props.pendingProposals ? `${title} · ${proposalsLabel.value}` : title
+})
+
 const menuItems = computed<EditorMenuItem[]>(() => [
   {
     label: $ts('pages.posts.status'),
@@ -125,6 +148,10 @@ const menuItems = computed<EditorMenuItem[]>(() => [
     })),
   },
   { label: $ts('editor.translationsManager.title'), onSelect: () => emit('open-translations'), leading: 'i-ph-translate' },
+  { label: $ts('pages.postEditor.history'), leading: 'i-ph-clock-counter-clockwise', onSelect: () => emit('open-history') },
+  ...(props.showProposals ? [
+    { label: proposalsLabel.value, leading: 'i-ph-note-pencil', onSelect: () => emit('open-proposals') },
+  ] : []),
   { label: $ts('pages.postEditor.editSlug'), onSelect: () => emit('edit-slug') },
   { label: $ts('common.deletePost'), onSelect: () => emit('delete-post') },
   {
@@ -156,3 +183,16 @@ const exportMenuItems = computed<EditorMenuItem[]>(() => [
   },
 ])
 </script>
+
+<style scoped>
+.has-pending-proposals::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--site-color-accent);
+}
+</style>

@@ -72,7 +72,16 @@ export default defineEventHandler(async (event) => {
         await blob.put(newPath, bytes)
 
         if (source.image_src && typeof source.image_src === 'string' && srcPath === source.image_src) {
-        await database.update(schema.posts).set({ image_src: newPath, image_alt: source.image_alt, image_ext: source.image_ext, image_loop: source.image_loop ?? true }).where(eq(schema.posts.id, newId)).run()
+          await database.update(schema.posts)
+            .set({
+              image_src: newPath,
+              image_layout: source.image_layout,
+              image_alt: source.image_alt,
+              image_ext: source.image_ext,
+              image_loop: source.image_loop ?? true,
+            })
+            .where(eq(schema.posts.id, newId))
+            .run()
         }
       }
 
@@ -132,7 +141,7 @@ export default defineEventHandler(async (event) => {
 
     const tagsToCopy = sourceTags || []
     if (Array.isArray(tagsToCopy) && tagsToCopy.length > 0) {
-      await upsertPostTags(database, newId, tagsToCopy.map(t => ({ name: t.name, category: (t as any).category })))
+      await upsertPostTags(database, newId, tagsToCopy.map(t => ({ name: t.name, category: (t as any).category })), event)
     }
 
     const createdApiPost = await database.query.posts.findFirst({ where: eq(schema.posts.id, newId) })

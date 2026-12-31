@@ -75,6 +75,7 @@ export default defineEventHandler(async (event) => {
         image_src: originalPath,
         image_alt: fileName,
         image_ext: extension,
+        image_layout: null,
         image_loop: loop,
         updated_at: new Date().toISOString(),
       })

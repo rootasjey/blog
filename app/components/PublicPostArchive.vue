@@ -37,7 +37,7 @@
               :style="{ '--tag-accent': postTagColor(post.tags[0].name, post.tags[0].color) }"
               class="site-public-post-tag"
             >
-              {{ localizedTagTitle(post.tags[0], locale) }}
+              {{ localizedTagTitle(post.tags[0], $getLocale()) }}
             </NuxtLink>
             <time :datetime="post.publishedAt || post.createdAt">{{ formatDate(post.publishedAt || post.createdAt) }}</time>
           </span>

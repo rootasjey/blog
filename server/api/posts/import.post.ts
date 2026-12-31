@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
 import { eq, sql } from 'drizzle-orm'
@@ -67,7 +68,7 @@ const replaceUrlsRec = (obj: any, urlMap: Record<string, string>) => {
   }
 }
 
-async function persistImportedPost(params: {
+async function persistImportedPost(event: H3Event, params: {
   postBody: z.infer<typeof importPostSchema>
   assets: Record<string, Uint8Array>
   manifest?: Record<string, any> | null
@@ -182,7 +183,7 @@ async function persistImportedPost(params: {
   // Tags
   let createdTags: ApiTag[] = []
   if (Array.isArray(postBody.tags)) {
-    createdTags = await upsertPostTags(db, createdApiPost.id, postBody.tags)
+    createdTags = await upsertPostTags(db, createdApiPost.id, postBody.tags, event)
   }
 
   const post = convertApiToPost(createdApiPost, {
@@ -281,7 +282,7 @@ export default defineEventHandler(async (event) => {
 
   const created: any[] = []
   for (const candidate of candidates) {
-    const post = await persistImportedPost({
+    const post = await persistImportedPost(event, {
       postBody: candidate.postBody,
       assets: candidate.assets,
       manifest: candidate.manifest,

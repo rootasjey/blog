@@ -79,14 +79,15 @@
       </div>
     </div>
 
-    <div v-else-if="post.image?.src" class="site-preview-cover">
+    <div v-else-if="post.image?.src" class="site-preview-cover" :style="cover.container">
       <button
         type="button"
         class="post-cover site-preview-cover-trigger"
+        :style="cover.frame"
         :aria-label="locale === 'fr' ? 'Agrandir la couverture' : 'Expand cover image'"
         @click="handleCoverClick"
       >
-        <PostImage provider="hubblob" :src="post.image.src" :alt="post.image.alt || post.name" :ext="post.image.ext" :loop="post.image.loop" class="site-preview-cover-image" />
+        <PostImage provider="hubblob" :src="post.image.src" :alt="post.image.alt || post.name" :ext="post.image.ext" :loop="post.image.loop" :style="cover.image" class="site-preview-cover-image" />
       </button>
     </div>
 
@@ -200,6 +201,7 @@
 import type { Post, PostAuthor } from '~~/shared/types/post'
 import PostAuthorAvatarStack from '~/components/PostAuthorAvatarStack.vue'
 import { localizedPath } from '~/utils/presentationPosts'
+import { coverStyles } from '~/utils/coverLayout'
 import { postTagColor } from '~/utils/postTagColor'
 import { localizedTagTitle } from '~~/shared/utils/tag-localization'
 
@@ -329,6 +331,7 @@ const allVersions = computed<PostVersion[]>(() => {
 })
 
 const selectedVersion = computed(() => allVersions.value.find(version => version.active) ?? null)
+const cover = computed(() => coverStyles(post.value?.image?.layout))
 const isVideoCover = computed(() => ['mp4', 'webm'].includes(String(post.value?.image?.ext || '').toLowerCase()))
 
 function onVersionChange(version: PostVersion | null) {

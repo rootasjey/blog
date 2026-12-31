@@ -53,6 +53,7 @@ export default defineEventHandler(async (event) => {
     image_src: source.image_src ?? '',
     image_alt: source.image_alt ?? '',
     image_ext: source.image_ext ?? '',
+    image_layout: source.image_layout,
     image_loop: source.image_loop ?? true,
     language: targetLanguage,
     links: source.links ?? JSON.stringify([]),
@@ -85,7 +86,7 @@ export default defineEventHandler(async (event) => {
   const sourceTags = sourceTagRows.map((r: any) => r.tag)
 
   if (Array.isArray(sourceTags) && sourceTags.length > 0) {
-    await upsertPostTags(database, newId, sourceTags.map(t => ({ name: t.name, category: (t as any).category })))
+    await upsertPostTags(database, newId, sourceTags.map(t => ({ name: t.name, category: (t as any).category })), event)
   }
 
   // Copy article blob

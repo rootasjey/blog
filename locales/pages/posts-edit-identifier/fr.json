@@ -23,6 +23,17 @@
       "coverTypeUnsupported": "Choisissez une image JPEG, PNG, GIF, APNG, BMP, TIFF, WebP ou AVIF, ou une vidéo MP4/WebM.",
       "videoDurationUnavailable": "Impossible de lire la durée de cette vidéo.",
       "videoTooLong": "La vidéo doit durer {seconds} secondes ou moins.",
+      "crop": {
+        "edit": "Cadrer",
+        "landscape": "Paysage",
+        "square": "Carré",
+        "portrait": "Portrait",
+        "wide": "Largeur étendue",
+        "center": "Recentrer",
+        "help": "Glisse l’image ou utilise les flèches",
+        "saved": "Cadrage enregistré.",
+        "failed": "Impossible d’enregistrer le cadrage."
+      },
       "coverUploaded": "Couverture importée.",
       "coverUploadFailed": "Impossible d’importer cette couverture.",
       "coverLoopFailed": "Impossible d’enregistrer l’option de boucle.",

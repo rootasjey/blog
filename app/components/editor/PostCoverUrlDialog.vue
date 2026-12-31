@@ -48,7 +48,7 @@ async function importFromUrl() {
   try {
     const result = await importCoverFromUrl(props.identifier, coverUrl.value.trim(), coverAlt.value, props.post.image?.loop !== false)
     if (!props.post.image) props.post.image = { alt: '', ext: '', src: '' }
-    Object.assign(props.post.image, result.image)
+    Object.assign(props.post.image, result.image, { layout: undefined })
     coverUrl.value = ''
     dialogOpen.value = false
     emit('feedback', 'success', $ts('pages.postEditor.coverUploaded'))

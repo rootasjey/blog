@@ -1,1 +1,23 @@
-{}
+{
+  "pages": {
+    "tags": {
+      "translations": "Traduzioni",
+      "reviewHelp": "Scegli le traduzioni da generare dall’inglese. Verifica e modifica i suggerimenti prima di salvare.",
+      "allLanguages": "Tutte le lingue",
+      "includeCopies": "Includi i testi identici all’inglese",
+      "selectAll": "Seleziona tutto",
+      "noMissing": "Nessuna traduzione mancante dall’inglese.",
+      "stop": "Interrompi",
+      "generate": "Genera",
+      "existing": "Testo attuale ·",
+      "generated": "Suggerimenti generati · {count} di {total}",
+      "savedCount": "Traduzioni salvate · {count} di {total}",
+      "translationError": "Errore di traduzione o salvataggio. Verifica le impostazioni IA o aggiorna i tag.",
+      "identifier": "Identificatore",
+      "generateMissing": "Traduci i campi vuoti",
+      "checkSuggestions": "Controlla i suggerimenti in ogni lingua prima di salvare.",
+      "missing": "Traduzioni mancanti",
+      "duplicate": "Questo tag esiste già."
+    }
+  }
+}

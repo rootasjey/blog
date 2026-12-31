@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
 
     let createdTags: any[] = []
     if (Array.isArray(body?.tags)) {
-      createdTags = await upsertPostTags(db, insertedId, body.tags)
+      createdTags = await upsertPostTags(db, insertedId, body.tags, event)
     }
 
     const post = convertApiToPost({ ...postData, id: insertedId, blob_path: blobPath, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } as any, {

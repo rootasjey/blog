@@ -15,6 +15,10 @@
       :exporting-zip="exportingZip"
       :can-undo="canUndo"
       :can-redo="canRedo"
+      :show-proposals="showProposals"
+      :pending-proposals="pendingProposals"
+      @open-history="historyPanel?.openHistory()"
+      @open-proposals="proposalsOpen = true"
       @undo="undoEditor"
       @redo="redoEditor"
       @view-post="viewPost"
@@ -96,6 +100,7 @@
             <span v-else-if="lastArticleSavedAt">{{ $ts('pages.postEditor.saved', { timeAgo }) }}</span>
           </div>
           <EditorPostRevisionHistory
+            ref="historyPanel"
             v-if="canEdit"
             :identifier="identifier"
             :content-revision="post.contentRevision ?? 0"
@@ -104,7 +109,11 @@
             @restore-state="onRevisionRestoreStateChange"
           />
           <PostProposalsPanel
-            v-if="post.canPropose || post.canDecideProposals"
+            v-if="showProposals"
+            :key="identifier"
+            v-model:open="proposalsOpen"
+            :dialog="canEdit"
+            @pending-count="pendingProposals = $event"
             :identifier="identifier"
             :current-article="articleContent"
             :base-revision="post.contentRevision ?? 0"
@@ -245,6 +254,10 @@ const { fetchPost: fetchPostApi, updatePost, updateArticle, deletePost: deletePo
 const { streamSuggestion, cancel } = useAIWriter()
 
 const post = ref<Post | null>(null)
+const historyPanel = ref<{ openHistory: () => Promise<void> } | null>(null)
+const proposalsOpen = ref(false)
+const pendingProposals = ref(0)
+const showProposals = computed(() => Boolean(post.value?.canPropose || post.value?.canDecideProposals))
 const canEdit = computed(() => Boolean(post.value?.canEdit))
 const postTags = ref<ApiTag[]>([])
 const loading = ref(true)

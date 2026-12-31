@@ -248,6 +248,7 @@ import EditPostDialog from '~/components/EditPostDialog.vue'
 import PresentationPostGrid from '~/components/PresentationPostGrid.vue'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getAdminPostsListToLoad, resolvePostsTab } from '~/utils/postCollection'
+import { resolveTagName } from '~~/shared/utils/tag-localization'
 import { fetchAllPages } from '~/utils/fetchAllPages'
 
 const canShowSampleContent = profile.features.sampleContent
@@ -255,7 +256,7 @@ const router = useRouter()
 const route = useRoute()
 const publicTagFilter = computed(() => {
   const tag = route.query.tag
-  return typeof tag === 'string' && tag.trim() ? tag.trim() : ''
+  return typeof tag === 'string' && tag.trim() ? resolveTagName(tag) : ''
 })
 const confirmDialogOpen = ref(false)
 const postPendingDelete = ref<Post | null>(null)

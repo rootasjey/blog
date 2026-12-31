@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { schema } from 'hub:db'
-import { eq } from 'drizzle-orm'
+import { matchTagName } from '../../../../server/utils/tagNames'
 import { upsertPostTags } from '../../../../server/utils/tags'
 
 vi.mock('hub:db', () => {
@@ -56,7 +56,7 @@ describe('upsertPostTags', () => {
     await upsertPostTags(db, 1, [{ name: 'vue' }])
 
     expect(db.query.tags.findFirst).toHaveBeenCalledWith({
-      where: eq(schema.tags.name, 'vue'),
+      where: matchTagName('vue'),
     })
     // Called once for tags insert + once for post_tags
     expect(db.insert).toHaveBeenCalledTimes(2)

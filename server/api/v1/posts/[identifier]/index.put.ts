@@ -73,7 +73,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (body.tags !== undefined) {
-      await upsertPostTags(db, apiPost.id, body.tags)
+      await upsertPostTags(db, apiPost.id, body.tags, event)
     }
 
     const tagRows = await db

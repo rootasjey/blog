@@ -1,10 +1,9 @@
 <template>
-  <section class="post-proposals-panel" aria-labelledby="post-proposals-heading">
+  <PostProposalsContainer v-model:open="open" :dialog="dialog">
     <div class="post-proposals-heading-row">
-      <div>
-        <h2 id="post-proposals-heading">{{ $ts('pages.postEditor.proposalsTitle') }}</h2>
-        <p>{{ $ts('pages.postEditor.proposalsDescription') }}</p>
-      </div>
+      <NButton v-if="dialog && canSubmit && !composing" btn="outline-gray" size="sm" @click="startDraft">
+        {{ $ts('pages.postEditor.proposalCompose') }}
+      </NButton>
       <button type="button" class="post-proposals-refresh" :disabled="loading" @click="loadProposals()">
         {{ loading ? $ts('pages.postEditor.proposalsLoading') : $ts('pages.postEditor.proposalsRefresh') }}
       </button>
@@ -12,7 +11,32 @@
 
     <p v-if="error" class="post-proposals-message is-error" role="alert">{{ error }}</p>
     <p v-else-if="success" class="post-proposals-message" role="status">{{ success }}</p>
-    <p v-if="!loading && !items.length" class="post-proposals-empty">{{ $ts('pages.postEditor.proposalsEmpty') }}</p>
+
+    <form v-if="canSubmit && (!dialog || composing)" class="post-proposal-compose" :inert="isCompositionLocked" :aria-disabled="isCompositionLocked" @submit.prevent="submitProposal">
+      <h3>{{ $ts('pages.postEditor.proposalCompose') }}</h3>
+      <p>{{ $ts('pages.postEditor.proposalComposeHelp') }}</p>
+      <p v-if="draftConflict" class="post-proposals-message is-error" role="alert">
+        {{ $ts('pages.postEditor.proposalDraftConflict', { revision: draftBaseRevision, currentRevision: baseRevision }) }}
+        <button type="button" class="post-proposal-rebase" @click="rebaseDraft">{{ $ts('pages.postEditor.proposalKeepDraft') }}</button>
+        <button type="button" class="post-proposal-rebase" @click="resetDraft">{{ $ts('pages.postEditor.proposalResetDraft') }}</button>
+      </p>
+      <p v-if="!draftConflict && hasDraftChanges" class="post-proposals-message">
+        {{ $ts('pages.postEditor.proposalDraftMustBeResolved') }}
+        <button type="button" class="post-proposal-rebase" @click="resetDraft">{{ $ts('pages.postEditor.proposalDiscardDraft') }}</button>
+      </p>
+      <label>
+        <span>{{ $ts('pages.postEditor.proposalSummary') }}</span>
+        <input v-model="summary" maxlength="500" type="text" :disabled="isCompositionLocked" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
+      </label>
+      <div class="post-proposal-draft-editor">
+        <PostContent :content="draftArticle" :editable="!isCompositionLocked" keep-editor-mounted @update:content="draftArticle = $event as Record<string, unknown>" />
+      </div>
+      <button type="submit" class="post-proposal-approve" :disabled="isCompositionLocked || draftConflict">
+        {{ submitting ? $ts('pages.postEditor.proposalSubmitting') : $ts('pages.postEditor.proposalSubmit') }}
+      </button>
+    </form>
+
+    <p v-if="!loading && !error && !items.length && !composing" class="post-proposals-empty">{{ $ts('pages.postEditor.proposalsEmpty') }}</p>
 
     <article v-for="proposal in items" :key="proposal.id" class="post-proposal">
       <header class="post-proposal-header">
@@ -40,35 +64,12 @@
         </button>
       </div>
     </article>
-
-    <form v-if="canSubmit" class="post-proposal-compose" :inert="isCompositionLocked" :aria-disabled="isCompositionLocked" @submit.prevent="submitProposal">
-      <h3>{{ $ts('pages.postEditor.proposalCompose') }}</h3>
-      <p>{{ $ts('pages.postEditor.proposalComposeHelp') }}</p>
-      <p v-if="draftConflict" class="post-proposals-message is-error" role="alert">
-        {{ $ts('pages.postEditor.proposalDraftConflict', { revision: draftBaseRevision, currentRevision: baseRevision }) }}
-        <button type="button" class="post-proposal-rebase" @click="rebaseDraft">{{ $ts('pages.postEditor.proposalKeepDraft') }}</button>
-        <button type="button" class="post-proposal-rebase" @click="resetDraft">{{ $ts('pages.postEditor.proposalResetDraft') }}</button>
-      </p>
-      <p v-if="!draftConflict && hasDraftChanges" class="post-proposals-message">
-        {{ $ts('pages.postEditor.proposalDraftMustBeResolved') }}
-        <button type="button" class="post-proposal-rebase" @click="resetDraft">{{ $ts('pages.postEditor.proposalDiscardDraft') }}</button>
-      </p>
-      <label>
-        <span>{{ $ts('pages.postEditor.proposalSummary') }}</span>
-        <input v-model="summary" maxlength="500" type="text" :disabled="isCompositionLocked" :placeholder="$ts('pages.postEditor.proposalSummaryPlaceholder')">
-      </label>
-      <div class="post-proposal-draft-editor">
-        <PostContent :content="draftArticle" :editable="!isCompositionLocked" keep-editor-mounted @update:content="draftArticle = $event as Record<string, unknown>" />
-      </div>
-      <button type="submit" class="post-proposal-approve" :disabled="isCompositionLocked || draftConflict">
-        {{ submitting ? $ts('pages.postEditor.proposalSubmitting') : $ts('pages.postEditor.proposalSubmit') }}
-      </button>
-    </form>
-  </section>
+  </PostProposalsContainer>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import PostProposalsContainer from './PostProposalsContainer.vue'
 import PostContent from '~/components/PostContent.vue'
 import { runProposalDecisionAfterSave } from '~/utils/proposalDecision'
 import { reconcileProposalDraftRevision } from '~/utils/proposalDraftRevision'
@@ -86,6 +87,7 @@ type Proposal = {
 }
 
 const props = defineProps<{
+  dialog: boolean
   identifier: string
   currentArticle: Record<string, unknown>
   baseRevision: number
@@ -95,6 +97,9 @@ const props = defineProps<{
   afterDecision?: () => void
 }>()
 
+const open = defineModel<boolean>('open')
+const emit = defineEmits<{ 'pending-count': [count: number] }>()
+const composing = ref(false)
 const items = ref<Proposal[]>([])
 const draftArticle = ref<Record<string, unknown>>(cloneArticle(props.currentArticle))
 const draftBaseline = ref(cloneArticle(props.currentArticle))
@@ -120,6 +125,11 @@ watch(() => props.baseRevision, (revision) => {
   draftBaseRevision.value = next.baseRevision
   draftConflict.value = next.conflict
 })
+
+function startDraft() {
+  resetDraft()
+  composing.value = true
+}
 
 function rebaseDraft() {
   draftBaseRevision.value = props.baseRevision
@@ -148,6 +158,7 @@ async function loadProposals(preserveError = false) {
   try {
     const result = await $fetch<{ items: Proposal[] }>(`/api/posts/${encodeURIComponent(props.identifier)}/proposals`)
     items.value = result.items
+    emit('pending-count', result.items.filter(item => item.status === 'pending').length)
   } catch (cause: any) {
     error.value = cause?.data?.message || $ts('pages.postEditor.proposalsLoadFailed')
   } finally {
@@ -167,7 +178,7 @@ async function submitProposal() {
       body: { article: draftArticle.value, baseRevision: draftBaseRevision.value, summary: summary.value },
     })
     success.value = $ts('pages.postEditor.proposalSubmitted')
-    summary.value = ''
+    composing.value = false
     resetDraft()
     await loadProposals()
   } catch (cause: any) {
@@ -210,13 +221,17 @@ async function decide(proposal: Proposal, action: 'approve' | 'reject') {
 }
 
 onMounted(loadProposals)
+watch(open, (visible) => {
+  if (!visible && !hasDraftChanges.value) composing.value = false
+  if (visible && !loading.value && !isCompositionLocked.value) loadProposals()
+})
 </script>
 
 <style scoped>
-.post-proposals-panel { margin-block: 36px; padding-block: 24px; border-block: 1px solid var(--site-color-border); color: var(--site-color-text); }
 .post-proposals-heading-row, .post-proposal-header, .post-proposal-actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.post-proposals-heading-row h2 { margin: 0; color: var(--site-color-heading); font-size: 1.25rem; font-weight: 600; }
-.post-proposals-heading-row p, .post-proposal-header p, .post-proposal-compose p { margin: 6px 0 0; color: var(--site-color-muted); font-size: .9rem; }
+.post-proposal-header p, .post-proposal-compose p { margin: 6px 0 0; color: var(--site-color-muted); font-size: .9rem; }
+.post-proposals-heading-row, .post-proposal-actions { flex-wrap: wrap; align-items: center; }
+.post-proposals-refresh { margin-inline-start: auto; }
 .post-proposals-refresh, .post-proposal-actions button, .post-proposal-compose button { min-height: 40px; padding: 8px 14px; border: 1px solid var(--site-color-border); border-radius: var(--site-radius-control); background: var(--site-color-background); color: var(--site-color-text); font: inherit; cursor: pointer; }
 .post-proposals-refresh:focus-visible, .post-proposal-actions button:focus-visible, .post-proposal-compose button:focus-visible, .post-proposal-compose input:focus-visible, .post-proposal-rebase:focus-visible { outline: 2px solid var(--site-color-accent); outline-offset: 2px; }
 .post-proposal { padding-block: 22px; border-bottom: 1px solid var(--site-color-border); }
@@ -236,5 +251,5 @@ onMounted(loadProposals)
 .post-proposals-empty, .post-proposals-message { padding-block: 14px; }
 .post-proposal-rebase { margin-inline-start: 10px; border: 0; background: none; color: var(--site-color-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .6; }
-@media (max-width: 700px) { .post-proposal-comparison { grid-template-columns: 1fr; gap: 12px; } .post-proposals-heading-row { align-items: flex-start; } }
+@media (max-width: 700px) { .post-proposal-comparison { grid-template-columns: 1fr; gap: 12px; } }
 </style>
