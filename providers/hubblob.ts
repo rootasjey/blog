@@ -1,3 +1,4 @@
+import { postImagePath } from '../shared/post-image-path'
 import { joinURL } from 'ufo'
 import type { ProviderGetImage } from '@nuxt/image'
 import { createOperationsGenerator, defineProvider } from '@nuxt/image/runtime'
@@ -9,16 +10,7 @@ const getImage: ProviderGetImage<{ baseURL?: string }> = (src, { modifiers, base
   let url = joinURL(resolvedBaseURL, src + (operations ? '?' + operations : ''))
 
   if (src.startsWith("/projects/") || src.startsWith("/posts/")) {
-    const parts = src.split("/")
-    const category = parts[1]
-    const filename = parts[parts.length - 1]
-    let slug = ""
-    for (let i = 2; i < parts.length - 1; i++) {
-      slug += parts[i]
-      if (i < parts.length - 2) { slug += '/' }
-    }
-    // Use relative URL to avoid mixing origins/ports in dev (works with any base URL)
-    url = `/images/${filename}?relatedTo=${category}&slug=${slug}`
+    url = postImagePath(src)
     if (operations) {
       url += '&' + operations
     }

@@ -1,5 +1,6 @@
 <template>
-  <div class="min-h-screen flex flex-col font-text site-shell" :data-site-profile="profile.id" :class="{ 'site-edit-mode-active': isContentEditMode }">
+  <slot v-if="showCarnet" />
+  <div v-else :data-blog-theme="blogTheme" class="min-h-screen flex flex-col font-text site-shell" :data-site-profile="profile.id" :class="{ 'site-edit-mode-active': isContentEditMode }">
     <EmailVerificationBanner />
     <header
       class="site-banner relative z-10"
@@ -23,6 +24,15 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import { localizedPath } from '~/utils/presentationPosts'
 import { getPublicPostEditIdentifier, PUBLIC_PAGE_EDIT_REQUEST_EVENT, type PublicPageEditTarget } from '~/utils/publicPageEditRequests'
 import profile from '#site-profile'
+
+import useSiteSettings from '~/composables/useSiteSettings'
+import { resolveBlogTheme } from '~~/shared/blog-theme'
+
+const { settings } = await useSiteSettings()
+const blogTheme = computed(() => resolveBlogTheme(profile.id, settings.value?.blogTheme))
+const route = useRoute()
+const showCarnet = computed(() => profile.features.recipes && blogTheme.value === 'gastronomie' && /^\/(fr\/?)?$/.test(route.path))
+provide('showCarnet', showCarnet)
 
 const { user, loggedIn } = useUserSession()
 const siteEditMode = usePublicPageEditMode()
@@ -50,11 +60,11 @@ onBeforeUnmount(() => window.removeEventListener(PUBLIC_PAGE_EDIT_REQUEST_EVENT,
 <style>
 @layer components {
 
-.site-shell[data-site-profile='journal'] {
+.site-shell[data-blog-theme='gastronomie'] {
   --site-color-accent: #8a4c34;
 }
 
-.dark .site-shell[data-site-profile='journal'] {
+.dark .site-shell[data-blog-theme='gastronomie'] {
   --site-color-accent: #f0ae8c;
 }
 

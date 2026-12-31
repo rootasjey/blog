@@ -1,3 +1,5 @@
+import profile from '#site-profile'
+import { isBlogTheme } from '~~/shared/blog-theme'
 import { eventHandler, readBody, createError } from 'h3'
 import { requireAdminSession } from '~~/server/utils/api'
 import {
@@ -21,6 +23,10 @@ export default eventHandler(async (event) => {
   await requireAdminSession(event)
 
   const body = await readBody(event)
+  if (body?.blogTheme !== undefined) {
+    if (!profile.features.recipes || !isBlogTheme(body.blogTheme)) throw createError({ statusCode: 400, statusMessage: 'Invalid blog theme' })
+    await setSettingValue('blog_theme', body.blogTheme)
+  }
   let updatedSocials: unknown[] | undefined
   if (body?.socials !== undefined) {
     const parsed = socialsSchema.safeParse(body.socials)
@@ -57,7 +63,7 @@ export default eventHandler(async (event) => {
     if (typeof body.editorsCanEditAllArticles !== 'boolean') throw createError({ statusCode: 400, statusMessage: 'Invalid editor permission setting' })
     await setSettingValue('editors_can_edit_all_articles', body.editorsCanEditAllArticles)
   }
-  if (body?.socials === undefined && body?.siteBrandName === undefined && body?.homeIdentity === undefined && body?.homePostSections === undefined && body?.recommendationsContent === undefined && body?.aboutPageContent === undefined && body?.editorsCanEditAllArticles === undefined) {
+  if (body?.blogTheme === undefined && body?.socials === undefined && body?.siteBrandName === undefined && body?.homeIdentity === undefined && body?.homePostSections === undefined && body?.recommendationsContent === undefined && body?.aboutPageContent === undefined && body?.editorsCanEditAllArticles === undefined) {
     throw createError({ statusCode: 400, statusMessage: 'No supported setting provided' })
   }
 

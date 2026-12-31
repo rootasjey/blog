@@ -10,6 +10,7 @@ import { upsertPostTags } from '~~/server/utils/tags'
 import { requireCurrentUserSession } from '~~/server/utils/api'
 
 const createPostSchema = z.object({
+  language: z.enum(['fr', 'en', 'de', 'es', 'it']).optional(),
   name: z.string().min(1).max(255),
   description: z.string().max(1000).optional(),
   tags: z.array(z.object({
@@ -40,6 +41,7 @@ export default defineEventHandler(async (event) => {
 
     const userId = session.user.id
     const postData = createPostData(body, userId)
+    if (body.language) postData.language = body.language
     
     // Ensure slug is unique to avoid DB constraint errors
     try {

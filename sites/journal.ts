@@ -9,12 +9,12 @@ const journalDescription = 'Un espace pour écrire et partager.'
 const journalAbout: AboutPageContent = {
   fr: {
     heading: 'À propos', mainTitle: journalName, intro: journalDescription, description: '',
-    openSourceHeading: 'Le site', openSourceText: 'Ce blog utilise le moteur Enéid.',
+    openSourceHeading: 'Le site', openSourceText: 'Ce blog utilise le moteur Énéide.',
     faqHeading: 'Questions fréquentes', faq: [], contactHeading: 'Contact', contactText: '',
   },
   en: {
     heading: 'About', mainTitle: journalName, intro: 'A place to write and share.', description: '',
-    openSourceHeading: 'The site', openSourceText: 'This blog runs on Enéid.',
+    openSourceHeading: 'The site', openSourceText: 'This blog runs on Énéide.',
     faqHeading: 'Frequently asked questions', faq: [], contactHeading: 'Contact', contactText: '',
   },
 }
@@ -47,8 +47,9 @@ const journal: SiteProfile = {
   about: journalAbout,
   recommendations: journalRecommendations,
   noIndex: true,
-  footer: { name: journalName, tagline: 'Enéid' },
+  footer: { name: journalName, tagline: 'Énéide' },
   features: {
+    recipes: true,
     newsletter: false,
     portfolio: false,
     donations: false,
