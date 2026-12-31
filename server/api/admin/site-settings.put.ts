@@ -23,9 +23,15 @@ export default eventHandler(async (event) => {
   await requireAdminSession(event)
 
   const body = await readBody(event)
+  if (body?.showRecipeExamples !== undefined && (!profile.features.recipes || typeof body.showRecipeExamples !== 'boolean')) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid recipe example setting' })
+  }
   if (body?.blogTheme !== undefined) {
     if (!profile.features.recipes || !isBlogTheme(body.blogTheme)) throw createError({ statusCode: 400, statusMessage: 'Invalid blog theme' })
     await setSettingValue('blog_theme', body.blogTheme)
+  }
+  if (body?.showRecipeExamples !== undefined) {
+    await setSettingValue('show_recipe_examples', body.showRecipeExamples)
   }
   let updatedSocials: unknown[] | undefined
   if (body?.socials !== undefined) {
@@ -63,7 +69,7 @@ export default eventHandler(async (event) => {
     if (typeof body.editorsCanEditAllArticles !== 'boolean') throw createError({ statusCode: 400, statusMessage: 'Invalid editor permission setting' })
     await setSettingValue('editors_can_edit_all_articles', body.editorsCanEditAllArticles)
   }
-  if (body?.blogTheme === undefined && body?.socials === undefined && body?.siteBrandName === undefined && body?.homeIdentity === undefined && body?.homePostSections === undefined && body?.recommendationsContent === undefined && body?.aboutPageContent === undefined && body?.editorsCanEditAllArticles === undefined) {
+  if (body?.showRecipeExamples === undefined && body?.blogTheme === undefined && body?.socials === undefined && body?.siteBrandName === undefined && body?.homeIdentity === undefined && body?.homePostSections === undefined && body?.recommendationsContent === undefined && body?.aboutPageContent === undefined && body?.editorsCanEditAllArticles === undefined) {
     throw createError({ statusCode: 400, statusMessage: 'No supported setting provided' })
   }
 

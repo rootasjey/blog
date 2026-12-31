@@ -47,3 +47,20 @@ describe('Blog theme', () => {
     expect(store.get('blog_theme')).toBe('corpinot')
   })
 })
+
+it('requires an administrator and enables recipe examples only on the recipe profile', async () => {
+  store.delete('show_recipe_examples')
+  expect(await get({} as never)).toMatchObject({ showRecipeExamples: false })
+  if (!profile.features.recipes) {
+    await expect(put({showRecipeExamples:true} as never)).rejects.toMatchObject({statusCode:400})
+    return
+  }
+  await expect(put({showRecipeExamples:'true'} as never)).rejects.toMatchObject({statusCode:400})
+  authorize.mockRejectedValueOnce(new Error('Unauthorized'))
+  await expect(put({showRecipeExamples:true} as never)).rejects.toThrow('Unauthorized')
+  expect(store.has('show_recipe_examples')).toBe(false)
+  await put({showRecipeExamples:true} as never)
+  expect(await get({} as never)).toMatchObject({showRecipeExamples:true})
+  await put({showRecipeExamples:false} as never)
+  expect(await get({} as never)).toMatchObject({showRecipeExamples:false})
+})
