@@ -5,6 +5,7 @@ import { coverRatios, parseCoverLayout, type CoverLayout } from '~~/shared/utils
 import RecipeSheet from './RecipeSheet.vue'
 import { formatPortions } from '~~/shared/recipe'
 import { recipeIndex } from '~~/shared/recipe-search'
+import useSiteSettings from '~/composables/useSiteSettings'
 import entries from './recipes.json'
 import salade from './photos/1640777.jpg'
 import tartines from './photos/704569.jpg'
@@ -31,9 +32,10 @@ const examples = entries.map((entry) => ({
   tags: [entry.kind],
   href: '?recette=' + entry.id,
 }))
+const { settings } = await useSiteSettings()
 const { data: published, error: loadError } = await useFetch('/api/recipes')
 if (loadError.value) throw createError(loadError.value)
-const demo = import.meta.dev && !published.value?.length && !props.entry
+const demo = settings.value.showRecipeExamples === true && !published.value?.length && !props.entry
 const recipes = demo ? examples : (published.value ?? [])
 const route = useRoute()
 const original = computed(
@@ -133,6 +135,7 @@ function choose() {
 }
 useHead({
   title: () => recipe.value?.title ?? 'Meriwellness · Le carnet de cuisine',
+  meta: demo ? [{ name: 'robots', content: 'noindex, nofollow' }] : [],
 })
 </script>
 <template>
@@ -236,6 +239,7 @@ useHead({
       </div>
     </dialog>
     <main id="main">
+      <p v-if="demo" class="demo-notice" role="note">Recettes et photographies de démonstration</p>
       <article v-if="recipe" :key="recipe.id" class="article">
         <header class="article-head">
           <div class="meta serving-line">
@@ -255,7 +259,7 @@ useHead({
                 :disabled="portions <= 1"
                 @click="portions--"
               >
-                −
+                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg>
               </button>
               <output aria-live="polite">{{ recipe.servings }}</output>
               <button
@@ -264,7 +268,7 @@ useHead({
                 :disabled="portions >= 10000"
                 @click="portions++"
               >
-                +
+                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg>
               </button>
             </div>
             <span v-else>{{ recipe.servings }}</span>
@@ -601,6 +605,7 @@ h3 {
   padding: 70px 0 36px;
   color: #625f59;
 }
+.demo-notice { text-align: center; margin: 1.5rem auto; padding: 0 1rem; color: var(--olive); font: 14px/1.5 system-ui; }
 .article {
   max-width: 880px;
 }
@@ -633,20 +638,45 @@ h3 {
   gap: 4px;
 }
 .portions button {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid #596b4266;
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: inherit;
   cursor: pointer;
-  font: 20px/1 system-ui;
 }
-.portions button:hover:not(:disabled) {
+.portions button::before {
+  content: '';
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #596b4266;
+  border-radius: 50%;
+}
+.portions button svg {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.portions button:hover:not(:disabled)::before {
   background: #e9eedf;
 }
 .portions button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+.portions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: 50%;
 }
 @media (max-width: 480px) {
   .serving-line {

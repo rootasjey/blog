@@ -16,9 +16,13 @@
           <span :class="theme.id">{{ theme.title }}</span>
         </label>
       </div>
+      <label class="examples-option">
+        <input v-model="showExamples" type="checkbox" @change="message = ''" />
+        <span>{{ fr ? 'Afficher des recettes de démonstration si aucune recette n’est publiée' : 'Show example recipes when none are published' }}</span>
+      </label>
       <button
         class="site-outline-action"
-        :disabled="choice === current || saving"
+        :disabled="(choice === current && showExamples === currentExamples) || saving"
       >
         {{ fr ? 'Enregistrer' : 'Save' }}
       </button>
@@ -43,6 +47,8 @@ const current = computed(() =>
   resolveBlogTheme(profile.id, settings.value.blogTheme),
 )
 const choice = ref(current.value)
+const currentExamples = computed(() => settings.value.showRecipeExamples === true)
+const showExamples = ref(currentExamples.value)
 const saving = ref(false)
 const message = ref('')
 
@@ -52,10 +58,10 @@ async function save() {
     const blogTheme = choice.value
     await $fetch('/api/admin/site-settings', {
       method: 'PUT',
-      body: { blogTheme },
+      body: { blogTheme, showRecipeExamples: showExamples.value },
     })
-    updateSettings({ blogTheme })
-    message.value = fr.value ? 'Thème enregistré' : 'Theme saved'
+    updateSettings({ blogTheme, showRecipeExamples: showExamples.value })
+    message.value = fr.value ? 'Apparence enregistrée' : 'Appearance saved'
   } catch {
     message.value = fr.value
       ? 'Échec de l’enregistrement'
@@ -84,6 +90,8 @@ label span {
   border: 1px solid;
   border-radius: 0.5rem;
 }
+.examples-option { margin: 0 0 1rem; }
+.examples-option span { padding: 0; border: 0; border-radius: 0; }
 .gastronomie {
   background: #f9f4e8;
   color: #414e35;

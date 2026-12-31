@@ -14,6 +14,7 @@ export type SocialLink = {
 }
 
 export type PublicSiteSettings = {
+  showRecipeExamples?: boolean
   blogTheme?: BlogTheme
   socials: SocialLink[]
   siteBrandName: string
@@ -26,6 +27,7 @@ export type PublicSiteSettings = {
 export default async function useSiteSettings() {
   const defaultSiteSettings = (): PublicSiteSettings => ({
     blogTheme: resolveBlogTheme(profile.id),
+    showRecipeExamples: false,
     socials: [],
     siteBrandName: profile.brandName,
     homeIdentity: profile.homeIdentity,
