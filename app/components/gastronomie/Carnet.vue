@@ -259,7 +259,7 @@ useHead({
                 :disabled="portions <= 1"
                 @click="portions--"
               >
-                −
+                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg>
               </button>
               <output aria-live="polite">{{ recipe.servings }}</output>
               <button
@@ -268,7 +268,7 @@ useHead({
                 :disabled="portions >= 10000"
                 @click="portions++"
               >
-                +
+                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg>
               </button>
             </div>
             <span v-else>{{ recipe.servings }}</span>
@@ -638,20 +638,45 @@ h3 {
   gap: 4px;
 }
 .portions button {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid #596b4266;
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: inherit;
   cursor: pointer;
-  font: 20px/1 system-ui;
 }
-.portions button:hover:not(:disabled) {
+.portions button::before {
+  content: '';
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #596b4266;
+  border-radius: 50%;
+}
+.portions button svg {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.portions button:hover:not(:disabled)::before {
   background: #e9eedf;
 }
 .portions button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+.portions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: 50%;
 }
 @media (max-width: 480px) {
   .serving-line {
