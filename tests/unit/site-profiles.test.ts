@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { resolveSiteProfile } from '../../shared/site-profiles'
 import { DEFAULT_HOME_IDENTITY } from '../../shared/types/home-identity'
 
-describe('Enéid site profiles', () => {
+describe('Énéide site profiles', () => {
   it('keeps Corpinot as the unchanged default', () => {
     expect(resolveSiteProfile()).toMatchObject({
       id: 'corpinot',
@@ -18,6 +18,7 @@ describe('Enéid site profiles', () => {
     const profile = resolveSiteProfile('journal')
     expect(profile).toMatchObject({ id: 'journal', siteName: 'Meriwellness', icon: '/icons/journal.svg' })
     expect(profile.features).toEqual({
+      recipes: true,
       newsletter: false,
       portfolio: false,
       donations: false,

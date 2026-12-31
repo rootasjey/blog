@@ -1,5 +1,6 @@
 <template>
-  <div class="site-home">
+  <LazyGastronomieCarnet v-if="showCarnet" />
+  <div v-else class="site-home">
     <!-- Client-only mobile experience -->
     <ClientOnly>
       <component
@@ -44,6 +45,7 @@ import { localizedPath } from '~/utils/presentationPosts'
 import { getPublicTagEditId, PUBLIC_PAGE_EDIT_REQUEST_EVENT, type PublicPageEditTarget } from '~/utils/publicPageEditRequests'
 import useSiteSettings from '~/composables/useSiteSettings'
 
+const showCarnet = inject<ComputedRef<boolean>>('showCarnet', computed(() => false))
 const isMobile = useIsMobile()
 const config = useRuntimeConfig()
 

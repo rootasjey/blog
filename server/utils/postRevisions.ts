@@ -1,3 +1,5 @@
+import profile from '#site-profile'
+import { recipeBlocks, recipeSchema } from '~~/shared/recipe'
 import { and, asc, count, eq, inArray, notExists, sql } from 'drizzle-orm'
 import { blob } from 'hub:blob'
 import { db, schema } from 'hub:db'
@@ -91,6 +93,11 @@ export async function savePostRevision(input: {
     })
   }
 
+  for (const block of recipeBlocks(article)) {
+    if (!profile.features.recipes || !recipeSchema.safeParse(block).success) {
+      throw createError({ statusCode: 400, statusMessage: 'Invalid or disabled recipe block' })
+    }
+  }
   const previousContent = await readCurrentArticle(post)
   const nextContent = JSON.stringify(article)
   const nextRevision = expectedRevision + 1

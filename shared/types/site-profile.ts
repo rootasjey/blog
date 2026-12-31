@@ -17,6 +17,7 @@ export interface SiteProfile {
   recommendations: RecommendationsContent
   footer: { name: string; url?: string; tagline?: string; repository?: string }
   features: {
+    recipes?: boolean
     newsletter: boolean
     portfolio: boolean
     donations: boolean

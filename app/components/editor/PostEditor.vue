@@ -84,6 +84,11 @@
 
     <UncommonNodesPicker v-model:open="uncommonNodesOpen" @select="onUncommonSelect" />
 
+    <template v-if="profile.features.recipes && props.editable && editor">
+      <RecipeForm v-if="addingRecipe" @cancel="addingRecipe=false"
+        @apply="editor.chain().focus().insertContent({ type: 'recipe', attrs: { recipe: $event } }).run(); addingRecipe=false" />
+      <button v-else type="button" class="site-outline-action" @click="addingRecipe=true">+ Recette</button>
+    </template>
     <EditorContent v-if="editor" :editor="editor" />
     <EditorDragHandleMenu
       v-if="editor"
@@ -125,6 +130,9 @@ import { CustomImage } from './CustomImage'
 import ImageGallery from './ImageGallery'
 import { Video } from './Video'
 import { Audio } from './Audio'
+import profile from '#site-profile'
+import RecipeForm from './RecipeForm.vue'
+import { RecipeBlock } from './Recipe'
 import { Conway } from './Conway'
 import { HorizontalCard } from './HorizontalCard'
 import AutoLinkPlugin from './AutoLinkPlugin'
@@ -353,6 +361,7 @@ const ShiftArrowFix = Extension.create({
   },
 })
 
+const addingRecipe = ref(false)
 const editor = useEditor({
   content: normalizeEditorContent(props.content),
   editable: props.editable,
@@ -402,6 +411,7 @@ const editor = useEditor({
     Video,
     Audio,
     Conway,
+    ...(profile.features.recipes ? [RecipeBlock] : []),
     HorizontalCard,
     AutoLinkPreview,
     AutoLinkPlugin,

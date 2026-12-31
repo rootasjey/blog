@@ -102,6 +102,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
+import profile from '#site-profile'
 import { useMediaQuery } from '@vueuse/core'
 
 const { $ts, $getLocale } = useI18n()
@@ -163,7 +164,12 @@ const create = async () => {
 
     const res: any = await $fetch('/api/posts', {
       method: 'POST',
-      body: { name: name.value, description: description.value || undefined, tags },
+      body: {
+        name: name.value,
+        description: description.value || undefined,
+        tags,
+        language: profile.features.recipes ? $getLocale() : undefined,
+      },
     })
 
     emit('created', res)

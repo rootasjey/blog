@@ -1,0 +1,195 @@
+[
+  {
+    "id": "salade",
+    "kind": "Salades",
+    "title": "Salade de quinoa au citron vert",
+    "time": "15 min",
+    "servings": 2,
+    "intro": "Du concombre bien frais, des tomates cerises et une poignée de persil. Le citron vert fait le reste.",
+    "ingredients": [
+      {
+        "quantity": 250,
+        "unit": "g",
+        "name": "de quinoa cuit"
+      },
+      {
+        "quantity": 0.5,
+        "name": "concombre",
+        "plural": "concombres"
+      },
+      {
+        "quantity": 150,
+        "unit": "g",
+        "name": "de tomates cerises"
+      },
+      {
+        "quantity": 1,
+        "name": "carotte",
+        "plural": "carottes"
+      },
+      {
+        "quantity": 1,
+        "name": "citron vert",
+        "plural": "citrons verts"
+      },
+      {
+        "quantity": 0.5,
+        "name": "bouquet de persil",
+        "plural": "bouquets de persil"
+      },
+      {
+        "quantity": 2,
+        "unit": "c. à soupe",
+        "name": "d’huile d’olive"
+      },
+      {
+        "name": "Sel"
+      }
+    ],
+    "steps": [
+      [
+        "Préparer les légumes",
+        "Couper le concombre en dés et les tomates en deux. Tailler la carotte en rubans."
+      ],
+      [
+        "Assaisonner",
+        "Mélanger le jus du citron, le sel et l’huile. Ajouter le quinoa refroidi, les légumes et le persil ciselé."
+      ]
+    ],
+    "note": "Je garde les rubans de carotte dans un bol d’eau glacée pour qu’ils restent croquants."
+  },
+  {
+    "id": "tartines",
+    "kind": "Brunch",
+    "title": "Tartines d’avocat et œuf au plat",
+    "time": "10 min",
+    "servings": 2,
+    "intro": "Du pain grillé, de l’avocat écrasé à la fourchette et un tour de moulin à poivre.",
+    "ingredients": [
+      {
+        "quantity": 2,
+        "name": "tranche de pain de campagne",
+        "plural": "tranches de pain de campagne"
+      },
+      {
+        "quantity": 1,
+        "name": "avocat",
+        "plural": "avocats"
+      },
+      {
+        "quantity": 1,
+        "name": "œuf",
+        "plural": "œufs"
+      },
+      {
+        "quantity": 0.5,
+        "name": "citron",
+        "plural": "citrons"
+      },
+      {
+        "name": "Huile d’olive, sel et poivre"
+      }
+    ],
+    "steps": [
+      [
+        "Griller le pain",
+        "Faire dorer les tranches. Écraser l’avocat avec un filet de jus de citron et saler."
+      ],
+      [
+        "Cuire l’œuf",
+        "Faire cuire l’œuf à la poêle avec un peu d’huile. Étaler l’avocat sur le pain, déposer l’œuf dessus et poivrer."
+      ]
+    ],
+    "note": "Un pain au levain un peu rassis donne des tartines particulièrement croustillantes."
+  },
+  {
+    "id": "mangue",
+    "kind": "Brunch",
+    "title": "Bol de mangue et fruits rouges",
+    "time": "10 min",
+    "servings": 2,
+    "intro": "Le matin, je laisse la mangue mûrir sur le rebord de la fenêtre. Quand elle parfume la cuisine, elle est prête.",
+    "ingredients": [
+      {
+        "quantity": 1,
+        "name": "mangue mûre",
+        "plural": "mangues mûres"
+      },
+      {
+        "quantity": 1,
+        "name": "kiwi",
+        "plural": "kiwis"
+      },
+      {
+        "quantity": 200,
+        "unit": "g",
+        "name": "de fruits rouges"
+      },
+      {
+        "quantity": 250,
+        "unit": "g",
+        "name": "de yaourt nature"
+      },
+      {
+        "quantity": 2,
+        "unit": "c. à soupe",
+        "name": "de granola"
+      }
+    ],
+    "steps": [
+      [
+        "Découper les fruits",
+        "Éplucher et couper la mangue et le kiwi. Rincer les fruits rouges."
+      ],
+      [
+        "Garnir les bols",
+        "Répartir le yaourt, ajouter les fruits puis le granola juste avant de servir."
+      ]
+    ],
+    "note": "Mixer quelques framboises avec le yaourt pour une base acidulée."
+  },
+  {
+    "id": "spaghetti",
+    "kind": "Pâtes",
+    "title": "Spaghetti aux tomates cerises et épinards",
+    "time": "20 min",
+    "servings": 2,
+    "intro": "Les tomates éclatent dans la poêle et leur jus enrobe les pâtes. Les épinards rejoignent le tout à la dernière minute.",
+    "ingredients": [
+      {
+        "quantity": 180,
+        "unit": "g",
+        "name": "de spaghetti"
+      },
+      {
+        "quantity": 250,
+        "unit": "g",
+        "name": "de tomates cerises"
+      },
+      {
+        "quantity": 100,
+        "unit": "g",
+        "name": "de jeunes épinards"
+      },
+      {
+        "quantity": 1,
+        "name": "gousse d’ail",
+        "plural": "gousses d’ail"
+      },
+      {
+        "name": "Huile d’olive et sel"
+      }
+    ],
+    "steps": [
+      [
+        "Cuire les pâtes",
+        "Plonger les spaghetti dans l’eau bouillante salée. Les égoutter al dente."
+      ],
+      [
+        "Finir à la poêle",
+        "Faire revenir l’ail émincé et les tomates coupées en deux dans l’huile pendant 5 minutes. Ajouter les épinards puis les pâtes. Mélanger et servir."
+      ]
+    ],
+    "note": "Garder une tasse d’eau de cuisson pour détendre la sauce."
+  }
+]

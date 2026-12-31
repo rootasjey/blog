@@ -57,6 +57,11 @@
     </div>
   </div>
 
+  <div v-else-if="profile.features.recipes" class="text-center my-6">
+    <button type="button" class="site-outline-action" :disabled="uploadingCover" @click="triggerFileInput">
+      {{ uploadingCover ? 'Envoi en cours…' : '+ Ajouter une photo de couverture' }}
+    </button>
+  </div>
   <PostCoverCropControls v-if="draft" v-model="draft" :saving="saving" @save="saveLayout" @cancel="cancel" />
 
   <input
@@ -71,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { computed, ref, watch } from 'vue'
 import type { Post } from '~~/shared/types/post'
 import PostCoverCropControls from './PostCoverCropControls.vue'
