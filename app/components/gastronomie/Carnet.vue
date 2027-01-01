@@ -134,6 +134,26 @@ const filterInput = {
   'aria-label': 'Chercher une catégorie',
 }
 const router = useRouter()
+const { user, loggedIn, clear: clearSession, fetch: refreshSession } = useUserSession()
+const accountError = ref('')
+async function logout() {
+  accountError.value = ''
+  try {
+    await $fetch('/api/logout', { method: 'POST' })
+    await clearSession()
+    await refreshSession()
+    await router.push('/fr')
+  } catch {
+    accountError.value = 'La déconnexion a échoué. Veuillez réessayer.'
+  }
+}
+const accountItems = computed(() => [
+  ...(user.value?.role === 'admin'
+    ? [{ label: 'Administration', leading: 'i-ph-squares-four', onSelect: () => router.push('/fr/admin') }]
+    : []),
+  { label: 'Mon profil', leading: 'i-ph-user-circle', onSelect: () => router.push('/fr/profile') },
+  { label: 'Déconnexion', leading: 'i-ph-sign-out', onSelect: logout },
+])
 const category = computed({
   get: () =>
     categories.find((c) => c.value === route.query.categorie) ?? categories[0]!,
@@ -198,24 +218,35 @@ useHead({
         <a href="/fr">Accueil</a><a href="/fr#recettes">Recettes</a>
       </nav>
       <a class="brand" href="/fr">Meriwellness</a>
-      <button
-        aria-label="Rechercher"
-        aria-haspopup="dialog"
-        @click="openSearch"
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
+      <div class="top-actions">
+        <button
+          type="button"
+          aria-label="Rechercher"
+          aria-haspopup="dialog"
+          @click="openSearch"
         >
-          <circle cx="10" cy="10" r="7" />
-          <path d="M15 15L22 22" />
-        </svg>
-      </button>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15L22 22" />
+          </svg>
+        </button>
+        <NDropdownMenu v-if="loggedIn" :items="accountItems" :_dropdownMenuContent="{ class: 'site-header-user-menu', align: 'end' }">
+          <NButton btn="~" class="account-trigger" aria-label="Menu utilisateur">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+          </NButton>
+        </NDropdownMenu>
+      </div>
     </header>
+    <p v-if="accountError" class="account-error wrap" role="alert">{{ accountError }}</p>
     <dialog
       ref="dialog"
       aria-label="Recherche de recettes"
@@ -459,10 +490,9 @@ useHead({
       </div>
     </main>
     <footer class="wrap foot">
-      Meriwellness
-      <span v-if="demo">
-        · Photographies de démonstration — Pexels</span
-      >
+      <span>Meriwellness</span>
+      <span v-if="demo">Photographies de démonstration — Pexels</span>
+      <a v-if="!loggedIn" href="/fr/signin">Connexion</a>
     </footer>
   </div>
 </template>
@@ -521,6 +551,8 @@ nav {
   padding: 10px;
   cursor: pointer;
 }
+.top-actions { display: flex; align-items: center; justify-self: end; grid-column: 3; gap: 2px; }
+.account-error { color: #a0291d; text-align: right; font: 14px/1.5 system-ui; }
 .intro {
   text-align: center;
   padding: clamp(70px, 9vw, 145px) 0;
@@ -667,11 +699,18 @@ h3 {
   font-size: clamp(24px, 2.1vw, 34px);
 }
 .foot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  border-top: 1px solid var(--ligne);
   text-align: center;
   font-size: 14px;
   padding: 70px 0 36px;
   color: #625f59;
 }
+.foot a { text-decoration: underline; text-underline-offset: 3px; }
 .demo-notice { text-align: center; margin: 1.5rem auto; padding: 0 1rem; color: var(--olive); font: 14px/1.5 system-ui; }
 .article {
   max-width: 880px;
@@ -918,7 +957,7 @@ dialog::backdrop {
   .top {
     padding: 18px 0;
   }
-  nav:not(.return) a:first-child {
+  .top nav:not(.return) {
     display: none;
   }
   nav {
