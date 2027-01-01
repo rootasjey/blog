@@ -1,3 +1,5 @@
+import profile from '#site-profile'
+
 /**
  * Open Graph image HTML templates and rendering utilities
  * Used by server/routes/og/[type]/[slug].get.ts to generate OG cards
@@ -220,8 +222,11 @@ function renderHomeHtml(data: OgHomeData): string {
   parts.push('  <style>' + baseStyles + '</style>')
   parts.push('</head>')
   parts.push('<body>')
-  // Default cover image (public/images/corpinot-cover.jpeg) blends behind content
-  parts.push('  <div class="cover" style="background-image: url(\'' + baseUrl + '/images/corpinot-cover.jpeg\')"></div>')
+  if (profile.aboutCover) {
+    parts.push('  <div class="cover" style="background-image: url(\'' + baseUrl + profile.aboutCover + '\')"></div>')
+  } else {
+    parts.push('  <div class="logo">' + escapeHtml(profile.siteName) + '</div>')
+  }
   parts.push('  <div class="container">')
 
   // Spacer to push footer to the bottom and keep minimal content (only stats + site)
@@ -230,7 +235,7 @@ function renderHomeHtml(data: OgHomeData): string {
   parts.push('      <div class="meta">')
   parts.push(data.postCount ? ('        <div class="stat">' + data.postCount + ' posts</div>') : '')
   parts.push('      </div>')
-  parts.push('      <div style="color: #94a3b8;">corpinot.cc</div>')
+  parts.push('      <div style="color: #94a3b8;">' + escapeHtml(new URL(useRuntimeConfig().public.siteUrl).host) + '</div>')
   parts.push('    </div>')
   parts.push('  </div>')
   parts.push('</body>')
@@ -261,7 +266,7 @@ function renderPostHtml(data: OgPostData): string {
   if (cover) parts.push('  <div class="cover" style="background-image: url(\'' + escapeHtml(cover) + '\')"></div>')
   parts.push('  <div class="container">')
   parts.push('    <div class="header">')
-  parts.push('      <div class="logo">Corpinot</div>')
+  parts.push('      <div class="logo">' + escapeHtml(profile.siteName) + '</div>')
   parts.push('    </div>')
   parts.push('    <div class="content">')
   parts.push('      <div class="title">' + escapeHtml(data.title) + '</div>')
@@ -282,7 +287,7 @@ function renderPostHtml(data: OgPostData): string {
   if (publishedDate) parts.push('          <div style="font-size: 16px; color: #94a3b8; margin-top: 4px;">' + publishedDate + '</div>')
   parts.push('        </div>')
   parts.push('      </div>')
-  parts.push('      <div style="color: #94a3b8;">corpinot.cc</div>')
+  parts.push('      <div style="color: #94a3b8;">' + escapeHtml(new URL(useRuntimeConfig().public.siteUrl).host) + '</div>')
   parts.push('    </div>')
   parts.push('  </div>')
   parts.push('</body>')
@@ -307,7 +312,7 @@ function renderAuthorHtml(data: OgAuthorData): string {
   parts.push('<body>')
   parts.push('  <div class="container">')
   parts.push('    <div class="header">')
-  parts.push('      <div class="logo">Corpinot</div>')
+  parts.push('      <div class="logo">' + escapeHtml(profile.siteName) + '</div>')
   parts.push('    </div>')
   parts.push('    <div class="content">')
   parts.push('      <div class="author" style="gap: 28px; margin-bottom: 32px;">')
@@ -329,7 +334,7 @@ function renderAuthorHtml(data: OgAuthorData): string {
   parts.push('      <div class="meta">')
   parts.push(data.postCount ? ('        <div class="stat">' + data.postCount + ' posts</div>') : '')
   parts.push('      </div>')
-  parts.push('      <div style="color: #94a3b8;">corpinot.cc</div>')
+  parts.push('      <div style="color: #94a3b8;">' + escapeHtml(new URL(useRuntimeConfig().public.siteUrl).host) + '</div>')
   parts.push('    </div>')
   parts.push('  </div>')
   parts.push('</body>')
@@ -351,7 +356,7 @@ function renderTagHtml(data: OgTagData): string {
   parts.push('<body>')
   parts.push('  <div class="container">')
   parts.push('    <div class="header">')
-  parts.push('      <div class="logo">Corpinot</div>')
+  parts.push('      <div class="logo">' + escapeHtml(profile.siteName) + '</div>')
   parts.push('    </div>')
   parts.push('    <div class="content">')
   parts.push('      <div style="font-size: 24px; color: #cbd5e1; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 3px; font-weight: 700;">')
@@ -364,7 +369,7 @@ function renderTagHtml(data: OgTagData): string {
   parts.push('      <div class="meta">')
   parts.push(data.postCount !== undefined ? ('        <div class="stat">' + data.postCount + ' posts</div>') : '')
   parts.push('      </div>')
-  parts.push('      <div style="color: #94a3b8;">corpinot.cc</div>')
+  parts.push('      <div style="color: #94a3b8;">' + escapeHtml(new URL(useRuntimeConfig().public.siteUrl).host) + '</div>')
   parts.push('    </div>')
   parts.push('  </div>')
   parts.push('</body>')
