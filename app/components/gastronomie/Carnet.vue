@@ -3,7 +3,7 @@ import type { Post } from '~~/shared/types/post'
 import type { splitRecipeArticle } from '~~/shared/recipe'
 import { coverRatios, parseCoverLayout, type CoverLayout } from '~~/shared/utils/cover-layout'
 import RecipeSheet from './RecipeSheet.vue'
-import { formatPortions } from '~~/shared/recipe'
+import { formatPortions, quantityLabel } from '~~/shared/recipe'
 import { recipeIndex } from '~~/shared/recipe-search'
 import useSiteSettings from '~/composables/useSiteSettings'
 import entries from './recipes.json'
@@ -46,9 +46,18 @@ const original = computed(
       : examples.find((item) => item.id === route.query.recette)),
 )
 const portions = ref(1)
+const portionDirection = ref(0)
+function changePortions(change: number) {
+  portionDirection.value = change
+  portions.value += change
+}
+const amounts = computed(() => original.value?.source.ingredients.map((item) =>
+  item.quantity == null ? '' : quantityLabel(item.quantity * portions.value / original.value!.source.servings),
+) ?? [])
 watch(
   original,
   (value) => {
+    portionDirection.value = 0
     portions.value = value?.source.servings ?? 1
   },
   { immediate: true },
@@ -63,6 +72,44 @@ const recipe = computed(
 const scalable = computed(() =>
   original.value?.source.ingredients.some((item) => item.quantity != null),
 )
+const articleHead = ref<HTMLElement>()
+const stickyBar = ref<HTMLElement>()
+const articleCover = ref<HTMLElement>()
+function goToCover() {
+  articleCover.value?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start',
+  })
+}
+const showSticky = ref(false)
+let lastScroll = 0
+let frame = 0
+function updateSticky() {
+  frame = 0
+  const y = Math.max(0, window.scrollY)
+  const delta = y - lastScroll
+  if (!articleHead.value || articleHead.value.getBoundingClientRect().bottom > 0) {
+    showSticky.value = false
+    lastScroll = y
+    return
+  }
+  if (Math.abs(delta) < 6) return
+  if (delta < 0) showSticky.value = true
+  else if (!stickyBar.value?.contains(document.activeElement)) showSticky.value = false
+  lastScroll = y
+}
+function onScroll() {
+  if (!frame) frame = requestAnimationFrame(updateSticky)
+}
+onMounted(() => {
+  lastScroll = window.scrollY
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  if (frame) cancelAnimationFrame(frame)
+})
+watch(() => recipe.value?.id, () => { showSticky.value = false })
 function imagePosition(layout: CoverLayout | null | undefined) {
   const valid = parseCoverLayout(layout)
   return valid ? { objectPosition: `${valid.x}% ${valid.y}%` } : undefined
@@ -238,10 +285,30 @@ useHead({
         <p v-if="!matches.length" role="status">Aucune recette trouvée.</p>
       </div>
     </dialog>
+    <Transition name="sticky-bar">
+      <nav v-if="recipe && showSticky" ref="stickyBar" class="recipe-sticky" aria-label="Recette en cours">
+        <div class="sticky-inner">
+          <button v-if="recipe.image" type="button" class="sticky-photo" aria-label="Voir la photo de couverture" title="Voir la photo" @click="goToCover">
+            <PostImage v-if="entry && recipe.image.startsWith('/posts/')" :src="recipe.image" :alt="''" :style="imagePosition(entry.cover?.layout)" />
+            <img v-else :src="recipe.image" alt="" />
+          </button>
+          <div class="sticky-info">
+            <span class="sticky-title">{{ recipe.title }}</span>
+            <span v-if="recipe.time" class="sticky-time">{{ recipe.time }}</span>
+          </div>
+          <div v-if="scalable" class="portions sticky-portions" role="group" aria-label="Nombre de personnes, barre de recette">
+            <button type="button" aria-label="Retirer une personne" :disabled="portions <= 1" @click="changePortions(-1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg></button>
+            <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ portions === 1 ? 'personne' : 'personnes' }}</output>
+            <button type="button" aria-label="Ajouter une personne" :disabled="portions >= 10000" @click="changePortions(1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg></button>
+          </div>
+          <span v-else class="sticky-serving">{{ recipe.servings }}</span>
+        </div>
+      </nav>
+    </Transition>
     <main id="main">
       <p v-if="demo" class="demo-notice" role="note">Recettes et photographies de démonstration</p>
       <article v-if="recipe" :key="recipe.id" class="article">
-        <header class="article-head">
+        <header ref="articleHead" class="article-head">
           <div class="meta serving-line">
             <span>{{
               [recipe.kind, recipe.time].filter(Boolean).join(' · ')
@@ -257,16 +324,16 @@ useHead({
                 type="button"
                 aria-label="Retirer une personne"
                 :disabled="portions <= 1"
-                @click="portions--"
+                @click="changePortions(-1)"
               >
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg>
               </button>
-              <output aria-live="polite">{{ recipe.servings }}</output>
+              <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ portions === 1 ? 'personne' : 'personnes' }}</output>
               <button
                 type="button"
                 aria-label="Ajouter une personne"
                 :disabled="portions >= 10000"
-                @click="portions++"
+                @click="changePortions(1)"
               >
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg>
               </button>
@@ -279,7 +346,7 @@ useHead({
             >Aller à la recette ↓</a
           >
         </header>
-        <figure v-if="recipe.image" class="article-cover">
+        <figure v-if="recipe.image" ref="articleCover" class="article-cover">
           <PostImage
             v-if="entry"
             provider="hubblob"
@@ -298,7 +365,7 @@ useHead({
           class="prose-section"
           :content="entry.before"
         />
-        <RecipeSheet id="recette" :recipe="recipe" />
+        <RecipeSheet id="recette" :recipe="recipe" :amounts="amounts" :portion-direction="portionDirection" />
         <PostContent
           v-if="entry?.after"
           class="prose-section"
@@ -623,6 +690,46 @@ h3 {
   max-width: 48ch;
   margin: 20px auto;
 }
+.recipe-sticky {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  color: #191a1c;
+  background: #faf8ee;
+  border-bottom: 1px solid var(--ligne);
+  box-shadow: 0 4px 20px rgb(25 26 28 / 5%);
+}
+.sticky-inner {
+  width: min(1120px, 92%);
+  min-height: 64px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sticky-photo { width: 44px; height: 44px; flex: none; overflow: hidden; border-radius: 7px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.sticky-photo:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; }
+.sticky-photo img { width: 100%; height: 100%; object-fit: cover; }
+.sticky-info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px; }
+.sticky-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; font-weight: 700; }
+.sticky-time, .sticky-serving { color: var(--olive); white-space: nowrap; font-size: 15px; }
+.sticky-portions { color: var(--olive); flex: none; font-size: 15px; }
+.sticky-bar-enter-active, .sticky-bar-leave-active { transition: transform 180ms ease, opacity 180ms ease; }
+.sticky-bar-enter-from, .sticky-bar-leave-to { transform: translateY(-100%); opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .sticky-bar-enter-active, .sticky-bar-leave-active { transition: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .number-animated { animation: number-arrive 200ms ease-out; }
+  @keyframes number-arrive { from { opacity: 0; transform: translateY(calc(var(--direction) * 55%)); } }
+}
+.portion-number { display: inline-block; }
+@media (max-width: 600px) {
+  .sticky-inner { width: 94%; gap: 8px; min-height: 60px; }
+  .sticky-photo { width: 36px; height: 36px; }
+  .sticky-info { display: block; }
+  .sticky-title { display: block; font-size: 15px; line-height: 1.15; }
+  .sticky-time { display: block; font-size: 12px; line-height: 1.2; }
+  .sticky-portions { gap: 0; font-size: 13px; }
+}
 .serving-line,
 .portions {
   display: flex;
@@ -694,6 +801,7 @@ h3 {
   text-underline-offset: 4px;
 }
 .article-cover {
+  scroll-margin-top: 80px;
   margin: 0 auto 48px;
 }
 .article-cover .art {

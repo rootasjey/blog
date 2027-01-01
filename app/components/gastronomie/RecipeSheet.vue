@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { formatRecipe } from "~~/shared/recipe";
-defineProps<{ recipe: ReturnType<typeof formatRecipe> }>();
+defineProps<{ recipe: ReturnType<typeof formatRecipe>; amounts?: string[]; portionDirection?: number }>();
 const strokes = [
   "M2 14 Q9 5 14 4 L5 17 Q14 11 22 3 L13 16 L34 3 L24 15 L46 2.8 L36 14 L58 3 L49 13 L70 2.5 L60 13 L82 3 L73 14 L95 4 L86 13 L105 5 Q94 18 105 13 T118 10",
   "M2 12 L13 4 L5 15 L24 3 L15 16 L35 4 L24 15 L46 4 L36 16 L58 3 L50 14 L69 4 L61 15 L83 4 L73 13 L94 3 L85 13 L106 4 Q93 17 106 11 T118 8",
@@ -43,7 +43,7 @@ const vMeasureInk = {
           <label>
             <input type="checkbox" />
             <span class="ink" v-measure-ink="index">
-              <span>{{ ingredient }}</span>
+              <span><span v-if="amounts?.[index]" :key="amounts[index]" class="ingredient-amount" :class="{ 'amount-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ amounts[index] }}</span>{{ amounts?.[index] ? ingredient.slice(amounts[index]!.length) : ingredient }}</span>
               <svg
                 v-for="(line, i) in lines[index]"
                 :key="i"
@@ -224,6 +224,8 @@ input:checked + .ink path {
   stroke-dashoffset: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .amount-animated { animation: amount-arrive 220ms ease-out; }
+  @keyframes amount-arrive { from { opacity: 0; transform: translateY(calc(var(--direction) * 55%)); } }
   .ink path {
     transition: stroke-dashoffset 300ms ease-in-out calc(var(--reverse) * 260ms);
   }
@@ -232,6 +234,7 @@ input:checked + .ink path {
     transition-delay: calc(var(--order) * 390ms);
   }
 }
+.ingredient-amount { display: inline-block; }
 @media (max-width: 760px) {
   .recipe {
     grid-template-columns: 1fr;
