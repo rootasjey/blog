@@ -1,7 +1,8 @@
 <template>
-  <main class="site-page site-about" :data-public-page-edit-target="isContentEditMode ? 'about' : undefined">
+  <article class="site-page site-about" :class="{ 'gastronomie-about': isGastronomie }" :data-public-page-edit-target="isContentEditMode ? 'about' : undefined">
     <header class="site-about-header">
-      <AboutPageEditor :content="aboutPageContent" :is-admin="isAdmin" :is-edit-mode="isContentEditMode" @saved="saveAboutPageContent" />
+      <AboutPageEditor ref="editor" :content="aboutPageContent" :is-admin="isAdmin" :is-edit-mode="isContentEditMode || isGastronomie" @saved="saveAboutPageContent" />
+      <button v-if="isGastronomie && isAdmin" class="gastronomie-edit" type="button" @click="editor?.openEditor()">Modifier la page</button>
       <h1>{{ displayedContent.heading }}</h1>
       <p>{{ displayedContent.mainTitle }}</p>
     </header>
@@ -18,8 +19,8 @@
         <StaticRichText :content="displayedContent.intro" />
         <StaticRichText :content="displayedContent.description" />
         <p class="site-about-links">
-          <NuxtLink class="site-editorial-link" :to="localizedPath('/posts', $getLocale())">
-            {{ $ts('pages.about.browsePosts') }}
+          <NuxtLink class="site-editorial-link" :to="isGastronomie ? '/fr#recettes' : localizedPath('/posts', $getLocale())">
+            {{ isGastronomie ? 'Découvrir les recettes' : $ts('pages.about.browsePosts') }}
           </NuxtLink>
           <span v-if="profile.footer.repository" aria-hidden="true">·</span>
           <a
@@ -60,14 +61,14 @@
         </NAccordion>
       </section>
 
-      <section v-if="displayedContent.contactText" class="site-about-section site-about-contact">
+      <section v-if="displayedContent.contactText && !isGastronomie" class="site-about-section site-about-contact">
         <h2>{{ displayedContent.contactHeading }}</h2>
         <StaticRichText :content="displayedContent.contactText" />
       </section>
     </div>
 
     <NewsletterSubscription />
-  </main>
+  </article>
 </template>
 
 <script setup lang="ts">
@@ -82,6 +83,8 @@ const { settings: settingsData, updateSettings } = await useSiteSettings()
 const locale = computed(() => $getLocale())
 const activeContentLocale = computed<SupportedContentLocale>(() => locale.value === 'fr' ? 'fr' : 'en')
 const aboutPageContent = computed(() => settingsData.value?.aboutPageContent || profile.about)
+const isGastronomie = computed(() => !!profile.features.recipes && settingsData.value?.blogTheme === 'gastronomie')
+const editor = ref<{ openEditor: () => void }>()
 const { user, loggedIn } = useUserSession()
 const isAdmin = computed(() => !!(loggedIn.value && user.value?.role === 'admin'))
 const siteEditMode = usePublicPageEditMode()
@@ -158,6 +161,14 @@ useHead({
 </script>
 
 <style scoped>
+.gastronomie-about { --site-color-heading: #191a1c; --site-color-text: #191a1c; --site-color-muted: #625f59; --site-color-border: #deddd6; --site-color-accent: #596b42; }
+.gastronomie-about .site-about-header h1 { font: bold clamp(42px, 6vw, 72px)/1.1 Georgia, serif; letter-spacing: -.04em; }
+.gastronomie-about .site-about-header p { font: 20px/1.5 Georgia, serif; }
+.gastronomie-about .site-about-content { font: 18px/1.7 Georgia, serif; }
+.gastronomie-about .site-about-content :deep(.static-rich-text p) { margin: 0 0 1em; }
+.gastronomie-about .site-about-content :deep(a) { color: #596b42; text-decoration: underline; text-underline-offset: 3px; }
+.gastronomie-about .site-about-section h2 { font: bold 28px/1.2 Georgia, serif; }
+.gastronomie-edit { margin-bottom: 24px; padding: 8px 14px; border: 1px solid #aeb9a0; border-radius: 999px; color: #596b42; font: 14px/1.4 system-ui; cursor: pointer; }
 @layer components {
   .site-about {
     padding-block: 60px 80px;
