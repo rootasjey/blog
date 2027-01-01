@@ -31,11 +31,13 @@
       </NuxtLink>
     </nav>
 
+    <AdminBlogTheme v-if="profile.features.recipes" />
     <AdminDomainSetup />
   </section>
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { localizedPath } from '~/utils/presentationPosts'
 
 definePageMeta({ middleware: 'admin-access' })
@@ -48,5 +50,5 @@ const postsDescription = computed(() => $ts('pages.admin.postsDescription'))
 const tagsLabel = computed(() => $ts('pages.admin.tags'))
 const tagsDescription = computed(() => $ts('pages.admin.tagsDescription'))
 
-useSeoMeta({ title: computed(() => `${adminLabel.value} — Corpinot`) })
+useSeoMeta({ title: computed(() => `${adminLabel.value} — ${profile.siteName}`) })
 </script>

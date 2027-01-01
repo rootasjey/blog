@@ -11,6 +11,7 @@
     "directory": "./.output/public",
     "binding": "ASSETS"
   },
+  "browser": { "binding": "BROWSER" },
   "ai": {
     "binding": "AI"
   },
@@ -93,6 +94,7 @@
         "id": "2458c549e4e442479ac0cb8adee04094"
       }
     ],
+    "browser": { "binding": "BROWSER" },
     "ai": {
       "binding": "AI"
     },
@@ -118,6 +120,7 @@
       "triggers": {
         "crons": ["0 * * * *"]
       },
+      "browser": { "binding": "BROWSER" },
       "ai": {
         "binding": "AI"
       },

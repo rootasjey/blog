@@ -25,6 +25,8 @@ import { CustomImage } from './CustomImage'
 import ImageGallery from './ImageGallery'
 import { Video } from './Video'
 import { Audio } from './Audio'
+import profile from '#site-profile'
+import { RecipeBlock } from './Recipe'
 import { Conway } from './Conway'
 import { HorizontalCard } from './HorizontalCard'
 import { AutoLinkPreview } from './AutoLinkPreview'
@@ -59,6 +61,7 @@ const editor = useEditor({
     Video,
     Audio,
     Conway,
+    ...(profile.features.recipes ? [RecipeBlock] : []),
     HorizontalCard,
     AutoLinkPreview,
     TextStyle,

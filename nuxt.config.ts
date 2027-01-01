@@ -8,6 +8,7 @@ import { resolveSiteProfile } from './shared/site-profiles'
 
 // This profile is selected per build. The existing blog stays the default.
 const siteProfile = resolveSiteProfile(process.env.ENEID_SITE_PROFILE)
+const siteProfilePath = fileURLToPath(new URL(`./sites/${siteProfile.id}.ts`, import.meta.url))
 const siteIcons = siteProfile.icon
   ? [{ rel: 'icon', type: 'image/svg+xml', href: siteProfile.icon }] as const
   : [
@@ -44,8 +45,22 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-12-31',
   // Cloudflare's browser condition selects Jimp's empty stub; use its ESM implementation.
   alias: {
-    '#site-profile': fileURLToPath(new URL(`./sites/${siteProfile.id}.ts`, import.meta.url)),
+    '#site-profile': siteProfilePath,
     jimp: fileURLToPath(new URL('./node_modules/jimp/dist/esm/index.js', import.meta.url)),
+  },
+  // Inline the selected data in production so SSR does not emit relative
+  // imports from the generated server bundle to shared TypeScript files.
+  vite: {
+    plugins: [{
+      name: 'eneid-site-profile',
+      apply: 'build',
+      enforce: 'pre',
+      load(id) {
+        if (id === siteProfilePath) {
+          return 'export default ' + JSON.stringify(siteProfile)
+        }
+      },
+    }],
   },
   devtools: { enabled: true },
   css: ['@/styles/main.css', 'uno.css'],

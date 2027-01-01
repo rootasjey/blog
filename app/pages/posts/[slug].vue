@@ -1,4 +1,6 @@
 <template>
+  <LazyGastronomieCarnet v-if="entry" :entry="entry" />
+  <NuxtLayout v-else name="default">
   <main v-if="post" class="min-h-screen site-post site-dynamic-post">
     <header class="site-post-header">
       <div class="container">
@@ -195,9 +197,15 @@
       </div>
     </transition>
   </main>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
+import { resolveBlogTheme } from '~~/shared/blog-theme'
+import { postImagePath } from '~~/shared/post-image-path'
+import { recipeJsonLd, serializeJsonLd } from '~~/shared/recipe-jsonld'
+import { splitRecipeArticle } from '~~/shared/recipe'
 import type { Post, PostAuthor } from '~~/shared/types/post'
 import PostAuthorAvatarStack from '~/components/PostAuthorAvatarStack.vue'
 import { localizedPath } from '~/utils/presentationPosts'
@@ -205,6 +213,8 @@ import { coverStyles } from '~/utils/coverLayout'
 import { postTagColor } from '~/utils/postTagColor'
 import { localizedTagTitle } from '~~/shared/utils/tag-localization'
 
+definePageMeta({ layout: false })
+const { settings } = await useSiteSettings()
 const { $ts, $getLocale } = useI18n()
 const route = useRoute()
 const slug = route.params.slug as string
@@ -255,6 +265,23 @@ const { data: publishedPosts } = await useFetch<Post[]>('/api/posts', {
 const editPostUrl = computed(() => localizedPath(`/posts/edit/${post.value?.slug || post.value?.id}`, $getLocale()))
 const locale = computed(() => $getLocale())
 const primaryTag = computed(() => post.value?.tags?.[0])
+const entry = computed(() => {
+  const item = post.value
+  if (!profile.features.recipes ||
+      resolveBlogTheme(profile.id, settings.value?.blogTheme) !== 'gastronomie' ||
+      locale.value !== 'fr' || item?.language !== 'fr') return
+  const recipe = splitRecipeArticle(item.article)
+  if (!recipe) return
+  return {
+    ...recipe,
+    id: String(item.id),
+    title: item.name,
+    intro: item.description || '',
+    kind: primaryTag.value ? tagTitle(primaryTag.value) : 'Recettes',
+    image: item.image?.src || '',
+    cover: item.image,
+  }
+})
 const extraTags = computed(() => post.value?.tags?.slice(1) ?? [])
 const tagTitle = (tag: NonNullable<Post['tags']>[number]) => localizedTagTitle(tag, locale.value)
 const extraTagsLabel = computed(() => locale.value === 'fr' ? `Afficher ${extraTags.value.length} autres tags` : `Show ${extraTags.value.length} more tags`)
@@ -583,6 +610,18 @@ const ogImageUrl = computed(() => {
 })
 
 const { article, breadcrumbList } = useJsonld()
+const recipePath = computed(() => entry.value && post.value?.status === 'published'
+  ? '/fr/posts/' + encodeURIComponent(post.value.slug)
+  : undefined)
+const canonical = computed(() => new URL(recipePath.value || `/posts/${route.params.slug}`, config.public.siteUrl).href)
+const structuredData = computed(() => {
+  const item = post.value!
+  if (!entry.value || !recipePath.value) return article(item)
+  const cover = entry.value.image && !isVideoCover.value
+    ? new URL(postImagePath(entry.value.image), canonical.value).href
+    : undefined
+  return recipeJsonLd(item, entry.value.source, canonical.value, cover, primaryTag.value ? entry.value.kind : undefined) ?? article(item)
+})
 
 useSeoMeta({
   title: post.value.name,
@@ -590,27 +629,29 @@ useSeoMeta({
   ogTitle: post.value.name,
   ogDescription: post.value.description || '',
   ogImage: ogImageUrl.value,
-  ogUrl: `${config.public.siteUrl}/posts/${route.params.slug}`,
+  ogUrl: () => canonical.value,
   twitterCard: 'summary_large_image',
   twitterImage: ogImageUrl.value,
 })
 
-useHead({
-  link: [{ rel: 'canonical', href: `${config.public.siteUrl}/posts/${route.params.slug}` }],
+useHead(() => ({
+  link: [{ rel: 'canonical', href: canonical.value }],
   script: [
     {
+      key: 'post-jsonld',
       type: 'application/ld+json',
-      innerHTML: JSON.stringify(article(post.value!)),
+      innerHTML: serializeJsonLd(structuredData.value),
     },
     {
+      key: 'post-breadcrumbs',
       type: 'application/ld+json',
-      innerHTML: JSON.stringify(breadcrumbList([
-        { name: 'Posts', url: '/posts' },
-        { name: post.value!.name, url: `/posts/${route.params.slug}` },
+      innerHTML: serializeJsonLd(breadcrumbList([
+        recipePath.value ? { name: 'Recettes', url: '/fr' } : { name: 'Posts', url: '/posts' },
+        { name: post.value!.name, url: recipePath.value || `/posts/${route.params.slug}` },
       ])),
     },
   ],
-})
+}))
 </script>
 
 <style scoped>

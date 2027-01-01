@@ -1,11 +1,6 @@
 import { createError } from 'h3'
 import type { H3Event } from 'h3'
-import { useNitroApp, useEvent } from 'nitropack/runtime'
-
-function getBrowserBinding(name: string = 'BROWSER') {
-  // @ts-expect-error globalThis.__env__ is not typed
-  return process.env[name] || globalThis.__env__?.[name] || globalThis[name]
-}
+import { useNitroApp } from 'nitropack/runtime'
 
 interface HubBrowserOptions {
   keepAlive?: number
@@ -22,7 +17,7 @@ let _browser: any = null
  * Get a browser instance (puppeteer)
  *
  * @example ```ts
- * const { page } = await hubBrowser()
+ * const { page } = await hubBrowser(event)
  * await page.goto('https://hub.nuxt.com')
  * const img = await page.screenshot()
  * ```
@@ -38,13 +33,13 @@ async function getCFPuppeteer() {
   return _cfModule.default
 }
 
-export async function hubBrowser(options: HubBrowserOptions = {}): Promise<HubBrowser> {
+export async function hubBrowser(event: H3Event, options: HubBrowserOptions = {}): Promise<HubBrowser> {
   const nitroApp = useNitroApp()
-  const event = useEvent()
+
 
   if (!import.meta.dev) {
     const puppeteer = await getCFPuppeteer()
-    const binding = getBrowserBinding()
+    const binding = event.context.cloudflare?.env?.BROWSER
     if (!binding) {
       throw createError('Missing Cloudflare Browser binding (BROWSER)')
     }

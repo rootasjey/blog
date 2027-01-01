@@ -1,3 +1,4 @@
+import { resolveBlogTheme, type BlogTheme } from '~~/shared/blog-theme'
 import { computed, ref } from 'vue'
 import type { HomeIdentity } from '~~/shared/types/home-identity'
 import type { HomePostSectionsContent } from '~~/shared/types/home-post-sections'
@@ -13,6 +14,8 @@ export type SocialLink = {
 }
 
 export type PublicSiteSettings = {
+  showRecipeExamples?: boolean
+  blogTheme?: BlogTheme
   socials: SocialLink[]
   siteBrandName: string
   homeIdentity?: HomeIdentity
@@ -23,6 +26,8 @@ export type PublicSiteSettings = {
 
 export default async function useSiteSettings() {
   const defaultSiteSettings = (): PublicSiteSettings => ({
+    blogTheme: resolveBlogTheme(profile.id),
+    showRecipeExamples: false,
     socials: [],
     siteBrandName: profile.brandName,
     homeIdentity: profile.homeIdentity,
