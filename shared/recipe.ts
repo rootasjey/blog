@@ -27,7 +27,7 @@ type PortionSource = {
   ingredients: (Recipe['ingredients'][number] & { plural?: string })[]
 }
 
-function quantityLabel(value: number) {
+export function quantityLabel(value: number) {
   const whole = Math.floor(value)
   const fraction = new Map([
     [0.25, '¼'],
