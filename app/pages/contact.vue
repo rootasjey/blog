@@ -38,9 +38,9 @@ header { text-align: center; }
 h1 { margin: 0; font: 550 20px/1.4 system-ui; }
 .contact-content { margin: 48px auto 0; max-width: 60ch; font: 16px/1.6 system-ui; overflow-wrap: anywhere; }
 .contact-content :deep(a) { color: var(--site-color-accent, #596b42); text-decoration: underline; text-underline-offset: 3px; }
-.gastronomie-contact { color: #191a1c; }
+.gastronomie-contact { color: #191a1c; min-height: 40vh; }
 .gastronomie-contact h1 { font: bold clamp(42px, 6vw, 72px)/1.1 Georgia, serif; letter-spacing: -.04em; }
-.gastronomie-contact .contact-content { font: 18px/1.7 Georgia, serif; }
+.gastronomie-contact .contact-content { max-width: 38ch; text-align: center; font: 18px/1.7 Georgia, serif; }
 .gastronomie-contact .contact-content :deep(a) { color: #596b42; }
 .contact-edit { margin-bottom: 24px; padding: 8px 14px; border: 1px solid #aeb9a0; border-radius: 999px; color: #596b42; font: 14px/1.4 system-ui; cursor: pointer; }
 @media (max-width: 600px) { .contact-page { padding: 50px 0 70px; } .contact-content { margin-top: 32px; } }
