@@ -186,6 +186,12 @@ body {
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M0 10H18M11 3L18 10L11 17' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 
+  /* Inline text links have a shorter background box than the block links on About. */
+  .site-shell .site-intro .site-intro-copy .site-editorial-link:not(.auto-link-preview__link)::after,
+  .site-shell .site-post-content .post-content a:not(.auto-link-preview__link):not(.home-trending-tags-heading):not(:has(img, picture, video, audio, iframe, canvas, object, embed))::after {
+    transform: translateY(0.45em);
+  }
+
   .site-shell .site-editorial-link:not(:has(img, picture, video, audio, iframe, canvas, object, embed))[href^="http" i],
   .site-shell .post-content a[href^="http" i]:not(.auto-link-preview__link):not(:has(img, picture, video, audio, iframe, canvas, object, embed)),
   .site-shell :is(p, blockquote, figcaption, h1, h2, h3, h4, h5, h6, .site-credits-list) a[href^="http" i]:not(.auto-link-preview__link):not(.home-trending-tags-heading):not(:has(img, picture, video, audio, iframe, canvas, object, embed)) {
