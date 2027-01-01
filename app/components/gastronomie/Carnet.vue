@@ -20,7 +20,7 @@ type Entry = NonNullable<ReturnType<typeof splitRecipeArticle>> & {
   image: string
   cover: Post['image']
 }
-const props = defineProps<{ entry?: Entry }>()
+const props = defineProps<{ entry?: Entry; staticPage?: boolean }>()
 
 const photos: Record<string, string> = { salade, tartines, mangue, spaghetti }
 const examples = entries.map((entry) => ({
@@ -41,9 +41,9 @@ const route = useRoute()
 const original = computed(
   () =>
     props.entry ??
-    (!demo
-      ? undefined
-      : examples.find((item) => item.id === route.query.recette)),
+    (!props.staticPage && demo
+      ? examples.find((item) => item.id === route.query.recette)
+      : undefined),
 )
 const portions = ref(1)
 const portionDirection = ref(0)
@@ -200,16 +200,18 @@ function choose() {
   const item = matches.value[selected.value]
   if (item) window.location.assign(recipeLink(item.href))
 }
-useHead({
-  title: () => recipe.value?.title ?? 'Meriwellness · Le carnet de cuisine',
-  meta: demo ? [{ name: 'robots', content: 'noindex, nofollow' }] : [],
-})
+if (!props.staticPage) {
+  useHead({
+    title: () => recipe.value?.title ?? 'Meriwellness · Le carnet de cuisine',
+    meta: demo ? [{ name: 'robots', content: 'noindex, nofollow' }] : [],
+  })
+}
 </script>
 <template>
   <div class="carnet">
     <a class="skip" href="#main">Aller au contenu</a>
     <header class="top wrap">
-      <nav v-if="recipe" class="return">
+      <nav v-if="recipe || staticPage" class="return">
         <a :href="recipeLink('/fr')" aria-label="Retour à l’accueil"
           >← Accueil</a
         >
@@ -337,6 +339,8 @@ useHead({
       </nav>
     </Transition>
     <main id="main">
+      <slot v-if="staticPage" />
+      <template v-else>
       <p v-if="demo" class="demo-notice" role="note">Recettes et photographies de démonstration</p>
       <article v-if="recipe" :key="recipe.id" class="article">
         <header ref="articleHead" class="article-head">
@@ -488,10 +492,13 @@ useHead({
           </p>
         </section>
       </div>
+      </template>
     </main>
     <footer class="wrap foot">
       <span>Meriwellness</span>
-      <span v-if="demo">Photographies de démonstration — Pexels</span>
+      <a href="/fr/about">À propos</a>
+      <a href="/fr/contact">Contact</a>
+      <span v-if="demo && !staticPage">Photographies de démonstration — Pexels</span>
       <a v-if="!loggedIn" href="/fr/signin">Connexion</a>
     </footer>
   </div>

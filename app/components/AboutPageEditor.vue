@@ -2,7 +2,7 @@
   <Teleport to="body">
     <section ref="panel" v-if="open" class="about-page-editor" :class="panelClasses" role="dialog" aria-modal="false" aria-labelledby="about-page-editor-title" :style="positionStyle">
       <header class="about-page-editor__header" @pointerdown="startDrag">
-        <h2 id="about-page-editor-title">{{ labels.title }}</h2>
+        <h2 id="about-page-editor-title">{{ contactOnly ? (locale === 'fr' ? 'Modifier le contact' : 'Edit contact') : labels.title }}</h2>
         <div class="about-page-editor__header-actions">
           <NButton btn="ghost-gray" size="xs" icon :label="isMaximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'" :aria-label="isMaximized ? labels.restore : labels.maximize" :title="isMaximized ? labels.restore : labels.maximize" @click="toggleMaximize" />
           <NButton btn="ghost-gray" size="xs" icon label="i-lucide-x" :aria-label="labels.close" @click="close" />
@@ -14,6 +14,7 @@
           <button v-for="language in languages" :key="language.code" type="button" :aria-pressed="activeLanguage === language.code" @click="activeLanguage = language.code">{{ language.label }}</button>
         </div>
 
+        <template v-if="!contactOnly">
         <label><span>{{ labels.heading }}</span><input ref="headingInput" v-model="draft[activeLanguage].heading" maxlength="120"></label>
         <label><span>{{ labels.mainTitle }}</span><textarea v-model="draft[activeLanguage].mainTitle" rows="2" maxlength="500" /></label>
         <label><span>{{ labels.intro }}</span><StaticRichTextEditor v-model="draft[activeLanguage].intro" :label="labels.intro" :max-length="4000" /></label>
@@ -38,7 +39,8 @@
           <label><span>{{ labels.answer }}</span><StaticRichTextEditor v-model="item.answer[activeLanguage]" :label="labels.answer" :max-length="1000" /></label>
         </fieldset>
 
-        <label><span>{{ labels.contactHeading }}</span><input v-model="draft[activeLanguage].contactHeading" maxlength="200"></label>
+        </template>
+        <label><span>{{ labels.contactHeading }}</span><input :ref="contactOnly ? 'headingInput' : undefined" v-model="draft[activeLanguage].contactHeading" maxlength="200"></label>
         <label><span>{{ labels.contactText }}</span><StaticRichTextEditor v-model="draft[activeLanguage].contactText" :label="labels.contactText" :max-length="2000" /></label>
       </div>
 
@@ -68,7 +70,7 @@ import type { AboutPageContent, SupportedContentLocale } from '~~/shared/types/p
 import { PUBLIC_PAGE_EDIT_REQUEST_EVENT } from '~/utils/publicPageEditRequests'
 import { useEditorPanelMaximize } from '~/composables/useEditorPanelMaximize'
 
-const props = defineProps<{ content: AboutPageContent; isAdmin: boolean; isEditMode: boolean }>()
+const props = defineProps<{ content: AboutPageContent; isAdmin: boolean; isEditMode: boolean; contactOnly?: boolean }>()
 const emit = defineEmits<{ saved: [content: AboutPageContent] }>()
 const { $getLocale } = useI18n()
 const locale = computed(() => $getLocale())
@@ -108,6 +110,7 @@ let dragOffsetY = 0
 const { isMaximized, panelStyle: positionStyle, panelClasses, prepareForOpen, captureNormalHeight, toggleMaximize, startResize, resizeWithKeyboard } = useEditorPanelMaximize(panel, x, y, open)
 
 function openEditor() {
+  if (!props.isAdmin) return
   prepareForOpen()
   draft.value = structuredClone(props.content)
   savedDraft.value = structuredClone(props.content)
@@ -116,6 +119,7 @@ function openEditor() {
   error.value = ''
   open.value = true
 }
+defineExpose({ openEditor })
 
 function close() {
   stopDrag()

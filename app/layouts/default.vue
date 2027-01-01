@@ -1,5 +1,6 @@
 <template>
   <slot v-if="showCarnet" />
+  <LazyGastronomieCarnet v-else-if="showStaticCarnet" static-page><slot /></LazyGastronomieCarnet>
   <div v-else :data-blog-theme="blogTheme" class="min-h-screen flex flex-col font-text site-shell" :data-site-profile="profile.id" :class="{ 'site-edit-mode-active': isContentEditMode }">
     <EmailVerificationBanner />
     <header
@@ -32,6 +33,7 @@ const { settings } = await useSiteSettings()
 const blogTheme = computed(() => resolveBlogTheme(profile.id, settings.value?.blogTheme))
 const route = useRoute()
 const showCarnet = computed(() => profile.features.recipes && blogTheme.value === 'gastronomie' && /^\/(fr\/?)?$/.test(route.path))
+const showStaticCarnet = computed(() => profile.features.recipes && blogTheme.value === 'gastronomie' && /^\/(fr\/)?(about|contact)\/?$/.test(route.path))
 provide('showCarnet', showCarnet)
 
 const { user, loggedIn } = useUserSession()
