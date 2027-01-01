@@ -117,7 +117,16 @@ async function checkEditor(page, viewport) {
     return { skipped: true, reason: 'Set VISUAL_COOKIE_HEADER to check authenticated editor routes.' }
   }
 
-  await page.setExtraHTTPHeaders({ Cookie: cookieHeader })
+  const cookies = cookieHeader.split(';').map((entry) => {
+    const separator = entry.indexOf('=')
+    assert.ok(separator > 0, 'VISUAL_COOKIE_HEADER must contain name=value pairs')
+    return {
+      name: entry.slice(0, separator).trim(),
+      value: entry.slice(separator + 1).trim(),
+      url: origin,
+    }
+  })
+  await page.setCookie(...cookies)
   const route = { name: 'editor', path: '/fr/posts/edit/into-the-darkness' }
   await page.setViewport({ width: viewport.width, height: viewport.height, deviceScaleFactor: 1 })
   const response = await page.goto(new URL(route.path, baseUrl), {
@@ -130,6 +139,12 @@ async function checkEditor(page, viewport) {
 
   const editor = await page.waitForSelector('.site-editor-canvas .ProseMirror', { timeout: 15_000 })
   assert.ok(editor, 'editor: authenticated editor is not available')
+
+  await page.evaluate((theme) => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    document.documentElement.classList.toggle('light', theme === 'light')
+  }, viewport.theme)
+  await new Promise(resolve => setTimeout(resolve, 700))
 
   const border = await page.$eval('.site-editor-canvas .ProseMirror', (element) => getComputedStyle(element).borderWidth)
   assert.equal(border, '0px', 'editor: text canvas border is visible')
