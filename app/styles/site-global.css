@@ -187,8 +187,8 @@ body {
   }
 
   /* Inline text links have a shorter background box than the block links on About. */
-  .site-shell .site-intro .site-editorial-link::after,
-  .site-shell .post-content a:not(.auto-link-preview__link):not(:has(img, picture, video, audio, iframe, canvas, object, embed))::after {
+  .site-shell .site-intro .site-intro-copy .site-editorial-link:not(.auto-link-preview__link)::after,
+  .site-shell .site-post-content .post-content a:not(.auto-link-preview__link):not(.home-trending-tags-heading):not(:has(img, picture, video, audio, iframe, canvas, object, embed))::after {
     transform: translateY(0.45em);
   }
 
