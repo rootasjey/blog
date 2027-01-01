@@ -1,10 +1,10 @@
 {
   "pages": {
     "home": {
-      "title": "Corpinot - Reflexions personnelles, partag\u00e9es ouvertement",
-      "description": "Reflexions personnelles partag\u00e9es ouvertement sur Corpinot",
-      "ogTitle": "Corpinot",
-      "ogDescription": "Reflexions personnelles partag\u00e9es ouvertement",
+      "title": "Corpinot | Le blog de Jérémie Corpinot",
+      "description": "Je raconte comment je développe mes applications, de mes premiers essais sur Windows Phone à la création de ce blog.",
+      "ogTitle": "Corpinot | Le blog de Jérémie Corpinot",
+      "ogDescription": "Je raconte comment je développe mes applications, de mes premiers essais sur Windows Phone à la création de ce blog.",
       "intro": "Je suis un d\u00e9veloppeur fran\u00e7ais f\u00e9ru de connaissances, et explorant des sentiers peu trac\u00e9s. J'ai pass\u00e9 beaucoup de temps \u00e0 bosser sur verbatims et zimablue. Et j'ai 4 autres projets dans la pipeline.\n\nJ'ai travaill\u00e9 chez Dassault Syst\u00e8mes, Servier, Fabernovel ; aujourd'hui j'explore ma propre voix.\n\nTomb\u00e9 dans le code depuis petit, je parle ici de mes exp\u00e9rimentations, \u00e9checs, les le\u00e7ons apprises ; mais aussi les \u0153uvres artistiques qui m'ont marqu\u00e9.\n\nBonne visite, et merci de me lire."
     }
   }
