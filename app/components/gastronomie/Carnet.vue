@@ -211,7 +211,7 @@ function choose() {
 }
 if (!props.staticPage) {
   useHead({
-    title: () => recipe.value?.title ?? 'Meriwellness · Le carnet de cuisine',
+    title: () => recipe.value?.title ?? $ts('carnet.pageTitle'),
     meta: demo ? [{ name: 'robots', content: 'noindex, nofollow' }] : [],
   })
 }
@@ -324,9 +324,9 @@ if (!props.staticPage) {
       </div>
     </dialog>
     <Transition name="sticky-bar">
-      <nav v-if="recipe && showSticky" ref="stickyBar" class="recipe-sticky" aria-label="Recette en cours">
+      <nav v-if="recipe && showSticky" ref="stickyBar" class="recipe-sticky" :aria-label="$ts('carnet.currentRecipe')">
         <div class="sticky-inner">
-          <button v-if="recipe.image" type="button" class="sticky-photo" aria-label="Voir la photo de couverture" title="Voir la photo" @click="goToCover">
+          <button v-if="recipe.image" type="button" class="sticky-photo" :aria-label="$ts('carnet.viewCover')" :title="$ts('carnet.viewPhoto')" @click="goToCover">
             <PostImage v-if="entry && recipe.image.startsWith('/posts/')" :src="recipe.image" :alt="''" :style="imagePosition(entry.cover?.layout)" />
             <img v-else :src="recipe.image" alt="" />
           </button>
@@ -334,10 +334,10 @@ if (!props.staticPage) {
             <span class="sticky-title">{{ recipe.title }}</span>
             <span v-if="recipe.time" class="sticky-time">{{ recipe.time }}</span>
           </div>
-          <div v-if="scalable" class="portions sticky-portions" role="group" aria-label="Nombre de personnes, barre de recette">
-            <button type="button" aria-label="Retirer une personne" :disabled="portions <= 1" @click="changePortions(-1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg></button>
-            <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ portions === 1 ? 'personne' : 'personnes' }}</output>
-            <button type="button" aria-label="Ajouter une personne" :disabled="portions >= 10000" @click="changePortions(1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg></button>
+          <div v-if="scalable" class="portions sticky-portions" role="group" :aria-label="$ts('carnet.stickyServings')">
+            <button type="button" :aria-label="$ts('carnet.removePerson')" :disabled="portions <= 1" @click="changePortions(-1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg></button>
+            <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ $ts(portions === 1 ? 'carnet.person' : 'carnet.people') }}</output>
+            <button type="button" :aria-label="$ts('carnet.addPerson')" :disabled="portions >= 10000" @click="changePortions(1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg></button>
           </div>
           <span v-else class="sticky-serving">{{ recipe.servings }}</span>
         </div>
@@ -346,7 +346,7 @@ if (!props.staticPage) {
     <main id="main">
       <slot v-if="staticPage" />
       <template v-else>
-      <p v-if="demo" class="demo-notice" role="note">Recettes et photographies de démonstration</p>
+      <p v-if="demo" class="demo-notice" role="note">{{ $ts('carnet.demoNotice') }}</p>
       <article v-if="recipe" :key="recipe.id" class="article">
         <header ref="articleHead" class="article-head">
           <div class="meta serving-line">
@@ -358,20 +358,20 @@ if (!props.staticPage) {
               v-if="scalable"
               class="portions"
               role="group"
-              aria-label="Nombre de personnes"
+              :aria-label="$ts('carnet.servings')"
             >
               <button
                 type="button"
-                aria-label="Retirer une personne"
+                :aria-label="$ts('carnet.removePerson')"
                 :disabled="portions <= 1"
                 @click="changePortions(-1)"
               >
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg>
               </button>
-              <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ portions === 1 ? 'personne' : 'personnes' }}</output>
+              <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ $ts(portions === 1 ? 'carnet.person' : 'carnet.people') }}</output>
               <button
                 type="button"
-                aria-label="Ajouter une personne"
+                :aria-label="$ts('carnet.addPerson')"
                 :disabled="portions >= 10000"
                 @click="changePortions(1)"
               >
@@ -383,7 +383,7 @@ if (!props.staticPage) {
           <h1>{{ recipe.title }}</h1>
           <p v-if="recipe.intro" class="summary">{{ recipe.intro }}</p>
           <a v-if="recipe.image || entry?.before" class="button" href="#recette"
-            >Aller à la recette ↓</a
+            >{{ $ts('carnet.goToRecipe') }} ↓</a
           >
         </header>
         <figure v-if="recipe.image" ref="articleCover" class="article-cover">
@@ -414,8 +414,8 @@ if (!props.staticPage) {
       </article>
       <div v-else class="wrap">
         <section class="intro">
-          <h1>À table chez Meri</h1>
-          <p>Des recettes simples, au fil des saisons.</p>
+          <h1>{{ $ts('carnet.homeTitle') }}</h1>
+          <p>{{ $ts('carnet.homeDescription') }}</p>
         </section>
         <a v-if="featured && !current" class="feature" :href="featured.href">
           <span class="crop"
@@ -432,7 +432,7 @@ if (!props.staticPage) {
             <p>{{ featured.intro }}</p>
           </div></a
         >
-        <section id="recettes" aria-label="Recettes">
+        <section id="recettes" :aria-label="$ts('carnet.recipes')">
           <div v-if="recipes.length" class="tools">
             <NCombobox
               v-model="category"
@@ -470,7 +470,7 @@ if (!props.staticPage) {
               <a
                 :href="recipeLink(item.href)"
                 class="crop"
-                :aria-label="'Ouvrir la recette : ' + item.title"
+                :aria-label="$ts('carnet.openRecipe', { title: item.title })"
                 ><PostImage
                   v-if="item.image.startsWith('/posts/')"
                   class="art"
@@ -489,10 +489,10 @@ if (!props.staticPage) {
           <p class="empty" role="status">
             {{
               !recipes.length
-                ? 'Les premières recettes arrivent bientôt.'
+                ? $ts('carnet.comingSoon')
                 : results.length || recipes.length === 1
                 ? ''
-                : 'Aucune recette ne correspond à cette recherche.'
+                : $ts('carnet.noMatchingRecipes')
             }}
           </p>
         </section>
@@ -503,7 +503,7 @@ if (!props.staticPage) {
       <span>Meriwellness</span>
       <a :href="sitePath('/about')">{{ $ts('common.about') }}</a>
       <a :href="sitePath('/contact')">Contact</a>
-      <span v-if="demo && !staticPage">Photographies de démonstration — Pexels</span>
+      <span v-if="demo && !staticPage">{{ $ts('carnet.demoPhotos') }}</span>
       <a v-if="!loggedIn" :href="sitePath('/signin')">{{ $ts('common.signin') }}</a>
     </footer>
   </div>
