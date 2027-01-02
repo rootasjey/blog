@@ -1,0 +1,13 @@
+{
+  "name": "meriwellness-pr-preview",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2025-12-31",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": ".output/public", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "meriwellness-pr-preview", "database_id": "ef82fdc8-6bdf-4593-af2c-80b738fe21a2", "migrations_dir": ".journal-migrations", "migrations_table": "_hub_migrations" }],
+  "kv_namespaces": [{ "binding": "KV", "id": "8d53636de42646b1bb511b641ac650fe" }, { "binding": "CACHE", "id": "b3b0ae9f0d374d82b6c215b147508634" }],
+  "r2_buckets": [{ "binding": "BLOB", "bucket_name": "meriwellness-pr-preview" }],
+  "vars": { "ENVIRONMENT": "preview", "NUXT_PUBLIC_SITE_URL": "https://meriwellness-pr-preview.jerem-dev.workers.dev", "NUXT_AUTH_ORIGIN": "https://meriwellness-pr-preview.jerem-dev.workers.dev", "NUXT_PUBLIC_FEATURE_AI_WRITER": "false" }
+}
