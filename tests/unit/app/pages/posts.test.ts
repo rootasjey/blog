@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   usePost: vi.fn(),
   usePostCollectionAssets: vi.fn(),
   useI18n: vi.fn(),
+  useSiteSettings: vi.fn(),
 }))
 
 mockNuxtImport('useUserSession', () => mocks.useUserSession)
@@ -21,6 +22,7 @@ mockNuxtImport('useLongPress', () => mocks.useLongPress)
 mockNuxtImport('usePost', () => mocks.usePost)
 mockNuxtImport('usePostCollectionAssets', () => mocks.usePostCollectionAssets)
 mockNuxtImport('useI18n', () => mocks.useI18n)
+mockNuxtImport('useSiteSettings', () => mocks.useSiteSettings)
 
 import PostsPage from '../../../../app/pages/posts/index.vue'
 
@@ -55,6 +57,7 @@ describe('posts page access and public states', () => {
     fetchArchived = vi.fn(async () => { archivedPosts.value = [] })
 
     mocks.useUserSession.mockReturnValue({ loggedIn, user })
+    mocks.useSiteSettings.mockResolvedValue({ settings: ref(null) })
     mocks.useFetch.mockImplementation((url: string) => {
       if (url === '/api/posts') return { data: publicPosts, pending: publicPending, error: publicError, refresh: refreshPosts }
       if (url === '/api/posts/drafts') return { data: draftPosts, pending: ref(false), error: draftError, execute: fetchDrafts }
