@@ -1,4 +1,22 @@
 {
+  "carnet": {
+    "filterRecipes": "Filter recipes",
+    "searchCategory": "Search for a category…",
+    "signoutFailed": "Sign-out failed. Please try again.",
+    "myProfile": "My profile",
+    "searchIn": "Search in {category}…",
+    "searchPlaceholder": "Recipe, category or ingredient…",
+    "skipToContent": "Skip to content",
+    "backHome": "Back to home",
+    "recipes": "Recipes",
+    "userMenu": "User menu",
+    "recipeSearch": "Recipe search",
+    "searchRecipes": "Search recipes",
+    "searchAllRecipes": "Search all recipes",
+    "noRecipesFound": "No recipes found.",
+    "noCategory": "No categories",
+    "allRecipes": "All recipes"
+  },
   "emailBanner": {
     "title": "Confirm your email address",
     "description": "Verify your address to unlock account features.",

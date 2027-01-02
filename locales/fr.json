@@ -1,4 +1,22 @@
 {
+  "carnet": {
+    "filterRecipes": "Filtrer les recettes",
+    "searchCategory": "Chercher une catégorie…",
+    "signoutFailed": "La déconnexion a échoué. Veuillez réessayer.",
+    "myProfile": "Mon profil",
+    "searchIn": "Chercher dans {category}…",
+    "searchPlaceholder": "Recette, catégorie ou ingrédient…",
+    "skipToContent": "Aller au contenu",
+    "backHome": "Retour à l’accueil",
+    "recipes": "Recettes",
+    "userMenu": "Menu utilisateur",
+    "recipeSearch": "Recherche de recettes",
+    "searchRecipes": "Rechercher une recette",
+    "searchAllRecipes": "Rechercher dans toutes les recettes",
+    "noRecipesFound": "Aucune recette trouvée.",
+    "noCategory": "Aucune catégorie",
+    "allRecipes": "Toutes les recettes"
+  },
   "emailBanner": {
     "title": "Confirmez votre adresse e-mail",
     "description": "Vérifiez votre adresse pour activer les fonctions de votre compte.",

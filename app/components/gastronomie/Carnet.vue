@@ -125,16 +125,16 @@ function openSearch() {
   selected.value = 0
   dialog.value?.showModal()
 }
-const filterTrigger = {
-  'aria-label': 'Filtrer les recettes',
+const { $ts, $getLocale } = useI18n()
+const filterTrigger = computed(() => ({
+  'aria-label': $ts('carnet.filterRecipes'),
   una: { comboboxTrigger: 'meri-filter', btnTrailing: 'hidden' },
-}
-const filterInput = {
-  placeholder: 'Chercher une catégorie…',
-  'aria-label': 'Chercher une catégorie',
-}
+}))
+const filterInput = computed(() => ({
+  placeholder: $ts('carnet.searchCategory'),
+  'aria-label': $ts('carnet.searchCategory'),
+}))
 const router = useRouter()
-const { $getLocale } = useI18n()
 const isEnglish = computed(() => $getLocale() === 'en')
 function sitePath(path = '') {
   return `${isEnglish.value ? '' : '/fr'}${path || '/'}`
@@ -149,15 +149,15 @@ async function logout() {
     await refreshSession()
     await router.push(sitePath())
   } catch {
-    accountError.value = isEnglish.value ? 'Sign-out failed. Please try again.' : 'La déconnexion a échoué. Veuillez réessayer.'
+    accountError.value = $ts('carnet.signoutFailed')
   }
 }
 const accountItems = computed(() => [
   ...(user.value?.role === 'admin'
     ? [{ label: 'Administration', leading: 'i-ph-squares-four', onSelect: () => router.push(sitePath('/admin')) }]
     : []),
-  { label: isEnglish.value ? 'My profile' : 'Mon profil', leading: 'i-ph-user-circle', onSelect: () => router.push(sitePath('/profile')) },
-  { label: isEnglish.value ? 'Sign out' : 'Déconnexion', leading: 'i-ph-sign-out', onSelect: logout },
+  { label: $ts('carnet.myProfile'), leading: 'i-ph-user-circle', onSelect: () => router.push(sitePath('/profile')) },
+  { label: $ts('common.signout'), leading: 'i-ph-sign-out', onSelect: logout },
 ])
 const category = computed({
   get: () =>
@@ -171,8 +171,8 @@ const category = computed({
 })
 const current = computed(() => category.value.value)
 const searchPlaceholder = computed(() => {
-  if (current.value) return isEnglish.value ? `Search in ${current.value}…` : `Chercher dans ${current.value}…`
-  return isEnglish.value ? 'Recipe, category or ingredient…' : 'Recette, catégorie ou ingrédient…'
+  if (current.value) return $ts('carnet.searchIn', { category: current.value })
+  return $ts('carnet.searchPlaceholder')
 })
 function recipeLink(href: string) {
   if (!current.value) return href
@@ -218,21 +218,21 @@ if (!props.staticPage) {
 </script>
 <template>
   <div class="carnet">
-    <a class="skip" href="#main">{{ isEnglish ? 'Skip to content' : 'Aller au contenu' }}</a>
+    <a class="skip" href="#main">{{ $ts('carnet.skipToContent') }}</a>
     <header class="top wrap">
       <nav v-if="recipe || staticPage" class="return">
-        <a :href="recipeLink(sitePath())" :aria-label="isEnglish ? 'Back to home' : 'Retour à l’accueil'"
-          >← {{ isEnglish ? 'Home' : 'Accueil' }}</a
+        <a :href="recipeLink(sitePath())" :aria-label="$ts('carnet.backHome')"
+          >← {{ $ts('common.home') }}</a
         >
       </nav>
       <nav v-else>
-        <a :href="sitePath()">{{ isEnglish ? 'Home' : 'Accueil' }}</a><a :href="`${sitePath()}#recettes`">{{ isEnglish ? 'Recipes' : 'Recettes' }}</a>
+        <a :href="sitePath()">{{ $ts('common.home') }}</a><a :href="`${sitePath()}#recettes`">{{ $ts('carnet.recipes') }}</a>
       </nav>
       <a class="brand" :href="sitePath()">Meriwellness</a>
       <div class="top-actions">
         <button
           type="button"
-          :aria-label="isEnglish ? 'Search' : 'Rechercher'"
+          :aria-label="$ts('common.search')"
           aria-haspopup="dialog"
           @click="openSearch"
         >
@@ -249,7 +249,7 @@ if (!props.staticPage) {
           </svg>
         </button>
         <NDropdownMenu v-if="loggedIn" :items="accountItems" :_dropdownMenuContent="{ class: 'site-header-user-menu', align: 'end' }">
-          <NButton btn="~" class="account-trigger" :aria-label="isEnglish ? 'User menu' : 'Menu utilisateur'">
+          <NButton btn="~" class="account-trigger" :aria-label="$ts('carnet.userMenu')">
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
               <circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />
             </svg>
@@ -260,7 +260,7 @@ if (!props.staticPage) {
     <p v-if="accountError" class="account-error wrap" role="alert">{{ accountError }}</p>
     <dialog
       ref="dialog"
-      :aria-label="isEnglish ? 'Recipe search' : 'Recherche de recettes'"
+      :aria-label="$ts('carnet.recipeSearch')"
       @click.self="dialog?.close()"
     >
       <div class="panel">
@@ -285,7 +285,7 @@ if (!props.staticPage) {
             :aria-activedescendant="
               matches.length ? 'match-' + selected : undefined
             "
-            :aria-label="isEnglish ? 'Search recipes' : 'Rechercher une recette'"
+            :aria-label="$ts('carnet.searchRecipes')"
             :placeholder="searchPlaceholder"
             @input="selected = 0"
             @keydown.down.prevent="move(1)"
@@ -293,7 +293,7 @@ if (!props.staticPage) {
             @keydown.enter.prevent="choose"
             @keydown.esc.prevent.stop="dialog?.close()"
           />
-          <button :aria-label="isEnglish ? 'Close' : 'Fermer'" @click="dialog?.close()">×</button>
+          <button :aria-label="$ts('common.close')" @click="dialog?.close()">×</button>
         </div>
         <button
           v-if="current"
@@ -301,9 +301,9 @@ if (!props.staticPage) {
           class="scope"
           @click="clearCategory"
         >
-          {{ isEnglish ? 'Search all recipes' : 'Rechercher dans toutes les recettes' }}
+          {{ $ts('carnet.searchAllRecipes') }}
         </button>
-        <div id="choices" role="listbox" :aria-label="isEnglish ? 'Recipes' : 'Recettes'">
+        <div id="choices" role="listbox" :aria-label="$ts('carnet.recipes')">
           <a
             v-for="(item, i) in matches"
             :key="item.id"
@@ -320,7 +320,7 @@ if (!props.staticPage) {
             }}<small>{{ item.time }}</small></a
           >
         </div>
-        <p v-if="!matches.length" role="status">{{ isEnglish ? 'No recipes found.' : 'Aucune recette trouvée.' }}</p>
+        <p v-if="!matches.length" role="status">{{ $ts('carnet.noRecipesFound') }}</p>
       </div>
     </dialog>
     <Transition name="sticky-bar">
@@ -441,10 +441,10 @@ if (!props.staticPage) {
               :_combobox-trigger="filterTrigger"
               :_combobox-input="filterInput"
               :una="{ combobox: 'w-auto', comboboxList: 'meri-categories' }"
-              text-empty="Aucune catégorie"
+              :text-empty="$ts('carnet.noCategory')"
             >
               <template #trigger>
-                <span>{{ category?.label ?? 'Toutes les recettes' }}</span>
+                <span>{{ category?.value ? category.label : $ts('carnet.allRecipes') }}</span>
                 <svg
                   aria-hidden="true"
                   width="16"
@@ -501,10 +501,10 @@ if (!props.staticPage) {
     </main>
     <footer class="wrap foot">
       <span>Meriwellness</span>
-      <a :href="sitePath('/about')">{{ isEnglish ? 'About' : 'À propos' }}</a>
+      <a :href="sitePath('/about')">{{ $ts('common.about') }}</a>
       <a :href="sitePath('/contact')">Contact</a>
       <span v-if="demo && !staticPage">Photographies de démonstration — Pexels</span>
-      <a v-if="!loggedIn" :href="sitePath('/signin')">{{ isEnglish ? 'Sign in' : 'Connexion' }}</a>
+      <a v-if="!loggedIn" :href="sitePath('/signin')">{{ $ts('common.signin') }}</a>
     </footer>
   </div>
 </template>
