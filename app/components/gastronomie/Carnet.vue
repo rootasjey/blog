@@ -125,15 +125,20 @@ function openSearch() {
   selected.value = 0
   dialog.value?.showModal()
 }
-const filterTrigger = {
-  'aria-label': 'Filtrer les recettes',
+const { $ts, $getLocale } = useI18n()
+const filterTrigger = computed(() => ({
+  'aria-label': $ts('carnet.filterRecipes'),
   una: { comboboxTrigger: 'meri-filter', btnTrailing: 'hidden' },
-}
-const filterInput = {
-  placeholder: 'Chercher une catégorie…',
-  'aria-label': 'Chercher une catégorie',
-}
+}))
+const filterInput = computed(() => ({
+  placeholder: $ts('carnet.searchCategory'),
+  'aria-label': $ts('carnet.searchCategory'),
+}))
 const router = useRouter()
+const isEnglish = computed(() => $getLocale() === 'en')
+function sitePath(path = '') {
+  return `${isEnglish.value ? '' : '/fr'}${path || '/'}`
+}
 const { user, loggedIn, clear: clearSession, fetch: refreshSession } = useUserSession()
 const accountError = ref('')
 async function logout() {
@@ -142,17 +147,17 @@ async function logout() {
     await $fetch('/api/logout', { method: 'POST' })
     await clearSession()
     await refreshSession()
-    await router.push('/fr')
+    await router.push(sitePath())
   } catch {
-    accountError.value = 'La déconnexion a échoué. Veuillez réessayer.'
+    accountError.value = $ts('carnet.signoutFailed')
   }
 }
 const accountItems = computed(() => [
   ...(user.value?.role === 'admin'
-    ? [{ label: 'Administration', leading: 'i-ph-squares-four', onSelect: () => router.push('/fr/admin') }]
+    ? [{ label: 'Administration', leading: 'i-ph-squares-four', onSelect: () => router.push(sitePath('/admin')) }]
     : []),
-  { label: 'Mon profil', leading: 'i-ph-user-circle', onSelect: () => router.push('/fr/profile') },
-  { label: 'Déconnexion', leading: 'i-ph-sign-out', onSelect: logout },
+  { label: $ts('carnet.myProfile'), leading: 'i-ph-user-circle', onSelect: () => router.push(sitePath('/profile')) },
+  { label: $ts('common.signout'), leading: 'i-ph-sign-out', onSelect: logout },
 ])
 const category = computed({
   get: () =>
@@ -165,6 +170,10 @@ const category = computed({
   },
 })
 const current = computed(() => category.value.value)
+const searchPlaceholder = computed(() => {
+  if (current.value) return $ts('carnet.searchIn', { category: current.value })
+  return $ts('carnet.searchPlaceholder')
+})
 function recipeLink(href: string) {
   if (!current.value) return href
   return (
@@ -202,28 +211,28 @@ function choose() {
 }
 if (!props.staticPage) {
   useHead({
-    title: () => recipe.value?.title ?? 'Meriwellness · Le carnet de cuisine',
+    title: () => recipe.value?.title ?? $ts('carnet.pageTitle'),
     meta: demo ? [{ name: 'robots', content: 'noindex, nofollow' }] : [],
   })
 }
 </script>
 <template>
   <div class="carnet">
-    <a class="skip" href="#main">Aller au contenu</a>
+    <a class="skip" href="#main">{{ $ts('carnet.skipToContent') }}</a>
     <header class="top wrap">
       <nav v-if="recipe || staticPage" class="return">
-        <a :href="recipeLink('/fr')" aria-label="Retour à l’accueil"
-          >← Accueil</a
+        <a :href="recipeLink(sitePath())" :aria-label="$ts('carnet.backHome')"
+          >← {{ $ts('common.home') }}</a
         >
       </nav>
       <nav v-else>
-        <a href="/fr">Accueil</a><a href="/fr#recettes">Recettes</a>
+        <a :href="sitePath()">{{ $ts('common.home') }}</a><a :href="`${sitePath()}#recettes`">{{ $ts('carnet.recipes') }}</a>
       </nav>
-      <a class="brand" href="/fr">Meriwellness</a>
+      <a class="brand" :href="sitePath()">Meriwellness</a>
       <div class="top-actions">
         <button
           type="button"
-          aria-label="Rechercher"
+          :aria-label="$ts('common.search')"
           aria-haspopup="dialog"
           @click="openSearch"
         >
@@ -240,7 +249,7 @@ if (!props.staticPage) {
           </svg>
         </button>
         <NDropdownMenu v-if="loggedIn" :items="accountItems" :_dropdownMenuContent="{ class: 'site-header-user-menu', align: 'end' }">
-          <NButton btn="~" class="account-trigger" aria-label="Menu utilisateur">
+          <NButton btn="~" class="account-trigger" :aria-label="$ts('carnet.userMenu')">
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
               <circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />
             </svg>
@@ -251,7 +260,7 @@ if (!props.staticPage) {
     <p v-if="accountError" class="account-error wrap" role="alert">{{ accountError }}</p>
     <dialog
       ref="dialog"
-      aria-label="Recherche de recettes"
+      :aria-label="$ts('carnet.recipeSearch')"
       @click.self="dialog?.close()"
     >
       <div class="panel">
@@ -276,19 +285,15 @@ if (!props.staticPage) {
             :aria-activedescendant="
               matches.length ? 'match-' + selected : undefined
             "
-            aria-label="Rechercher une recette"
-            :placeholder="
-              current
-                ? `Chercher dans ${current}…`
-                : 'Recette, catégorie ou ingrédient…'
-            "
+            :aria-label="$ts('carnet.searchRecipes')"
+            :placeholder="searchPlaceholder"
             @input="selected = 0"
             @keydown.down.prevent="move(1)"
             @keydown.up.prevent="move(-1)"
             @keydown.enter.prevent="choose"
             @keydown.esc.prevent.stop="dialog?.close()"
           />
-          <button aria-label="Fermer" @click="dialog?.close()">×</button>
+          <button :aria-label="$ts('common.close')" @click="dialog?.close()">×</button>
         </div>
         <button
           v-if="current"
@@ -296,9 +301,9 @@ if (!props.staticPage) {
           class="scope"
           @click="clearCategory"
         >
-          Rechercher dans toutes les recettes
+          {{ $ts('carnet.searchAllRecipes') }}
         </button>
-        <div id="choices" role="listbox" aria-label="Recettes">
+        <div id="choices" role="listbox" :aria-label="$ts('carnet.recipes')">
           <a
             v-for="(item, i) in matches"
             :key="item.id"
@@ -315,13 +320,13 @@ if (!props.staticPage) {
             }}<small>{{ item.time }}</small></a
           >
         </div>
-        <p v-if="!matches.length" role="status">Aucune recette trouvée.</p>
+        <p v-if="!matches.length" role="status">{{ $ts('carnet.noRecipesFound') }}</p>
       </div>
     </dialog>
     <Transition name="sticky-bar">
-      <nav v-if="recipe && showSticky" ref="stickyBar" class="recipe-sticky" aria-label="Recette en cours">
+      <nav v-if="recipe && showSticky" ref="stickyBar" class="recipe-sticky" :aria-label="$ts('carnet.currentRecipe')">
         <div class="sticky-inner">
-          <button v-if="recipe.image" type="button" class="sticky-photo" aria-label="Voir la photo de couverture" title="Voir la photo" @click="goToCover">
+          <button v-if="recipe.image" type="button" class="sticky-photo" :aria-label="$ts('carnet.viewCover')" :title="$ts('carnet.viewPhoto')" @click="goToCover">
             <PostImage v-if="entry && recipe.image.startsWith('/posts/')" :src="recipe.image" :alt="''" :style="imagePosition(entry.cover?.layout)" />
             <img v-else :src="recipe.image" alt="" />
           </button>
@@ -329,10 +334,10 @@ if (!props.staticPage) {
             <span class="sticky-title">{{ recipe.title }}</span>
             <span v-if="recipe.time" class="sticky-time">{{ recipe.time }}</span>
           </div>
-          <div v-if="scalable" class="portions sticky-portions" role="group" aria-label="Nombre de personnes, barre de recette">
-            <button type="button" aria-label="Retirer une personne" :disabled="portions <= 1" @click="changePortions(-1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg></button>
-            <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ portions === 1 ? 'personne' : 'personnes' }}</output>
-            <button type="button" aria-label="Ajouter une personne" :disabled="portions >= 10000" @click="changePortions(1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg></button>
+          <div v-if="scalable" class="portions sticky-portions" role="group" :aria-label="$ts('carnet.stickyServings')">
+            <button type="button" :aria-label="$ts('carnet.removePerson')" :disabled="portions <= 1" @click="changePortions(-1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg></button>
+            <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ $ts(portions === 1 ? 'carnet.person' : 'carnet.people') }}</output>
+            <button type="button" :aria-label="$ts('carnet.addPerson')" :disabled="portions >= 10000" @click="changePortions(1)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8M8 4v8" /></svg></button>
           </div>
           <span v-else class="sticky-serving">{{ recipe.servings }}</span>
         </div>
@@ -341,7 +346,7 @@ if (!props.staticPage) {
     <main id="main">
       <slot v-if="staticPage" />
       <template v-else>
-      <p v-if="demo" class="demo-notice" role="note">Recettes et photographies de démonstration</p>
+      <p v-if="demo" class="demo-notice" role="note">{{ $ts('carnet.demoNotice') }}</p>
       <article v-if="recipe" :key="recipe.id" class="article">
         <header ref="articleHead" class="article-head">
           <div class="meta serving-line">
@@ -353,20 +358,20 @@ if (!props.staticPage) {
               v-if="scalable"
               class="portions"
               role="group"
-              aria-label="Nombre de personnes"
+              :aria-label="$ts('carnet.servings')"
             >
               <button
                 type="button"
-                aria-label="Retirer une personne"
+                :aria-label="$ts('carnet.removePerson')"
                 :disabled="portions <= 1"
                 @click="changePortions(-1)"
               >
                 <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 8h8" /></svg>
               </button>
-              <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ portions === 1 ? 'personne' : 'personnes' }}</output>
+              <output aria-live="polite"><span :key="portions" class="portion-number" :class="{ 'number-animated': portionDirection }" :style="{ '--direction': portionDirection }">{{ portions }}</span> {{ $ts(portions === 1 ? 'carnet.person' : 'carnet.people') }}</output>
               <button
                 type="button"
-                aria-label="Ajouter une personne"
+                :aria-label="$ts('carnet.addPerson')"
                 :disabled="portions >= 10000"
                 @click="changePortions(1)"
               >
@@ -378,7 +383,7 @@ if (!props.staticPage) {
           <h1>{{ recipe.title }}</h1>
           <p v-if="recipe.intro" class="summary">{{ recipe.intro }}</p>
           <a v-if="recipe.image || entry?.before" class="button" href="#recette"
-            >Aller à la recette ↓</a
+            >{{ $ts('carnet.goToRecipe') }} ↓</a
           >
         </header>
         <figure v-if="recipe.image" ref="articleCover" class="article-cover">
@@ -409,8 +414,8 @@ if (!props.staticPage) {
       </article>
       <div v-else class="wrap">
         <section class="intro">
-          <h1>À table chez Meri</h1>
-          <p>Des recettes simples, au fil des saisons.</p>
+          <h1>{{ $ts('carnet.homeTitle') }}</h1>
+          <p>{{ $ts('carnet.homeDescription') }}</p>
         </section>
         <a v-if="featured && !current" class="feature" :href="featured.href">
           <span class="crop"
@@ -427,7 +432,7 @@ if (!props.staticPage) {
             <p>{{ featured.intro }}</p>
           </div></a
         >
-        <section id="recettes" aria-label="Recettes">
+        <section id="recettes" :aria-label="$ts('carnet.recipes')">
           <div v-if="recipes.length" class="tools">
             <NCombobox
               v-model="category"
@@ -436,10 +441,10 @@ if (!props.staticPage) {
               :_combobox-trigger="filterTrigger"
               :_combobox-input="filterInput"
               :una="{ combobox: 'w-auto', comboboxList: 'meri-categories' }"
-              text-empty="Aucune catégorie"
+              :text-empty="$ts('carnet.noCategory')"
             >
               <template #trigger>
-                <span>{{ category?.label ?? 'Toutes les recettes' }}</span>
+                <span>{{ category?.value ? category.label : $ts('carnet.allRecipes') }}</span>
                 <svg
                   aria-hidden="true"
                   width="16"
@@ -465,7 +470,7 @@ if (!props.staticPage) {
               <a
                 :href="recipeLink(item.href)"
                 class="crop"
-                :aria-label="'Ouvrir la recette : ' + item.title"
+                :aria-label="$ts('carnet.openRecipe', { title: item.title })"
                 ><PostImage
                   v-if="item.image.startsWith('/posts/')"
                   class="art"
@@ -484,10 +489,10 @@ if (!props.staticPage) {
           <p class="empty" role="status">
             {{
               !recipes.length
-                ? 'Les premières recettes arrivent bientôt.'
+                ? $ts('carnet.comingSoon')
                 : results.length || recipes.length === 1
                 ? ''
-                : 'Aucune recette ne correspond à cette recherche.'
+                : $ts('carnet.noMatchingRecipes')
             }}
           </p>
         </section>
@@ -496,10 +501,10 @@ if (!props.staticPage) {
     </main>
     <footer class="wrap foot">
       <span>Meriwellness</span>
-      <a href="/fr/about">À propos</a>
-      <a href="/fr/contact">Contact</a>
-      <span v-if="demo && !staticPage">Photographies de démonstration — Pexels</span>
-      <a v-if="!loggedIn" href="/fr/signin">Connexion</a>
+      <a :href="sitePath('/about')">{{ $ts('common.about') }}</a>
+      <a :href="sitePath('/contact')">Contact</a>
+      <span v-if="demo && !staticPage">{{ $ts('carnet.demoPhotos') }}</span>
+      <a v-if="!loggedIn" :href="sitePath('/signin')">{{ $ts('common.signin') }}</a>
     </footer>
   </div>
 </template>

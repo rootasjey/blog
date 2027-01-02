@@ -3,6 +3,7 @@
     <div class="site-recommendations-content">
       <CollectionIntro :title="copy.title" :description="copy.description" />
       <HomeRecommendations :show-heading="false" editable :is-admin="isAdmin" :is-edit-mode="isContentEditMode" />
+      <p v-if="showPublicCarnet && !isContentEditMode && !hasRecommendations" class="carnet-recommendations-empty">{{ $ts('publicUi.noRecommendations') }}</p>
     </div>
   </main>
 
@@ -17,8 +18,10 @@ import { computed } from 'vue'
 import { staticRichTextToPlainText } from '~~/shared/types/static-rich-text'
 import useSiteSettings from '~/composables/useSiteSettings'
 
-const { $getLocale } = useI18n()
+const { $getLocale, $ts } = useI18n()
 const { settings: settingsData } = await useSiteSettings()
+const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
+const hasRecommendations = computed(() => (settingsData.value?.recommendationsContent || profile.recommendations).items.length > 0)
 const locale = computed(() => $getLocale() === 'fr' ? 'fr' : 'en')
 const copy = computed(() => settingsData.value?.recommendationsContent?.[locale.value] || profile.recommendations[locale.value])
 const { user, loggedIn } = useUserSession()

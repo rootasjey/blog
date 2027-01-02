@@ -9,13 +9,28 @@ const baseUrl = process.env.VISUAL_BASE_URL || 'http://localhost:3000'
 const cookieHeader = process.env.VISUAL_COOKIE_HEADER
 const outputDir = path.join(os.tmpdir(), `corpinot-visual-${Date.now()}`)
 
-const routes = [
+const profile = process.env.VISUAL_PROFILE || 'corpinot'
+assert.ok(['corpinot', 'journal'].includes(profile), 'VISUAL_PROFILE must be corpinot or journal')
+
+const corpinotRoutes = [
   { name: 'home', path: '/fr/', selector: '.site-intro' },
   { name: 'posts', path: '/fr/posts', selector: '.site-post-index' },
   { name: 'projects', path: '/fr/projects', selector: '.site-project-index' },
   { name: 'tags', path: '/fr/tags', selector: '.site-tags-directory' },
   { name: 'article', path: '/fr/posts/2025-in-review', selector: '.site-post.site-dynamic-post' },
 ]
+const journalRoutes = [
+  { name: 'home', path: '/fr/', selector: '.carnet' },
+  { name: 'posts', path: '/fr/posts', selector: '.carnet .site-post-index' },
+  { name: 'about', path: '/fr/about', selector: '.carnet .site-about' },
+  { name: 'contact', path: '/fr/contact', selector: '.carnet .contact-page' },
+  { name: 'search', path: '/fr/search', selector: '.carnet .site-search' },
+  { name: 'tags', path: '/fr/tags', selector: '.carnet .site-tags-directory' },
+  { name: 'authors', path: '/fr/authors', selector: '.carnet .site-author-index' },
+  { name: 'credits', path: '/fr/credits', selector: '.carnet .site-credits' },
+  { name: 'recommendations', path: '/fr/recommendations', selector: '.carnet .site-recommendations-page' },
+]
+const routes = profile === 'journal' ? journalRoutes : corpinotRoutes
 
 const macChromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
@@ -40,6 +55,7 @@ async function inspectPage(page, selector) {
     const rootStyle = getComputedStyle(document.documentElement)
     const desktopHeader = document.querySelector('.site-header-desktop')
     const headerNavigation = document.querySelector('.site-header-nav')
+    const carnet = document.querySelector('.carnet')
     const rootRect = root?.getBoundingClientRect()
     const themeBackground = rootStyle.getPropertyValue('--site-color-background').trim()
 
@@ -56,6 +72,7 @@ async function inspectPage(page, selector) {
       firstNavigationLinkDecoration: headerNavigation?.querySelector('a')
         ? getComputedStyle(headerNavigation.querySelector('a')).textDecorationLine
         : null,
+      carnetBackground: carnet ? getComputedStyle(carnet).backgroundColor : null,
       headingFontSize: root?.querySelector('h1')
         ? getComputedStyle(root.querySelector('h1')).fontSize
         : null,
@@ -93,10 +110,13 @@ async function checkRoute(page, route, viewport) {
   assert.notEqual(styles.bodyBackground, 'rgba(0, 0, 0, 0)', `${route.name}: body background is transparent`)
   assert.ok(styles.themeBackground, `${route.name}: theme background token is missing`)
 
-  if (viewport.width > 1023) {
+  if (profile === 'corpinot' && viewport.width > 1023) {
     assert.equal(styles.desktopHeaderDisplay, 'grid', `${route.name}: desktop masthead layout is missing`)
     assert.equal(styles.navigationDisplay, 'flex', `${route.name}: header navigation layout is missing`)
     assert.equal(styles.firstNavigationLinkDecoration, 'none', `${route.name}: header link styling is missing`)
+  }
+  if (profile === 'journal') {
+    assert.equal(styles.carnetBackground, 'rgb(250, 248, 238)', `${route.name}: carnet background changed`)
   }
 
   if (styles.headingFontSize) {
@@ -190,8 +210,10 @@ try {
     }
   }
 
-  const editorResult = await checkEditor(page, viewports[0])
-  results.push({ route: '/fr/posts/edit/into-the-darkness', ...editorResult })
+  if (profile === 'corpinot') {
+    const editorResult = await checkEditor(page, viewports[0])
+    results.push({ route: '/fr/posts/edit/into-the-darkness', ...editorResult })
+  }
 
   console.log(JSON.stringify({ origin, outputDir, results }, null, 2))
 } finally {

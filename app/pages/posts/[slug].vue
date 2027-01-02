@@ -124,7 +124,7 @@
               />
               <span>{{ singlePostAuthor.name || $ts('components.postEndMatter.authorName') }}</span>
             </div>
-            <p class="site-post-author-bio">{{ authorProfile?.biography || $ts('components.postEndMatter.authorBio') }}</p>
+            <p v-if="authorProfile?.biography || profile.useDefaultSeo" class="site-post-author-bio">{{ authorProfile?.biography || $ts('components.postEndMatter.authorBio') }}</p>
           </NuxtLink>
           <div v-else-if="postAuthors.length > 1" class="site-post-author-link site-post-author-link--multiple">
             <PostAuthorAvatarStack :authors="postAuthors" :author-path="authorPath" />

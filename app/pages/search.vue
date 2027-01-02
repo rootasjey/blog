@@ -1,5 +1,5 @@
 <template>
-  <main class="site-page site-search">
+  <main class="site-page site-search" :class="{ 'carnet-search': showPublicCarnet }">
     <div class="site-search-content">
       <header class="site-search-heading">
         <h1>{{ $ts('pages.search.title') }}</h1>
@@ -127,10 +127,13 @@ interface SearchResult {
 const router = useRouter()
 const route = useRoute()
 const { $ts, $getLocale } = useI18n()
+const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
 const locale = computed(() => $getLocale())
-const resultTypeLabels = computed<Record<SearchResultType, string>>(() => locale.value === 'fr'
-  ? { post: 'Article', author: 'Auteur', tag: $ts('pages.search.tag') }
-  : { post: 'Post', author: 'Author', tag: $ts('pages.search.tag') })
+const resultTypeLabels = computed<Record<SearchResultType, string>>(() => ({
+  post: $ts('publicUi.post'),
+  author: $ts('publicUi.author'),
+  tag: $ts('pages.search.tag'),
+}))
 const initialQuery = typeof route.query.q === 'string' ? route.query.q : ''
 const query = ref(initialQuery)
 const results = ref<SearchResult[]>([])
@@ -217,6 +220,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.carnet-search .site-search-heading { text-align: center; margin-bottom: 36px; }
+.carnet-search .site-search-heading h1 { color: #191a1c; font: 700 clamp(38px, 5vw, 56px)/1.08 Georgia, serif; letter-spacing: -0.035em; }
+.carnet-search .site-search-field { border-radius: 8px; background: #faf8ee; color: #191a1c; }
+.carnet-search .site-search-field:focus-visible { outline: 2px solid #596b42; outline-offset: 3px; }
 .site-search {
   min-height: calc(100vh - var(--site-header-height, 72px));
   padding: clamp(48px, 8vh, 88px) 24px 112px;

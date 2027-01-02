@@ -100,7 +100,7 @@
         </ul>
       </section>
 
-      <section class="site-credits-section">
+      <section v-if="!showPublicCarnet" class="site-credits-section">
         <h2>{{ $ts('pages.credits.imagesAndMedia') }}</h2>
         <ul class="site-credits-media-list">
           <li v-for="item in pexelsAttributions" :key="item.href">
@@ -125,6 +125,16 @@
         </ul>
       </section>
 
+      <section v-else-if="showRecipeExamples" class="site-credits-section">
+        <h2>{{ $ts('pages.credits.imagesAndMedia') }}</h2>
+        <p>{{ $ts('publicUi.demoPhotos') }}</p>
+        <ul class="site-credits-list">
+          <li v-for="photo in recipePhotos" :key="photo.id">
+            <a :href="`https://www.pexels.com/photo/${photo.id}/`" target="_blank" rel="noopener">{{ $ts(`publicUi.${photo.label}`) }}</a>
+          </li>
+        </ul>
+      </section>
+
       <section class="site-credits-section site-credits-thank-you">
         <h2>{{ $ts('pages.credits.thankYou') }}</h2>
         <p>{{ $ts('pages.credits.thankYouText') }}</p>
@@ -134,11 +144,20 @@
 </template>
 
 <script setup lang="ts">
+const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
+const { settings: siteSettings } = await useSiteSettings()
+const showRecipeExamples = computed(() => siteSettings.value?.showRecipeExamples === true)
+const recipePhotos = [
+  { id: '1640777', label: 'quinoaSalad' },
+  { id: '704569', label: 'toast' },
+  { id: '1099680', label: 'fruit' },
+  { id: '1279330', label: 'spaghetti' },
+]
 type Attribution = {
   href: string
   src: string
   author: string
-  subject?: { fr: string; en: string }
+  subject?: string
 }
 
 const pexelsAttributions: Attribution[] = [
@@ -151,25 +170,25 @@ const pexelsAttributions: Attribution[] = [
     href: 'https://www.pexels.com/fr-fr/photo/en-bois-bois-figurine-ligne-7422438/',
     src: 'https://images.pexels.com/photos/7422438/pexels-photo-7422438.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=120&h=120',
     author: 'Ann H',
-    subject: { fr: 'figurine en bois', en: 'wood figurine' },
+    subject: 'woodFigurine',
   },
   {
     href: 'https://www.pexels.com/fr-fr/photo/mon-plan-secret-pour-diriger-le-livre-du-monde-1765033/',
     src: 'https://images.pexels.com/photos/1765033/pexels-photo-1765033.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=120&h=120',
     author: 'Ann H',
-    subject: { fr: 'livre', en: 'book' },
+    subject: 'book',
   },
   {
     href: 'https://www.pexels.com/fr-fr/photo/bureau-en-bois-brun-159618/',
     src: 'https://images.pexels.com/photos/159618/still-life-school-retro-ink-159618.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=120&h=120',
     author: 'Pixabay',
-    subject: { fr: 'bureau', en: 'desk' },
+    subject: 'desk',
   },
   {
     href: 'https://www.pexels.com/fr-fr/photo/panneau-de-bienvenue-en-acier-noir-1406282/',
     src: 'https://images.pexels.com/photos/1406282/pexels-photo-1406282.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=120&h=120',
     author: 'H&CO',
-    subject: { fr: 'panneau de bienvenue', en: 'welcome sign' },
+    subject: 'welcomeSign',
   },
   {
     href: 'https://www.pexels.com/fr-fr/photo/gros-plan-sur-la-photo-du-jeu-de-societe-monopoly-776654/',
@@ -228,16 +247,12 @@ const pexelsAttributions: Attribution[] = [
   },
 ]
 
-const { $ts, $getLocale } = useI18n()
-const locale = computed(() => $getLocale() === 'fr' ? 'fr' : 'en')
+const { $ts } = useI18n()
 const config = useRuntimeConfig()
 
 function formatAttribution(author: string, subject?: Attribution['subject']) {
-  const prefix = locale.value === 'fr' ? 'Photo de' : 'Photo by'
-  const source = locale.value === 'fr' ? 'sur Pexels' : 'on Pexels'
-  const context = subject ? ` (${subject[locale.value]})` : ''
-
-  return `${prefix} ${author}${context} ${source}`
+  const context = subject ? ` (${$ts(`publicUi.${subject}`)})` : ''
+  return $ts('publicUi.photoAttribution', { author, context })
 }
 
 useSeoMeta({

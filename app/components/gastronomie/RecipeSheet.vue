@@ -37,7 +37,7 @@ const vMeasureInk = {
 <template>
   <div class="recipe">
     <section class="ingredients">
-      <h2>Ingrédients</h2>
+      <h2>{{ $ts('carnet.ingredients') }}</h2>
       <ul>
         <li v-for="(ingredient, index) in recipe.ingredients" :key="index">
           <label>
@@ -69,13 +69,13 @@ const vMeasureInk = {
       </ul>
     </section>
     <section class="steps">
-      <h2>Préparation</h2>
+      <h2>{{ $ts('carnet.preparation') }}</h2>
       <ol>
         <li v-for="([title, text], i) in recipe.steps" :key="i">
           <h3>{{ title }}</h3>
           <p>{{ text }}</p>
           <aside v-if="i === 0 && recipe.note" class="note">
-            <strong>Note du carnet</strong>{{ recipe.note }}
+            <strong>{{ $ts('carnet.notebookNote') }}</strong>{{ recipe.note }}
           </aside>
         </li>
       </ol>
