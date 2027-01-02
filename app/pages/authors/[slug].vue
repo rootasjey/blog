@@ -91,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import profile from '#site-profile'
 import { computed } from 'vue'
 import { createError } from 'h3'
 import type { Post } from '~~/shared/types/post'
@@ -166,7 +167,7 @@ const config = useRuntimeConfig()
 const ogImageUrl = computed(() => `${config.public.siteUrl}/og/author/${slug}.png`)
 
 useSeoMeta({
-  title: () => `${author.value?.name} - Corpinot`,
+  title: () => `${author.value?.name} - ${profile.siteName}`,
   description: () => author.value?.biography || `Articles by ${author.value?.name}`,
   ogTitle: () => author.value?.name || '',
   ogDescription: () => author.value?.biography || `Articles by ${author.value?.name}`,

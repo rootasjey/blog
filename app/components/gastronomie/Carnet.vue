@@ -134,6 +134,11 @@ const filterInput = {
   'aria-label': 'Chercher une catégorie',
 }
 const router = useRouter()
+const { $getLocale } = useI18n()
+const isEnglish = computed(() => $getLocale() === 'en')
+function sitePath(path = '') {
+  return `${isEnglish.value ? '' : '/fr'}${path || '/'}`
+}
 const { user, loggedIn, clear: clearSession, fetch: refreshSession } = useUserSession()
 const accountError = ref('')
 async function logout() {
@@ -142,17 +147,17 @@ async function logout() {
     await $fetch('/api/logout', { method: 'POST' })
     await clearSession()
     await refreshSession()
-    await router.push('/fr')
+    await router.push(sitePath())
   } catch {
-    accountError.value = 'La déconnexion a échoué. Veuillez réessayer.'
+    accountError.value = isEnglish.value ? 'Sign-out failed. Please try again.' : 'La déconnexion a échoué. Veuillez réessayer.'
   }
 }
 const accountItems = computed(() => [
   ...(user.value?.role === 'admin'
-    ? [{ label: 'Administration', leading: 'i-ph-squares-four', onSelect: () => router.push('/fr/admin') }]
+    ? [{ label: 'Administration', leading: 'i-ph-squares-four', onSelect: () => router.push(sitePath('/admin')) }]
     : []),
-  { label: 'Mon profil', leading: 'i-ph-user-circle', onSelect: () => router.push('/fr/profile') },
-  { label: 'Déconnexion', leading: 'i-ph-sign-out', onSelect: logout },
+  { label: isEnglish.value ? 'My profile' : 'Mon profil', leading: 'i-ph-user-circle', onSelect: () => router.push(sitePath('/profile')) },
+  { label: isEnglish.value ? 'Sign out' : 'Déconnexion', leading: 'i-ph-sign-out', onSelect: logout },
 ])
 const category = computed({
   get: () =>
@@ -165,6 +170,10 @@ const category = computed({
   },
 })
 const current = computed(() => category.value.value)
+const searchPlaceholder = computed(() => {
+  if (current.value) return isEnglish.value ? `Search in ${current.value}…` : `Chercher dans ${current.value}…`
+  return isEnglish.value ? 'Recipe, category or ingredient…' : 'Recette, catégorie ou ingrédient…'
+})
 function recipeLink(href: string) {
   if (!current.value) return href
   return (
@@ -209,21 +218,21 @@ if (!props.staticPage) {
 </script>
 <template>
   <div class="carnet">
-    <a class="skip" href="#main">Aller au contenu</a>
+    <a class="skip" href="#main">{{ isEnglish ? 'Skip to content' : 'Aller au contenu' }}</a>
     <header class="top wrap">
       <nav v-if="recipe || staticPage" class="return">
-        <a :href="recipeLink('/fr')" aria-label="Retour à l’accueil"
-          >← Accueil</a
+        <a :href="recipeLink(sitePath())" :aria-label="isEnglish ? 'Back to home' : 'Retour à l’accueil'"
+          >← {{ isEnglish ? 'Home' : 'Accueil' }}</a
         >
       </nav>
       <nav v-else>
-        <a href="/fr">Accueil</a><a href="/fr#recettes">Recettes</a>
+        <a :href="sitePath()">{{ isEnglish ? 'Home' : 'Accueil' }}</a><a :href="`${sitePath()}#recettes`">{{ isEnglish ? 'Recipes' : 'Recettes' }}</a>
       </nav>
-      <a class="brand" href="/fr">Meriwellness</a>
+      <a class="brand" :href="sitePath()">Meriwellness</a>
       <div class="top-actions">
         <button
           type="button"
-          aria-label="Rechercher"
+          :aria-label="isEnglish ? 'Search' : 'Rechercher'"
           aria-haspopup="dialog"
           @click="openSearch"
         >
@@ -240,7 +249,7 @@ if (!props.staticPage) {
           </svg>
         </button>
         <NDropdownMenu v-if="loggedIn" :items="accountItems" :_dropdownMenuContent="{ class: 'site-header-user-menu', align: 'end' }">
-          <NButton btn="~" class="account-trigger" aria-label="Menu utilisateur">
+          <NButton btn="~" class="account-trigger" :aria-label="isEnglish ? 'User menu' : 'Menu utilisateur'">
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
               <circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />
             </svg>
@@ -251,7 +260,7 @@ if (!props.staticPage) {
     <p v-if="accountError" class="account-error wrap" role="alert">{{ accountError }}</p>
     <dialog
       ref="dialog"
-      aria-label="Recherche de recettes"
+      :aria-label="isEnglish ? 'Recipe search' : 'Recherche de recettes'"
       @click.self="dialog?.close()"
     >
       <div class="panel">
@@ -276,19 +285,15 @@ if (!props.staticPage) {
             :aria-activedescendant="
               matches.length ? 'match-' + selected : undefined
             "
-            aria-label="Rechercher une recette"
-            :placeholder="
-              current
-                ? `Chercher dans ${current}…`
-                : 'Recette, catégorie ou ingrédient…'
-            "
+            :aria-label="isEnglish ? 'Search recipes' : 'Rechercher une recette'"
+            :placeholder="searchPlaceholder"
             @input="selected = 0"
             @keydown.down.prevent="move(1)"
             @keydown.up.prevent="move(-1)"
             @keydown.enter.prevent="choose"
             @keydown.esc.prevent.stop="dialog?.close()"
           />
-          <button aria-label="Fermer" @click="dialog?.close()">×</button>
+          <button :aria-label="isEnglish ? 'Close' : 'Fermer'" @click="dialog?.close()">×</button>
         </div>
         <button
           v-if="current"
@@ -296,9 +301,9 @@ if (!props.staticPage) {
           class="scope"
           @click="clearCategory"
         >
-          Rechercher dans toutes les recettes
+          {{ isEnglish ? 'Search all recipes' : 'Rechercher dans toutes les recettes' }}
         </button>
-        <div id="choices" role="listbox" aria-label="Recettes">
+        <div id="choices" role="listbox" :aria-label="isEnglish ? 'Recipes' : 'Recettes'">
           <a
             v-for="(item, i) in matches"
             :key="item.id"
@@ -315,7 +320,7 @@ if (!props.staticPage) {
             }}<small>{{ item.time }}</small></a
           >
         </div>
-        <p v-if="!matches.length" role="status">Aucune recette trouvée.</p>
+        <p v-if="!matches.length" role="status">{{ isEnglish ? 'No recipes found.' : 'Aucune recette trouvée.' }}</p>
       </div>
     </dialog>
     <Transition name="sticky-bar">
@@ -496,10 +501,10 @@ if (!props.staticPage) {
     </main>
     <footer class="wrap foot">
       <span>Meriwellness</span>
-      <a href="/fr/about">À propos</a>
-      <a href="/fr/contact">Contact</a>
+      <a :href="sitePath('/about')">{{ isEnglish ? 'About' : 'À propos' }}</a>
+      <a :href="sitePath('/contact')">Contact</a>
       <span v-if="demo && !staticPage">Photographies de démonstration — Pexels</span>
-      <a v-if="!loggedIn" href="/fr/signin">Connexion</a>
+      <a v-if="!loggedIn" :href="sitePath('/signin')">{{ isEnglish ? 'Sign in' : 'Connexion' }}</a>
     </footer>
   </div>
 </template>

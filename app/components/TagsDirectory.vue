@@ -2,8 +2,8 @@
   <main class="site-page site-tags-directory" :class="{ 'is-admin': isAdmin }">
     <div class="site-tags-directory-content">
       <CollectionIntro
-        :title="$ts('pages.tags.heading')"
-        :description="$ts('pages.tags.description')"
+        :title="carnetCopy?.title ?? $ts('pages.tags.heading')"
+        :description="carnetCopy?.description ?? $ts('pages.tags.description')"
       />
 
       <div v-if="isAdmin" class="site-tags-directory-tools">
@@ -103,6 +103,13 @@ const emit = defineEmits<{
 }>()
 
 const { $ts, $getLocale } = useI18n()
+const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
+const carnetCopy = computed(() => {
+  if (!showPublicCarnet.value || props.isAdmin) return null
+  return $getLocale() === 'fr'
+    ? { title: 'Thèmes', description: 'Explorez les articles par thème.' }
+    : { title: 'Topics', description: 'Explore posts by topic.' }
+})
 const incomplete = computed(() => props.tags.filter(tag => missingTagLanguages(tag).length).length)
 const search = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)

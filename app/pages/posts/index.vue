@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen py-6 site-post-index" :class="{ 'site-post-index--public': !isAdmin && currentTab === 'published' }">
+  <div class="py-6 site-post-index" :class="{ 'min-h-screen': isAdmin || !isGastronomie, 'site-post-index--public': !isAdmin && currentTab === 'published' }">
     <div class="container mx-auto px-4 md:px-8">
       <CollectionIntro
         v-if="currentTab === 'published' && !isAdmin"
@@ -61,22 +61,41 @@
         <NewPostDrawer v-model="isNewDrawerOpen" @created="onPostCreated" />
       </ClientOnly>
 
-      <section v-if="!isAdmin && currentTab === 'published'" class="site-public-post-filters" :aria-label="$ts('pages.posts.filtersLabel')">
-        <label for="public-post-language">{{ $ts('pages.posts.languageFilter') }}</label>
-        <select id="public-post-language" v-model="publicLanguageFilter" class="site-public-post-language">
+      <section v-if="!isAdmin && currentTab === 'published' && (!isGastronomie || posts?.length)" class="site-public-post-filters" :aria-label="$ts('pages.posts.filtersLabel')">
+        <label v-if="!isGastronomie" for="public-post-language">{{ $ts('pages.posts.languageFilter') }}</label>
+        <select v-if="!isGastronomie" id="public-post-language" v-model="publicLanguageFilter" class="site-public-post-language">
           <option value="all">{{ $ts('pages.posts.allLanguages') }}</option>
           <option value="fr">{{ $ts('pages.posts.french') }}</option>
           <option value="en">{{ $ts('pages.posts.english') }}</option>
         </select>
+        <div v-if="isGastronomie" class="post-language-mobile">
+          <PublicLanguageDrawer v-model="publicLanguageFilter" :options="publicLanguageOptions" />
+        </div>
+        <div v-if="isGastronomie" class="post-language-desktop">
+        <NCombobox
+          v-model="publicLanguageSelection"
+          :items="publicLanguageOptions"
+          by="value"
+          :_combobox-trigger="publicLanguageTrigger"
+          :_combobox-input="{ placeholder: $getLocale() === 'fr' ? 'Chercher une langue…' : 'Search languages…', 'aria-label': $getLocale() === 'fr' ? 'Chercher une langue' : 'Search languages' }"
+          :una="{ combobox: 'w-auto', comboboxList: isGastronomie ? 'post-language-options post-language-options-carnet' : 'post-language-options' }"
+          :text-empty="$getLocale() === 'fr' ? 'Aucune langue' : 'No languages'"
+        >
+          <template #trigger>
+            <span>{{ publicLanguageSelection?.label }}</span>
+            <svg class="post-language-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </template>
+        </NCombobox>
+        </div>
       </section>
 
-      <div v-if="!isAdmin && currentTab === 'published' && hasActivePublicFilters" class="site-public-active-filters" role="status" aria-live="polite">
-        <span>{{ $ts('pages.posts.activeFilters') }}</span>
-        <span v-if="publicLanguageFilter !== 'all'">{{ $ts('pages.posts.languageFilter') }}: {{ publicLanguageLabel }}</span>
+      <div v-if="!isAdmin && currentTab === 'published' && (!isGastronomie || posts?.length) && (publicTagFilter || (!isGastronomie && publicLanguageFilter !== 'all'))" class="site-public-active-filters" role="status" aria-live="polite">
+        <span v-if="!isGastronomie">{{ $ts('pages.posts.activeFilters') }}</span>
+        <span v-if="!isGastronomie && publicLanguageFilter !== 'all'">{{ $ts('pages.posts.languageFilter') }}: {{ publicLanguageLabel }}</span>
         <span v-if="publicTagFilter">{{ $ts('pages.posts.topicFilter') }}: {{ publicTagFilter }}</span>
-        <button v-if="publicLanguageFilter !== 'all'" type="button" @click="publicLanguageFilter = 'all'">{{ $ts('pages.posts.allLanguages') }}</button>
+        <button v-if="!isGastronomie && publicLanguageFilter !== 'all'" type="button" @click="publicLanguageFilter = 'all'">{{ $ts('pages.posts.allLanguages') }}</button>
         <button v-if="publicTagFilter" type="button" @click="clearPublicTagFilter">{{ $ts('pages.posts.removeTopicFilter') }}</button>
-        <button v-if="hasMultiplePublicFilters" type="button" @click="resetPublicFilters">{{ $ts('pages.posts.resetFilters') }}</button>
+        <button v-if="!isGastronomie && hasMultiplePublicFilters" type="button" @click="resetPublicFilters">{{ $ts('pages.posts.resetFilters') }}</button>
       </div>
 
       <div
@@ -131,8 +150,9 @@
         <button type="button" @click="() => refreshPosts()">{{ $ts('pages.posts.retry') }}</button>
       </div>
 
-      <div v-else-if="!isAdmin && currentTab === 'published' && posts && !posts.length && !pending" class="site-public-post-message">
+      <div v-else-if="!isAdmin && currentTab === 'published' && posts && !posts.length && !pending" class="site-public-post-message site-public-post-empty">
         <p>{{ $ts('pages.posts.noPublishedPosts') }}</p>
+        <NuxtLink v-if="isGastronomie" :to="localizedPath('/', $getLocale())">{{ $getLocale() === 'fr' ? 'Découvrir les recettes' : 'Discover recipes' }} <span aria-hidden="true">→</span></NuxtLink>
       </div>
 
       <div v-else-if="!isAdmin && currentTab === 'published' && posts && posts.length && !publicArchivePosts.length && !pending" class="site-public-post-message" role="status">
@@ -250,8 +270,11 @@ import { localizedPath } from '~/utils/presentationPosts'
 import { getAdminPostsListToLoad, resolvePostsTab } from '~/utils/postCollection'
 import { resolveTagName } from '~~/shared/utils/tag-localization'
 import { fetchAllPages } from '~/utils/fetchAllPages'
+import { resolveBlogTheme } from '~~/shared/blog-theme'
 
 const canShowSampleContent = profile.features.sampleContent
+const { settings: siteSettings } = await useSiteSettings()
+const isGastronomie = computed(() => profile.features.recipes && resolveBlogTheme(profile.id, siteSettings.value?.blogTheme) === 'gastronomie')
 const router = useRouter()
 const route = useRoute()
 const publicTagFilter = computed(() => {
@@ -315,8 +338,20 @@ const languageFilter = computed(() => {
 })
 
 const publicLanguageFilter = useState<'all' | 'en' | 'fr'>('public-post-language-filter', () => 'all')
+const publicLanguageTrigger = computed(() => ({
+  'aria-label': $ts('pages.posts.languageFilter'),
+  una: { comboboxTrigger: 'post-language-trigger', btnTrailing: 'hidden' },
+}))
+const publicLanguageOptions = computed(() => [
+  { value: 'all' as const, label: $ts('pages.posts.allLanguages') },
+  { value: 'fr' as const, label: $ts('pages.posts.french') },
+  { value: 'en' as const, label: $ts('pages.posts.english') },
+])
+const publicLanguageSelection = computed({
+  get: () => publicLanguageOptions.value.find(option => option.value === publicLanguageFilter.value),
+  set: (option) => { if (option) publicLanguageFilter.value = option.value },
+})
 const publicLanguageLabel = computed(() => publicLanguageFilter.value === 'fr' ? $ts('pages.posts.french') : $ts('pages.posts.english'))
-const hasActivePublicFilters = computed(() => publicLanguageFilter.value !== 'all' || Boolean(publicTagFilter.value))
 const hasMultiplePublicFilters = computed(() => publicLanguageFilter.value !== 'all' && Boolean(publicTagFilter.value))
 
 async function clearPublicTagFilter() {
@@ -777,6 +812,26 @@ function onPostCardClick(evt: MouseEvent, post: Post) {
 .site-shell .site-public-tag-empty .site-public-post-archive { text-align: left; }
 .site-shell .site-public-post-filters { display: flex; align-items: center; gap: 12px; max-width: 1200px; margin: 28px auto 20px; color: var(--site-color-text); }
 .site-shell .site-public-post-language { min-height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--site-color-border); border-radius: 10px; background: var(--site-color-background); color: var(--site-color-text); }
+.site-shell .post-language-mobile { display: none; }
+@media (max-width: 767px) {
+  .site-shell .post-language-mobile { display: block; width: 100%; }
+  .site-shell .post-language-desktop { display: none; }
+}
+.site-shell .post-language-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 44px; min-width: 220px; padding: 8px 14px; border: 1px solid var(--site-color-border); background: var(--site-color-background); color: var(--site-color-text); }
+.site-shell .post-language-chevron { display: block; flex: none; width: 16px; height: 16px; }
+.site-shell .post-language-trigger:focus-visible { outline: 2px solid #596b42; outline-offset: 3px; }
+.post-language-options-carnet { background: #faf8ee; color: #191a1c; border: 1px solid #deddd6; }
+.post-language-options-carnet .input-wrapper { padding: 4px 4px 6px; border-bottom: 1px solid #deddd6; }
+.post-language-options-carnet .input-wrapper:focus-within { border-bottom: 2px solid #596b42; }
+.post-language-options-carnet input { border: 0; background: #faf8ee; color: #191a1c; }
+.post-language-options-carnet input:focus { outline: none !important; }
+.post-language-options-carnet input::placeholder { color: #595a55; }
+.post-language-options-carnet [role='presentation'] { padding-top: 6px; padding-bottom: 6px; }
+.post-language-options-carnet [role='option'] { min-height: 38px; color: #191a1c; }
+.post-language-options-carnet [role='option'][data-highlighted], .post-language-options-carnet [role='option'][aria-selected='true'] { background: #e8ebdf; color: #191a1c; }
+.site-shell.carnet-public .site-public-post-empty { display: grid; justify-items: center; gap: 18px; margin: 0 auto 80px; padding: 36px 20px; border-top: 1px solid #deddd6; border-bottom: 1px solid #deddd6; }
+.site-shell.carnet-public .site-public-post-empty p { margin: 0; }
+.site-shell.carnet-public .site-public-post-empty a { color: #596b42; font: 600 15px/1.4 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 4px; }
 .site-shell .site-public-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-width: 1200px; margin: 0 auto 20px; color: color-mix(in srgb, var(--site-color-text) 72%, transparent); font-size: 0.9rem; }
 .site-shell .site-public-active-filters button,
 .site-shell .site-public-post-message button { border: 0; padding: 4px 0; background: transparent; color: var(--site-color-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

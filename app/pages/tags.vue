@@ -111,11 +111,20 @@ const tags = ref<ApiTag[]>(tagsData.value ?? [])
 // keep tags ref in sync with fetched data (works on both server and client)
 watch(tagsData, (v) => { tags.value = v ?? [] })
 const { $ts, $getLocale } = useI18n()
+const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
+const publicHeading = computed(() => {
+  if (!showPublicCarnet.value) return $ts('pages.tags.heading')
+  return $getLocale() === 'fr' ? 'Thèmes' : 'Topics'
+})
+const publicDescription = computed(() => {
+  if (!showPublicCarnet.value) return $ts('pages.tags.description')
+  return $getLocale() === 'fr' ? 'Explorez les articles par thème.' : 'Explore posts by topic.'
+})
 useSeoMeta({
-  title: () => `${$ts('pages.tags.heading')} - ${profile.useDefaultSeo ? $ts('seo.siteName') : profile.siteName}`,
-  description: () => $ts('pages.tags.description'),
-  ogTitle: () => $ts('pages.tags.heading'),
-  ogDescription: () => $ts('pages.tags.description'),
+  title: () => `${publicHeading.value} - ${profile.useDefaultSeo ? $ts('seo.siteName') : profile.siteName}`,
+  description: () => publicDescription.value,
+  ogTitle: () => publicHeading.value,
+  ogDescription: () => publicDescription.value,
   ogImage: profile.useDefaultSeo ? `${config.public.siteUrl}/og/home/default.png` : undefined,
   ogUrl: () => `${config.public.siteUrl}/tags`,
   twitterCard: 'summary_large_image',

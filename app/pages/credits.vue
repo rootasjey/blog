@@ -100,7 +100,7 @@
         </ul>
       </section>
 
-      <section class="site-credits-section">
+      <section v-if="!showPublicCarnet" class="site-credits-section">
         <h2>{{ $ts('pages.credits.imagesAndMedia') }}</h2>
         <ul class="site-credits-media-list">
           <li v-for="item in pexelsAttributions" :key="item.href">
@@ -125,6 +125,16 @@
         </ul>
       </section>
 
+      <section v-else-if="showRecipeExamples" class="site-credits-section">
+        <h2>{{ $ts('pages.credits.imagesAndMedia') }}</h2>
+        <p>{{ locale === 'fr' ? 'Photographies de démonstration sur Pexels :' : 'Demonstration photographs on Pexels:' }}</p>
+        <ul class="site-credits-list">
+          <li v-for="photo in recipePhotos" :key="photo.id">
+            <a :href="`https://www.pexels.com/photo/${photo.id}/`" target="_blank" rel="noopener">{{ photo[locale] }}</a>
+          </li>
+        </ul>
+      </section>
+
       <section class="site-credits-section site-credits-thank-you">
         <h2>{{ $ts('pages.credits.thankYou') }}</h2>
         <p>{{ $ts('pages.credits.thankYouText') }}</p>
@@ -134,6 +144,15 @@
 </template>
 
 <script setup lang="ts">
+const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
+const { settings: siteSettings } = await useSiteSettings()
+const showRecipeExamples = computed(() => siteSettings.value?.showRecipeExamples === true)
+const recipePhotos = [
+  { id: '1640777', fr: 'Salade de quinoa', en: 'Quinoa salad' },
+  { id: '704569', fr: 'Tartines', en: 'Toast' },
+  { id: '1099680', fr: 'Fruits', en: 'Fruit' },
+  { id: '1279330', fr: 'Spaghetti', en: 'Spaghetti' },
+]
 type Attribution = {
   href: string
   src: string
