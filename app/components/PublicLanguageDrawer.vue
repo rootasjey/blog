@@ -12,7 +12,7 @@
         <NDrawerTitle class="language-sheet-title" tabindex="-1">{{ $ts('pages.posts.languageFilter') }}</NDrawerTitle>
         <NDrawerDescription class="sr-only">{{ description }}</NDrawerDescription>
         <NDrawerClose as-child>
-          <button type="button" class="language-sheet-close" :aria-label="locale === 'fr' ? 'Fermer' : 'Close'">
+          <button type="button" class="language-sheet-close" :aria-label="$ts('common.close')">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           </button>
         </NDrawerClose>
@@ -29,7 +29,7 @@
             <svg v-if="option.value === modelValue" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </label>
         </div>
-        <p v-if="!filteredOptions.length" class="language-sheet-empty">{{ locale === 'fr' ? 'Aucune langue' : 'No languages' }}</p>
+        <p v-if="!filteredOptions.length" class="language-sheet-empty">{{ $ts('publicUi.noLanguages') }}</p>
       </div>
     </template>
     <template #footer><span /></template>
@@ -41,10 +41,9 @@
 type Language = 'all' | 'fr' | 'en'
 const props = defineProps<{ modelValue: Language; options: { value: Language; label: string }[] }>()
 const emit = defineEmits<{ 'update:modelValue': [value: Language] }>()
-const { $ts, $getLocale } = useI18n()
-const locale = computed(() => $getLocale())
-const description = computed(() => locale.value === 'fr' ? 'Choisissez la langue des articles.' : 'Choose the post language.')
-const searchLabel = computed(() => locale.value === 'fr' ? 'Chercher une langue…' : 'Search languages…')
+const { $ts } = useI18n()
+const description = computed(() => $ts('publicUi.languageDescription'))
+const searchLabel = computed(() => $ts('publicUi.searchLanguages'))
 const open = ref(false)
 const search = ref('')
 const drawerContent = { class: 'language-sheet', onCloseAutoFocus: restoreTrigger }

@@ -129,9 +129,11 @@ const route = useRoute()
 const { $ts, $getLocale } = useI18n()
 const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
 const locale = computed(() => $getLocale())
-const resultTypeLabels = computed<Record<SearchResultType, string>>(() => locale.value === 'fr'
-  ? { post: 'Article', author: 'Auteur', tag: $ts('pages.search.tag') }
-  : { post: 'Post', author: 'Author', tag: $ts('pages.search.tag') })
+const resultTypeLabels = computed<Record<SearchResultType, string>>(() => ({
+  post: $ts('publicUi.post'),
+  author: $ts('publicUi.author'),
+  tag: $ts('pages.search.tag'),
+}))
 const initialQuery = typeof route.query.q === 'string' ? route.query.q : ''
 const query = ref(initialQuery)
 const results = ref<SearchResult[]>([])

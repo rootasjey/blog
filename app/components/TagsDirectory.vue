@@ -106,9 +106,7 @@ const { $ts, $getLocale } = useI18n()
 const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
 const carnetCopy = computed(() => {
   if (!showPublicCarnet.value || props.isAdmin) return null
-  return $getLocale() === 'fr'
-    ? { title: 'Thèmes', description: 'Explorez les articles par thème.' }
-    : { title: 'Topics', description: 'Explore posts by topic.' }
+  return { title: $ts('publicUi.topics'), description: $ts('publicUi.topicsDescription') }
 })
 const incomplete = computed(() => props.tags.filter(tag => missingTagLanguages(tag).length).length)
 const search = ref('')

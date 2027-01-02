@@ -77,9 +77,9 @@
           :items="publicLanguageOptions"
           by="value"
           :_combobox-trigger="publicLanguageTrigger"
-          :_combobox-input="{ placeholder: $getLocale() === 'fr' ? 'Chercher une langue…' : 'Search languages…', 'aria-label': $getLocale() === 'fr' ? 'Chercher une langue' : 'Search languages' }"
+          :_combobox-input="{ placeholder: $ts('publicUi.searchLanguages'), 'aria-label': $ts('publicUi.searchLanguagesLabel') }"
           :una="{ combobox: 'w-auto', comboboxList: isGastronomie ? 'post-language-options post-language-options-carnet' : 'post-language-options' }"
-          :text-empty="$getLocale() === 'fr' ? 'Aucune langue' : 'No languages'"
+          :text-empty="$ts('publicUi.noLanguages')"
         >
           <template #trigger>
             <span>{{ publicLanguageSelection?.label }}</span>
@@ -137,7 +137,7 @@
 
       <div v-else-if="isAdmin && currentTab === 'published' && publicTagFilter && posts && !pending" class="site-public-tag-empty">
         <p>{{ $ts('pages.posts.noPostsFound') }} — {{ publicTagFilter }}</p>
-        <NuxtLink :to="localizedPath('/posts', $getLocale())">{{ $getLocale() === 'fr' ? 'Voir tous les articles' : 'View all posts' }}</NuxtLink>
+        <NuxtLink :to="localizedPath('/posts', $getLocale())">{{ $ts('publicUi.viewAllPosts') }}</NuxtLink>
       </div>
 
       <PublicPostArchive
@@ -152,7 +152,7 @@
 
       <div v-else-if="!isAdmin && currentTab === 'published' && posts && !posts.length && !pending" class="site-public-post-message site-public-post-empty">
         <p>{{ $ts('pages.posts.noPublishedPosts') }}</p>
-        <NuxtLink v-if="isGastronomie" :to="localizedPath('/', $getLocale())">{{ $getLocale() === 'fr' ? 'Découvrir les recettes' : 'Discover recipes' }} <span aria-hidden="true">→</span></NuxtLink>
+        <NuxtLink v-if="isGastronomie" :to="localizedPath('/', $getLocale())">{{ $ts('publicUi.discoverRecipes') }} <span aria-hidden="true">→</span></NuxtLink>
       </div>
 
       <div v-else-if="!isAdmin && currentTab === 'published' && posts && posts.length && !publicArchivePosts.length && !pending" class="site-public-post-message" role="status">
@@ -365,10 +365,10 @@ async function resetPublicFilters() {
 
 const currentLanguageLabel = computed(() => {
   if (showAllLanguages.value) {
-    return $getLocale() === 'fr' ? 'Toutes les langues' : 'All languages'
+    return $ts('publicUi.allLanguages')
   }
 
-  return selectedLanguage.value === 'fr' ? 'Français' : 'English'
+  return $ts(selectedLanguage.value === 'fr' ? 'pages.posts.french' : 'pages.posts.english')
 })
 
 function setLanguageFilter(language: 'en' | 'fr' | 'all') {
@@ -433,20 +433,20 @@ const viewDropdownItems = computed(() => [
 
 const languageDropdownItems = computed(() => [
   {
-    label: 'English',
+    label: $ts('pages.posts.english'),
     onSelect: () => setLanguageFilter('en'),
     leading: 'i-ph-translate',
     trailing: !showAllLanguages.value && selectedLanguage.value === 'en' ? 'i-ph-check' : undefined,
   },
   {
-    label: 'Français',
+    label: $ts('pages.posts.french'),
     onSelect: () => setLanguageFilter('fr'),
     leading: 'i-ph-translate',
     trailing: !showAllLanguages.value && selectedLanguage.value === 'fr' ? 'i-ph-check' : undefined,
   },
   { class: 'site-admin-post-options-separator', _dropdownMenuSeparator: { class: 'site-admin-post-options-separator' } },
   {
-    label: $getLocale() === 'fr' ? 'Toutes les langues' : 'All languages',
+    label: $ts('publicUi.allLanguages'),
     onSelect: () => setLanguageFilter('all'),
     leading: 'i-ph-globe-hemisphere-west',
     trailing: showAllLanguages.value ? 'i-ph-check' : undefined,

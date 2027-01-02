@@ -114,11 +114,11 @@ const { $ts, $getLocale } = useI18n()
 const showPublicCarnet = inject<ComputedRef<boolean>>('showPublicCarnet', computed(() => false))
 const publicHeading = computed(() => {
   if (!showPublicCarnet.value) return $ts('pages.tags.heading')
-  return $getLocale() === 'fr' ? 'Thèmes' : 'Topics'
+  return $ts('publicUi.topics')
 })
 const publicDescription = computed(() => {
   if (!showPublicCarnet.value) return $ts('pages.tags.description')
-  return $getLocale() === 'fr' ? 'Explorez les articles par thème.' : 'Explore posts by topic.'
+  return $ts('publicUi.topicsDescription')
 })
 useSeoMeta({
   title: () => `${publicHeading.value} - ${profile.useDefaultSeo ? $ts('seo.siteName') : profile.siteName}`,
